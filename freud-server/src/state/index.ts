@@ -1,0 +1,115 @@
+// The in-memory store for the game state
+// This is necessary because we are not using any database for this MVP
+// So this kind of acts like our persistence layer that lives on as long
+// as the server is alive. Using a database would be an overkill at this
+// point given that all games for now are just throwaway games and there's
+// currently no need for any form of game history or analytics.
+
+import { adjectives, nouns } from "./memorable-words";
+
+// Now we have the room. A room can be viewed like a community that consists of
+// players and hosts (for the multiplayer game). We shall keep the structure as simple
+// as possible for now
+
+// Hmmm, should we store players as an array or in a map
+// The order in which they joined is necessary for display on the frontend
+// Actually, I think there might be a downside with storing them as an array
+// For every player score to update, we have to loop through the array to find
+// the player and then perform the necessary update (this is computationally expensive)
+const rooms: Map<string, Room> = new Map();
+
+// Function to create a new room (only available to hosts)
+const createRoom = () => {
+  const roomId = generateRoomCode(adjectives, nouns);
+
+  const roomDetails: Room = {
+    host: "",
+    status: "idle",
+    questions: [],
+    players: [],
+    currentQuestionIdx: 0,
+  };
+
+  rooms.set(roomId, roomDetails);
+};
+
+// Utility function to generate "unique" memorable code
+const generateRoomCode = (adj: typeof adjectives, n: typeof nouns) => {
+  // Helper function to generates a random index from the arr
+  const pick = (arr: string[]) => arr[Math.floor(Math.random() * arr.length)];
+
+  // Check for uniqueness of the code. If code exists, repeat the process until you
+  // find a code that is unique. Ideally, the chances of a collision happening with the room codes
+  // of other active rooms is almost negligible and this loop should typically not run more than a few
+  // times. The Math shall be done during the documentation. Point to note though, is that the chances of
+  // a collision happening greatly increases with the number of active rooms.
+  let word;
+  do {
+    word = `${pick(adj)}-${pick(adj)}-${pick(n)}`;
+    console.log(`Room code generated! --> ${word}`);
+  } while (rooms.has(word));
+
+  return word;
+};
+
+//============================== PLAYER STATE ==================================//
+const addPlayer = (player: Player, roomId: string) => {
+  const room = rooms.get(roomId);
+
+  if (!room) return;
+  room.players.push(player);
+};
+
+const updatePlayer = (partialPlayer: Partial<Player>, roomId: string) => {
+  // Look for the target player in the room
+  const room = rooms.get(roomId);
+
+  if (!room) return;
+
+  // Retrieve the details of the curent player to update
+  const targetIdx = room.players.findIndex(
+    (val) => val.id === partialPlayer.id,
+  );
+
+  // Ideally, there's meant to validation across the preceding levels
+  // so by the time we get to this point, we can be certain that the
+  // intended data indeed does exist
+  room.players[targetIdx] = {
+    ...room.players[targetIdx],
+    ...(partialPlayer as Player),
+  };
+};
+
+const deletePlayer = (playerId: string, roomId: string) => {
+  const room = rooms.get(roomId);
+
+  if (!room) return;
+
+  // Now perform the deletion without using splice (which mutates the array in place)
+  // The newer and more modern method of doing this deletion is the "toSpliced" method
+  // which is viewed as an immutabel splice (available in Node 20+)
+  room.players.filter(player => player.id !== playerId);
+};
+//===============================================================================//
+
+//============================================ TYPES =============================================//
+type Player = {
+  id: string;
+  score: number;
+  username: string;
+  role: "host" | "player";
+};
+
+type Room = {
+  host: string;
+  questions: any[];
+  players: Player[];
+  currentQuestionIdx: number;
+
+  // I think the "idle" state should represent the initial case where a host just created a room
+  // The "waiting" state should represent the case where players have joined the room
+  // The "active" state should represent when questions have been created and the game session
+  // is curently active
+  status: "idle" | "waiting" | "active";
+};
+//================================================================================================//

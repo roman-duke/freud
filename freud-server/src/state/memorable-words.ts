@@ -1,0 +1,112 @@
+export const adjectives = [
+  // Colors & Appearance
+  "amber", "azure", "beige", "bronze", "chrome", "cobalt", "coral",
+  "cream", "crimson", "cyan", "denim", "ebony", "frosty", "gilded",
+  "golden", "ivory", "jade", "khaki", "lavender", "lemon", "lilac",
+  "lime", "magenta", "maroon", "mauve", "mint", "mocha", "navy",
+  "neon", "obsidian", "olive", "opal", "peach", "pearl", "pewter",
+  "pink", "plum", "ruby", "russet", "sage", "sandy", "scarlet",
+  "silver", "slate", "tawny", "teal", "violet", "white", "yellow",
+
+  // Size & Shape
+  "big", "bold", "broad", "bulky", "chubby", "chunky", "colossal",
+  "curvy", "dense", "fat", "flat", "fluffy", "gigantic", "grand",
+  "hollow", "huge", "lanky", "large", "lean", "little", "long",
+  "lumpy", "massive", "mighty", "mini", "narrow", "petite", "plump",
+  "puffy", "round", "short", "skinny", "slim", "small", "smooth",
+  "square", "steep", "stout", "stubby", "tall", "thick", "thin",
+  "tiny", "wide",
+
+  // Texture & Feel
+  "bumpy", "crispy", "crunchy", "damp", "dry", "fizzy", "fluffy",
+  "fuzzy", "gooey", "greasy", "gritty", "hairy", "icy", "jagged",
+  "mushy", "prickly", "rough", "rubbery", "scratchy", "silky",
+  "slimy", "slippery", "spongy", "sticky", "stretchy", "velvety",
+  "waxy", "wiggly", "wobbly", "woolly",
+
+  // Personality & Mood
+  "angry", "anxious", "awful", "bashful", "brave", "calm", "cheeky",
+  "cheerful", "clever", "clumsy", "cranky", "crazy", "curious",
+  "daring", "dazzling", "dizzy", "dopey", "dramatic", "drowsy",
+  "eager", "epic", "fierce", "funky", "funny", "gentle", "giddy",
+  "gloomy", "glorious", "grumpy", "happy", "heroic", "hyper",
+  "jolly", "jumpy", "kind", "lazy", "lively", "loud", "lucky",
+  "mad", "majestic", "mellow", "mighty", "moody", "mysterious",
+  "nervous", "noble", "odd", "peaceful", "perky", "playful",
+  "proud", "quirky", "radiant", "reckless", "rowdy", "royal",
+  "sad", "savage", "serene", "shy", "silly", "sleepy", "sneaky",
+  "snobby", "snooty", "spunky", "stern", "stormy", "strange",
+  "stubborn", "super", "swift", "timid", "tired", "tough",
+  "tricky", "turbulent", "unique", "valiant", "vibrant", "wacky",
+  "wild", "wise", "witty", "woeful", "zany", "zealous",
+
+  // Fun / Silly
+  "blobby", "boisterous", "bonkers", "boogey", "bouncy", "bubbly",
+  "buoyant", "chaotic", "clunky", "cockney", "cooky", "doofy",
+  "flimsy", "floppy", "fluky", "frantic", "frizzy", "frothy",
+  "giggly", "glitchy", "gobsmacked", "goofy", "grubby", "grungy",
+  "kooky", "loopy", "lopsided", "musty", "noodly", "nutty",
+  "rambunctious", "rascally", "ropy", "rowdy", "scruffy", "sloppy",
+  "sluggish", "snappy", "snazzy", "soggy", "squishy", "stinky",
+  "tacky", "wiggly", "wriggly", "zappy", "zippy",
+];
+
+export const nouns = [
+  // Animals
+  "alpaca", "badger", "bat", "bear", "beaver", "bison", "boar",
+  "buffalo", "camel", "capybara", "cat", "cheetah", "chipmunk",
+  "cobra", "coyote", "crab", "crane", "crocodile", "crow", "deer",
+  "dingo", "dolphin", "donkey", "duck", "eagle", "elephant", "elk",
+  "falcon", "ferret", "finch", "flamingo", "fox", "frog", "gecko",
+  "giraffe", "goat", "goose", "gorilla", "hamster", "hawk", "hedgehog",
+  "hippo", "horse", "hyena", "iguana", "jaguar", "jellyfish", "koala",
+  "lemur", "leopard", "lion", "lizard", "llama", "lobster", "lynx",
+  "mole", "monkey", "moose", "moth", "mouse", "mule", "narwhal",
+  "newt", "octopus", "orca", "ostrich", "otter", "owl", "ox",
+  "panda", "parrot", "pelican", "penguin", "phoenix", "pig", "pigeon",
+  "platypus", "porcupine", "possum", "pug", "python", "rabbit",
+  "raccoon", "ram", "raven", "rhino", "rooster", "salamander",
+  "salmon", "seahorse", "seal", "shark", "shrimp", "skunk", "sloth",
+  "slug", "snail", "snake", "sparrow", "squid", "squirrel", "stork",
+  "swan", "tiger", "toad", "toucan", "turkey", "turtle", "viper",
+  "walrus", "wasp", "weasel", "whale", "wolf", "wombat", "yak", "zebra",
+
+  // Nature & Places
+  "avalanche", "bayou", "blizzard", "blossom", "boulder", "brook",
+  "canyon", "cave", "cliff", "cloud", "coast", "comet", "crater",
+  "creek", "delta", "desert", "dune", "fjord", "forest", "geyser",
+  "glacier", "grove", "gulf", "harbor", "hill", "island", "jungle",
+  "lagoon", "lake", "lava", "marsh", "meadow", "mesa", "meteor",
+  "moon", "mountain", "nebula", "ocean", "peak", "pebble", "planet",
+  "plateau", "pond", "prairie", "puddle", "rapids", "reef", "ridge",
+  "river", "rock", "savanna", "shore", "sky", "storm", "stream",
+  "summit", "swamp", "thunder", "tide", "tundra", "valley", "volcano",
+  "waterfall", "wave", "wind",
+
+  // Objects & Things
+  "anvil", "arrow", "axe", "badge", "balloon", "banner", "barrel",
+  "basket", "beacon", "bell", "blade", "blanket", "bolt", "bomb",
+  "boot", "bottle", "boulder", "bow", "brick", "bridge", "broom",
+  "brush", "bucket", "button", "cage", "candle", "cannon", "cap",
+  "cape", "cart", "castle", "chain", "chest", "chisel", "clock",
+  "club", "coin", "compass", "crown", "crystal", "dagger", "dart",
+  "drum", "fiddle", "flag", "flask", "flute", "forge", "gem",
+  "globe", "glove", "hammer", "harp", "helmet", "horn", "hourglass",
+  "jewel", "key", "knife", "ladder", "lamp", "lance", "lantern",
+  "locket", "lute", "mace", "map", "mask", "mirror", "mitt",
+  "needle", "net", "orb", "paddle", "pendant", "pickaxe", "pillar",
+  "pipe", "plank", "pouch", "prism", "quill", "ring", "rope",
+  "rudder", "rune", "sail", "scepter", "scroll", "shield", "shoe",
+  "sickle", "sigil", "spear", "staff", "statue", "sword", "torch",
+  "tower", "trident", "trophy", "trumpet", "vault", "wagon", "wand",
+  "wheel", "whip", "whistle",
+
+  // Fun / Silly
+  "blob", "blunder", "boomerang", "boop", "burp", "chaos", "chortle",
+  "clown", "doodle", "donut", "flop", "fumble", "gizmo", "goblin",
+  "gremlin", "hiccup", "kazoo", "knucklehead", "muffin", "mumble",
+  "noodle", "nugget", "pickle", "plop", "prank", "pudding", "puffin",
+  "ruckus", "shenanigan", "snicker", "snooze", "splat", "sprinkle",
+  "squabble", "tater", "tizzy", "tofu", "trombone", "tumble",
+  "waffle", "wiggle", "wobble", "yodel", "zapper",
+];
