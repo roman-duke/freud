@@ -16,9 +16,10 @@ import { adjectives, nouns } from "./memorable-words";
 // Actually, I think there might be a downside with storing them as an array
 // For every player score to update, we have to loop through the array to find
 // the player and then perform the necessary update (this is computationally expensive)
+
+//================================== ROOM STATE ===============================//
 const rooms: Map<string, Room> = new Map();
 
-// Function to create a new room (only available to hosts)
 const createRoom = () => {
   const roomId = generateRoomCode(adjectives, nouns);
 
@@ -26,11 +27,25 @@ const createRoom = () => {
     host: "",
     status: "idle",
     questions: [],
-    players: [],
     currentQuestionIdx: 0,
   };
 
   rooms.set(roomId, roomDetails);
+};
+
+const updateRoom = (room: Partial<Omit<Room, "id">> & { id: string }) => {
+  // Get the details of the room to be updated
+  const targetRoom = rooms.get(room.id);
+  if (!targetRoom) return;
+
+  const updatedRoom = { ...targetRoom, ...room }
+  // Now update the room
+  rooms.set(room.id, updatedRoom);
+};
+
+const deleteRoom = (id: string) => {
+  // Delete a room by id
+  rooms.delete(id);
 };
 
 // Utility function to generate "unique" memorable code
@@ -51,51 +66,61 @@ const generateRoomCode = (adj: typeof adjectives, n: typeof nouns) => {
 
   return word;
 };
+//==============================================================================//
 
 //============================== PLAYER STATE ==================================//
-const addPlayer = (player: Player, roomId: string) => {
-  const room = rooms.get(roomId);
+const players: Player[] = [];
 
-  if (!room) return;
-  room.players.push(player);
+const getPlayers = (roomId: string) => {
+  return players.filter((p) => p.roomId === roomId);
 };
 
-const updatePlayer = (partialPlayer: Partial<Player>, roomId: string) => {
-  // Look for the target player in the room
-  const room = rooms.get(roomId);
+const getPlayer = (playerId: string) => {
+  return players.find((p) => p.id === playerId);
+};
 
-  if (!room) return;
+const addPlayer = (player: Player) => {
+  players.push(player);
+};
 
+const updatePlayer = (partialPlayer: Partial<Player>) => {
   // Retrieve the details of the curent player to update
-  const targetIdx = room.players.findIndex(
-    (val) => val.id === partialPlayer.id,
-  );
+  const targetIdx = players.findIndex((val) => val.id === partialPlayer.id);
 
   // Ideally, there's meant to validation across the preceding levels
   // so by the time we get to this point, we can be certain that the
   // intended data indeed does exist
-  room.players[targetIdx] = {
-    ...room.players[targetIdx],
+  players[targetIdx] = {
+    ...players[targetIdx],
     ...(partialPlayer as Player),
   };
 };
 
 const deletePlayer = (playerId: string, roomId: string) => {
-  const room = rooms.get(roomId);
-
-  if (!room) return;
-
   // Now perform the deletion without using splice (which mutates the array in place)
   // The newer and more modern method of doing this deletion is the "toSpliced" method
   // which is viewed as an immutabel splice (available in Node 20+)
-  room.players.filter(player => player.id !== playerId);
+  players.filter((p) => p.id !== playerId);
 };
 //===============================================================================//
 
-//============================================ TYPES =============================================//
+//=============================== QUESTION STATE ================================//
+const questions: any[] = [];
+
+const getQuestion = (questionId: string) => {
+  return questions.find((q) => q.id === questionId);
+};
+
+const addQuestion = (question: any) => {
+  questions.push(question);
+};
+//===============================================================================//
+
+//====================================== TYPES ==================================//
 type Player = {
   id: string;
   score: number;
+  roomId: string;
   username: string;
   role: "host" | "player";
 };
@@ -103,7 +128,6 @@ type Player = {
 type Room = {
   host: string;
   questions: any[];
-  players: Player[];
   currentQuestionIdx: number;
 
   // I think the "idle" state should represent the initial case where a host just created a room
@@ -112,4 +136,17 @@ type Room = {
   // is curently active
   status: "idle" | "waiting" | "active";
 };
-//================================================================================================//
+//================================================================================//
+
+export {
+  addPlayer,
+  getPlayer,
+  getPlayers,
+  createRoom,
+  updateRoom,
+  deleteRoom,
+  updatePlayer,
+  deletePlayer,
+  getQuestion,
+  addQuestion,
+};
