@@ -5,6 +5,7 @@
 // point given that all games for now are just throwaway games and there's
 // currently no need for any form of game history or analytics.
 
+import { Question } from "../schemas/question";
 import { adjectives, nouns } from "./memorable-words";
 
 // Now we have the room. A room can be viewed like a community that consists of
@@ -31,6 +32,8 @@ const createRoom = () => {
   };
 
   rooms.set(roomId, roomDetails);
+
+  return roomId;
 };
 
 const updateRoom = (room: Partial<Omit<Room, "id">> & { id: string }) => {
@@ -38,7 +41,7 @@ const updateRoom = (room: Partial<Omit<Room, "id">> & { id: string }) => {
   const targetRoom = rooms.get(room.id);
   if (!targetRoom) return;
 
-  const updatedRoom = { ...targetRoom, ...room }
+  const updatedRoom = { ...targetRoom, ...room };
   // Now update the room
   rooms.set(room.id, updatedRoom);
 };
@@ -105,19 +108,35 @@ const deletePlayer = (playerId: string, roomId: string) => {
 //===============================================================================//
 
 //=============================== QUESTION STATE ================================//
-const questions: any[] = [];
+// The question state is no longer stand alone; it is now part of the room for easier
+// data manipulation and transfer. Having it standalone would be ideal given that I
+// eventually plan to migrate to using a database. But having it as part of the room
+// would be much easier given that the questions for a particular room are guaranteed
+// to be in contiguous blocks, hence allowing for much easier access for a given room.
+const getQuestion = (questionId: string, roomId: string) => {
+  const room = rooms.get(roomId);
+  if (!room) return;
 
-const getQuestion = (questionId: string) => {
-  return questions.find((q) => q.id === questionId);
+  return room.questions.find((q) => q.id === questionId);
 };
 
-const addQuestion = (question: any) => {
-  questions.push(question);
+const addQuestion = (question: QuestionState, roomId: string) => {
+  const room = rooms.get(roomId);
+  if (!room) return;
+
+  room.questions.push(question);
+};
+
+const deleteQuestion = (questionId: string, roomId: string) => {
+  const room = rooms.get(roomId);
+  if (!room) return;
+
+  room.questions.filter((q) => q.id !== questionId);
 };
 //===============================================================================//
 
 //====================================== TYPES ==================================//
-type Player = {
+export type Player = {
   id: string;
   score: number;
   roomId: string;
@@ -125,9 +144,13 @@ type Player = {
   role: "host" | "player";
 };
 
+type QuestionState = Question & {
+  id: string;
+};
+
 type Room = {
   host: string;
-  questions: any[];
+  questions: QuestionState[];
   currentQuestionIdx: number;
 
   // I think the "idle" state should represent the initial case where a host just created a room
@@ -149,4 +172,5 @@ export {
   deletePlayer,
   getQuestion,
   addQuestion,
+  deleteQuestion
 };

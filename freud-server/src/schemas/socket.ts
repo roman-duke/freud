@@ -1,19 +1,14 @@
 import z from "zod";
+import { createHostSchema, createPlayerSchema } from "./player";
 
 const gameMessageSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("createRoom"),
-    payload: z.object({
-      role: z.literal("host"),
-      username: z.string().min(1, { error: "A valid username is required." }),
-    })
+    payload: createHostSchema
   }),
   z.object({
     type: z.literal("joinRoom"),
-    payload: z.object({
-      role: z.literal("player"),
-      username: z.string().min(1, { error: "A valid username is required." }),
-    })
+    payload: createPlayerSchema
   }),
   z.object({
     type: z.literal("createQuiz"),
