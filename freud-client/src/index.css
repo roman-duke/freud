@@ -39,6 +39,20 @@
     .animate-jitter {
       filter: url("#jitter");
     }
+
+    .game-room {
+      display: grid;
+      grid-template-areas:
+        "header header header"
+        "status status status"
+        "players canvas chat";
+      grid-template-columns: min-content auto min-content;
+      grid-template-rows: min-content min-content auto;
+    }
+
+    .game-header {
+      grid-area: "header";
+    }
 }
 
 
@@ -48,7 +62,8 @@
   /* --color */
 
   --color-background: var(--background);
-  --color-surface: var(--surface);
+  --color-surface: var(--surface-1);
+  --color-surface-2: var(--surface-2);
 
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
@@ -79,7 +94,8 @@
              DARK MODE
   ================================= */
   --background: #212121;
-  --surface: #2A2A2A;
+  --surface-1: #2A2A2A;
+  --surface-2: #F5F5F0;
 
   --text-primary: #F5F5F5;
   --text-secondary: #BDBDBD;

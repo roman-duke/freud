@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import Home from "../features/home";
+import GameRoom from "../features/game-room";
 
 function App() {
   useEffect(() => {
@@ -18,7 +19,8 @@ function App() {
     };
   }, []);
 
-  return <Home />;
+  // return <Home />;
+  return <GameRoom />;
 }
 
 export default App;
