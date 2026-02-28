@@ -21,11 +21,11 @@
   }
 
   .pixelated-border {
-  box-shadow:
-    -4px 0 0 0 #fff,
-      4px 0 0 0 #fff,
-      0 -4px 0 0 #fff,
-      0  4px 0 0 #fff;
+    box-shadow:
+      -4px 0 0 0 #fff,
+        4px 0 0 0 #fff,
+        0 -4px 0 0 #fff,
+        0  4px 0 0 #fff;
   }
 
   .light-pixel-border {
@@ -100,8 +100,50 @@
     grid-template-rows: min-content min-content auto;
   }
 
-  .game-header {
-    grid-area: "header";
+  .chat {
+    width: 300px;
+  }
+
+  .players-list {
+    width: 200px;
+  }
+
+  @media (max-aspect-ratio: 1.25 / 1) {
+    .game-room {
+      grid-template-areas:
+        "status status"
+        "canvas canvas"
+        "players chat";
+      grid-template-columns: calc(50% - 1px) calc(50% - 1px);
+      grid-template-rows: min-content min-content 1fr;
+      height: 100%;
+    }
+
+    .chat {
+      width: 100%;
+    }
+
+    .players-list {
+      width: 100%;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .room-pixelated-border {
+      box-shadow:
+        -4px 0 0 0 #fff,
+        4px 0 0 0 #fff,
+        0 -4px 0 0 #fff,
+        0  4px 0 0 #fff;
+    }
+
+    .pixel-border {
+      box-shadow:
+      -2px 0 0 0 #fff,
+      2px 0 0 0 #fff,
+      0 -2px 0 0 #fff,
+      0  2px 0 0 #fff;
+    }
   }
 }
 
