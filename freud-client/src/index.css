@@ -29,11 +29,35 @@
   }
 
   .light-pixel-border {
-  box-shadow:
-    -4px 0 0 0 #fff,
-      4px 0 0 0 #fff,
-      0 -4px 0 0 #fff,
-      0  4px 0 0 #fff;
+    box-shadow:
+      -4px 0 0 0 #fff,
+        4px 0 0 0 #fff,
+        0 -4px 0 0 #fff,
+        0  4px 0 0 #fff;
+  }
+
+  .accent-pixel-border {
+    box-shadow:
+      -2px 0 0 0 #FF6B35,
+      2px 0 0 0 #FF6B35,
+      0 -2px 0 0 #FF6B35,
+      0  2px 0 0 #FF6B35;
+  }
+
+  .surface-pixel-border {
+    box-shadow:
+      -2px 0 0 0 #2A2A2AAA,
+      2px 0 0 0 #2A2A2AAA,
+      0 -2px 0 0 #2A2A2AAA,
+      0  2px 0 0 #2A2A2AAA;
+  }
+
+  .dark-pixel-border {
+    box-shadow:
+      -2px 0 0 0 #000,
+      2px 0 0 0 #000,
+      0 -2px 0 0 #000,
+      0  2px 0 0 #000;
   }
 
   /********* Hide native scrollbar *******/
@@ -93,6 +117,7 @@
 
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
+  --color-text-secondary-2: var(--text-secondary-2);
 
   --color-accent: var(--accent);
 
@@ -125,6 +150,7 @@
 
   --text-primary: #F5F5F5;
   --text-secondary: #777777;
+  --text-secondary-2: #555555;
 
   --accent: #FF6B35;
 
