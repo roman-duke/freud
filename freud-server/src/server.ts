@@ -34,7 +34,13 @@ wss.on("connection", (socket) => {
     // We shall assume the happy path for now, because
     // an error could occur in the incoming message.
     const data = JSON.parse(msg.toString() ?? "");
-    const parsedData = socketMessageSchema.parse(data);
+    const result = socketMessageSchema.safeParse(data);
+
+    if (result.error) {
+      return;
+    }
+
+    const parsedData = result.data;
 
     if (parsedData.type === "game") {
       handleGameMessage(parsedData.body, socket, wss);

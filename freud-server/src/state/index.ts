@@ -26,6 +26,7 @@ const createRoom = () => {
 
   const roomDetails: Room = {
     host: "",
+    chat: [],
     status: "idle",
     questions: [],
     currentQuestionIdx: 0,
@@ -135,6 +136,32 @@ const deleteQuestion = (questionId: string, roomId: string) => {
 };
 //===============================================================================//
 
+//================================ CHAT STATE ===================================//
+const updateChat = (
+  playerId: string,
+  roomId: string,
+  message: string,
+  // type: Room["chat"][number]["type"],
+) => {
+  const room = rooms.get(roomId);
+  if (!room) return;
+
+  return room.chat.push({
+    // type,
+    playerId,
+    message,
+  });
+};
+
+const getLastMessage = (roomId: string) => {
+  const room = rooms.get(roomId);
+  if (!room) return;
+
+  // Retrieves the last message from the chat array
+  return room.chat.at(-1);
+};
+//===============================================================================//
+
 //====================================== TYPES ==================================//
 export type Player = {
   id: string;
@@ -150,6 +177,10 @@ type QuestionState = Question & {
 
 type Room = {
   host: string;
+  chat: {
+    playerId: string;
+    message: string;
+  }[];
   questions: QuestionState[];
   currentQuestionIdx: number;
 
@@ -172,5 +203,7 @@ export {
   deletePlayer,
   getQuestion,
   addQuestion,
-  deleteQuestion
+  deleteQuestion,
+  updateChat,
+  getLastMessage,
 };

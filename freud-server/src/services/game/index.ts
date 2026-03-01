@@ -27,21 +27,25 @@ export const gameService = {
     };
     GameState.updateRoom(roomUpdates);
 
+    return roomId;
     // At this point, we should broadcast a message to the host telling
     // him the roomId and urging him to invite his friends to the room
   },
   joinGameRoom: (payload: CreatePlayer) => {
     // For now, there isn't actually any room joining going on.
-    // New players are just pushed to the players. The discriminant
+    // New players are just pushed to the players array. The discriminant
     // for players in different rooms is the roomId that exists on each player.
 
     const playerId = uuidv4();
 
-    GameState.addPlayer({
+    const newPlayer = {
       id: playerId,
       score: 0,
-      ...payload,
-    });
+      ...payload
+    };
+
+    GameState.addPlayer(newPlayer);
+    return newPlayer;
 
     // TODO: Message should ideally be broadcast to the player who just joined
     // the room. The message should also be broadcast to all the other room members
