@@ -1,10 +1,11 @@
-import { act, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Clock from "../../assets/icons/clock.png";
 import { images } from "../../lib";
 import type { PartialQuestionKeys, Question } from "./lib/schema";
 import { defaultQuestion, submissionQuestionSchema } from "./lib/schema";
 import DeleteIcon from "../../assets/icons/delete.svg?react";
 import z from "zod";
+import { useWS } from "../../app/context/socket-context";
 
 export default function GameRoom() {
   const gameRoomRef = useRef<HTMLDivElement | null>(null);
@@ -643,7 +644,34 @@ function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
 }
 
 function ChatArea() {
+  const { send, subscribe } = useWS();
+  const [messages, setMessages] = useState<string[]>([]);
+
+  useEffect(() => {
+    return subscribe((msg: any) => {
+      if (msg.type === "chatMessage")
+        setMessages((prev) => [...prev, msg.payload.msg]);
+    });
+  }, [subscribe]);
+
+  useEffect(() => {
+    setTimeout(() => {
+      send({
+        type: "game",
+        body: {
+          type: "createRoom",
+          payload: {
+            username: "Eren Jaeger",
+            role: "host",
+          },
+        },
+      });
+    }, 4000);
+  }, []);
+
   return (
-    <div className="[grid-area:chat] bg-surface-2 chat pixel-border"></div>
+    <div className="[grid-area:chat] bg-surface-2 chat pixel-border">
+      {messages}
+    </div>
   );
 }

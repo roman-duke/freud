@@ -1,0 +1,134 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+
+const RECONNECT_BASE_DELAY = 1000;
+const MAX_RECONNECT_DELAY = 30000;
+
+type SocketConnection = "disconnected" | "connected" | "connecting";
+type Listener = (arg: any) => void;
+
+const WebSocketContext = createContext<{
+  status: SocketConnection | undefined;
+  send: (data: any) => void;
+  subscribe: any;
+} | null>(null);
+
+function WebSocketProvider({
+  webSocketUrl,
+  children,
+}: {
+  webSocketUrl: string;
+  children: ReactNode;
+}) {
+  const [status, setStatus] = useState<SocketConnection>();
+  // const [messages, setMessages] = useState([]);
+  const wsRef = useRef<WebSocket>(null);
+  const reconnectAttempt = useRef(0);
+  const reconnectTimer = useRef<number | undefined>(undefined);
+  const listenersRef = useRef(new Set<Listener>());
+
+  const cleanup = useCallback(() => {
+    clearTimeout(reconnectTimer.current);
+
+    if (wsRef.current) {
+      wsRef.current.onopen = null;
+      wsRef.current.onclose = null;
+      wsRef.current.onerror = null;
+      wsRef.current.onmessage = null;
+    }
+  }, []);
+
+  const connect = useCallback(() => {
+    cleanup();
+
+    setStatus("connecting");
+
+    const ws = new WebSocket(webSocketUrl);
+    wsRef.current = ws;
+
+    ws.onopen = () => {
+      setStatus("connected");
+      reconnectAttempt.current = 0;
+    };
+
+    ws.onerror = (error) => {
+      console.error("Websocket error:", error);
+    };
+
+    ws.onmessage = (msg) => {
+      try {
+        const data = JSON.parse(msg.data);
+        if (data.type === "WELCOME") return; // Ignore the Welcome message
+        // if (data.type === "pong") return; // Ignore heartbeat responses
+        // Fan out to all subscribers
+        listenersRef.current.forEach((fn) => fn(data));
+      } catch {
+        console.warn("Non-JSON message received:", msg.data);
+      }
+    };
+
+    ws.onclose = (msg) => {
+      // if the code is a 1000, then it means a clean close happened
+      // in that case, we are not meant to attempt to reconnect
+      if (msg.code === 1000) return;
+
+      setStatus("disconnected");
+
+      // The scheduled time that the websocket reconnection happens in the background
+      // Exponential backoff with jitter
+      const delay = Math.min(
+        RECONNECT_BASE_DELAY * 2 ** reconnectAttempt.current +
+          Math.random() * 1000,
+        MAX_RECONNECT_DELAY,
+      );
+      console.log(
+        `Reconnecting in ${Math.round(delay)}ms (attempt ${reconnectAttempt.current + 1})`,
+      );
+      reconnectAttempt.current += 1;
+      reconnectTimer.current = setTimeout(connect, delay);
+    };
+  }, [webSocketUrl]);
+
+  useEffect(() => {
+    connect();
+    return () => {
+      cleanup();
+    };
+  }, [connect]);
+
+  // Send message to the server over the socket connection
+  const send = useCallback((data: any) => {
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify(data));
+    }
+  }, []);
+
+  // Subscribe/unsubscribe pattern - components only re-render for messages they care about
+  const subscribe = useCallback((fn: (...args: any[]) => any) => {
+    listenersRef.current.add(fn);
+    return () => listenersRef.current.delete(fn);
+  }, []);
+
+  return (
+    <WebSocketContext.Provider value={{ status, send, subscribe }}>
+      {children}
+    </WebSocketContext.Provider>
+  );
+}
+
+function useWS() {
+  const context = useContext(WebSocketContext);
+  if (!context)
+    throw new Error("useWS must be used within a WebSocketProvider");
+
+  return context;
+}
+
+export { WebSocketProvider, useWS };
