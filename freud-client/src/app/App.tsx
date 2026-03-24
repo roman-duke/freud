@@ -1,6 +1,7 @@
 import { useEffect } from "react";
-import Home from "../features/home";
-import GameRoom from "../features/game-room";
+import { WebSocketProvider } from "./context/socket-context";
+import { PseudoRouteProvider } from "./context/pseudo-route-context";
+import Route from "./route";
 
 function App() {
   useEffect(() => {
@@ -35,8 +36,13 @@ function App() {
     };
   }, []);
 
-  // return <Home />;
-  return <GameRoom />;
+  return (
+    <WebSocketProvider webSocketUrl={import.meta.env.VITE_FREUD_SOCKET_URL}>
+      <PseudoRouteProvider>
+        <Route />
+      </PseudoRouteProvider>
+    </WebSocketProvider>
+  );
 }
 
 export default App;

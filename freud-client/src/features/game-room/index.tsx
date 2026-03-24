@@ -1,11 +1,22 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+} from "react";
 import Clock from "../../assets/icons/clock.png";
+import Link from "../../assets/icons/link.png";
 import { images } from "../../lib";
 import type { PartialQuestionKeys, Question } from "./lib/schema";
 import { defaultQuestion, submissionQuestionSchema } from "./lib/schema";
 import DeleteIcon from "../../assets/icons/delete.svg?react";
 import z from "zod";
 import { useWS } from "../../app/context/socket-context";
+import { uuid as uuidv4 } from "../../utils";
+import type { ChatMessage } from "../../types/chat";
+import { ChatProvider, useChat } from "../../app/context/chat-context";
 
 export default function GameRoom() {
   const gameRoomRef = useRef<HTMLDivElement | null>(null);
@@ -44,7 +55,10 @@ export default function GameRoom() {
       <GameStatus />
       <PlayersList />
       <MainArea isMobile={isPseudoMobile} />
-      <ChatArea />
+      <ChatProvider>
+        <ChatArea />
+        <ChatInput />
+      </ChatProvider>
     </div>
   );
 }
@@ -160,8 +174,10 @@ function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
   };
 
   return (
-    <div className="flex flex-col h-full p-5 md:space-y-3">
-      <div>
+    <div
+      className={`flex flex-col h-full md:space-y-3 ${mobileMode ? "" : "p-5"}`}
+    >
+      <div className="px-3 py-2">
         <h2 className="text-2xl leading-4">Create Your Questions</h2>
         <span className="text-text-secondary font-bold">
           {/* Use the questions builder below to create 5-20 questions about yourself. */}
@@ -190,7 +206,7 @@ function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
       <div className="flex-1 min-h-0 flex justify-between gap-x-5">
         {(!mobileMode || (mobileMode && activeTab === "customQ")) && (
           <div className="basis-full flex flex-col space-y-3">
-            <div className="h-full overflow-y-auto [scrollbar-width:none]">
+            <div className="h-full overflow-y-auto [scrollbar-width:none] p-3">
               {!mobileMode && <h3 className="text-lg">Custom Question</h3>}
               <form className="mt-1 md:mt-0 space-y-3.5">
                 <div className="">
@@ -592,9 +608,20 @@ function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
               </form>
             </div>
 
-            <div onClick={() => createQuestion(activeQuestion)}>
-              <button className="bg-surface/30 py-1 px-3 w-full surface-pixel-border cursor-pointer">
+            <div className="flex">
+              <button
+                onClick={() => createQuestion(activeQuestion)}
+                className="py-1 px-3 basis-2/3 surface-pixel-border cursor-pointer bg-accent"
+              >
                 Add Question
+              </button>
+
+              <button
+                onClick={() => createQuestion(activeQuestion)}
+                className="flex items-center justify-center gap-1 bg-surface text-surface-2 py-1 px-3 basis-1/3 surface-pixel-border cursor-pointer"
+              >
+                <img src={Link} className="h-6 rotate-30 p-1 link-filter" />
+                Invite
               </button>
             </div>
           </div>
@@ -603,8 +630,11 @@ function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
         {(!mobileMode || (mobileMode && activeTab === "createdQ")) && (
           <div className="basis-full md:basis-2/5 min-w-0 min-h-44 flex flex-col justify-between space-y-2">
             <div className="flex-1 overflow-y-auto [scrollbar-width:none]">
-              Created Questions ({createdQuestions.length})
+              {!mobileMode && `Created Questions (${createdQuestions.length})`}
               <div className="flex flex-col space-y-3 px-3 py-3">
+                {mobileMode && createdQuestions.length === 0 && (
+                  <p className="text-center">No Questions created yet</p>
+                )}
                 {createdQuestions.map((q, idx) => (
                   <div
                     key={`${q.description}-${idx}`}
@@ -633,7 +663,7 @@ function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
 
             <div>
               <button className="bg-accent/60 py-1 px-3 w-full accent-pixel-border cursor-pointer">
-                Create Questions
+                Start Game!
               </button>
             </div>
           </div>
@@ -645,12 +675,14 @@ function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
 
 function ChatArea() {
   const { send, subscribe } = useWS();
-  const [messages, setMessages] = useState<string[]>([]);
+  const { messages, setMessages } = useChat();
+  const playerIdRef = useRef<string>(uuidv4());
 
   useEffect(() => {
-    return subscribe((msg: any) => {
-      if (msg.type === "chatMessage")
-        setMessages((prev) => [...prev, msg.payload.msg]);
+    return subscribe((data: any) => {
+      console.log(data.payload);
+      if (data.type === "chatMessage" && data.payload.type !== "ack")
+        setMessages((prev) => [...prev, data.payload]);
     });
   }, [subscribe]);
 
@@ -663,15 +695,92 @@ function ChatArea() {
           payload: {
             username: "Eren Jaeger",
             role: "host",
+            id: playerIdRef.current,
           },
         },
       });
     }, 4000);
   }, []);
 
+  const textColorPicker = useCallback((type: ChatMessage["type"]) => {
+    switch (type) {
+      case "joinRoom":
+        return "text-join";
+      case "leftRoom":
+        return "text-leave";
+      case "roomOwner":
+        return "text-owner";
+      case "userMessage":
+        return "text-text-secondary-2";
+      case "activeQuestion":
+        return "text-active-question";
+    }
+  }, []);
+
   return (
-    <div className="[grid-area:chat] bg-surface-2 chat pixel-border">
-      {messages}
+    <div className="[grid-area:chat] bg-surface-2 chat pixel-border text-[13px] overflow-y-scroll">
+      {messages.map((message, idx) => (
+        <p
+          key={idx}
+          className={`${(idx + 1) % 2 === 0 ? "" : "bg-surface/20"} px-1 ${textColorPicker(message.type)}`}
+        >
+          {message.type === "userMessage" && (
+            <span className="text-black">{message.author}:</span>
+          )}{" "}
+          {message.msg}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+function ChatInput() {
+  const { setMessages } = useChat();
+  const { send } = useWS();
+  const [inputVal, setInputVal] = useState("");
+  const inputValLength = inputVal.length;
+
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+
+    // Set max input character count to 100
+    if (value.length <= 100) {
+      setInputVal(value);
+    }
+  };
+
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Enter") {
+      // Construct and update the messages state variable accordingly
+      // Then broadcast to all users
+      const message = {
+        type: "userMessage",
+        author: "Eren Jaeger",
+        msg: inputVal,
+      } as const;
+
+      setMessages((prev) => [...prev, message]);
+
+      // Clear the inputVal
+      setInputVal("");
+    }
+  };
+
+  return (
+    <div className="bg-surface-2 relative [grid-area:chatInput] chat-input pl-1 pr-5">
+      <input
+        value={inputVal}
+        onChange={handleInputChange}
+        onKeyDown={handleKeyDown}
+        className="w-full text-center p-1.5 outline-0 placeholder:text-surface/50 text-text-secondary"
+        placeholder="Type your message here..."
+      />
+
+      <span
+        className={`absolute right-2 top-1/2 -translate-y-1/2 ${inputValLength ? "visible" : "invisible"}`}
+      >
+        {inputValLength}
+      </span>
     </div>
   );
 }
