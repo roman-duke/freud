@@ -86,6 +86,15 @@
   }
   /****************************************/
 
+  .link-filter {
+    /* filter: invert(1) sepia(1) saturate(5) hue-rotate(180deg) */
+    background-color: #00C853;
+    --webkit-mask-image: url("./assets/icons/link.png");
+    mask-image: url("./assets/icons/link.png");
+    mask-size: contain;
+    mask-repeat: no-repeat;
+  }
+
   .animate-jitter {
     filter: url("#jitter");
   }
@@ -104,6 +113,10 @@
     width: 300px;
   }
 
+  .chat-input {
+    display: none;
+  }
+
   .players-list {
     width: 200px;
   }
@@ -113,7 +126,8 @@
       grid-template-areas:
         "status status"
         "canvas canvas"
-        "players chat";
+        "players chat"
+        "chatInput chatInput";
       grid-template-columns: calc(50% - 1px) calc(50% - 1px);
       grid-template-rows: min-content min-content 1fr;
       height: 100%;
@@ -121,6 +135,10 @@
 
     .chat {
       width: 100%;
+    }
+
+    .chat-input {
+      display: unset;
     }
 
     .players-list {
@@ -161,6 +179,11 @@
   --color-text-secondary: var(--text-secondary);
   --color-text-secondary-2: var(--text-secondary-2);
 
+  --color-join: var(--room-join);
+  --color-owner: var(--accent);
+  --color-leave: var(--room-leave);
+  --color-active-question: var(--room-active-question);
+
   --color-accent: var(--accent);
 
   --color-success: var(--success);
@@ -195,6 +218,10 @@
   --text-secondary-2: #555555;
 
   --accent: #FF6B35;
+
+  --room-join: #4CAF50;
+  --room-leave: #888888;
+  --room-active-question: #FFD54F;
 
   --success: #00C853;
   --failure: #FF1744;
