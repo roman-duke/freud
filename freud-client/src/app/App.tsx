@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { WebSocketProvider } from "./context/socket-context";
 import { PseudoRouteProvider } from "./context/pseudo-route-context";
 import Route from "./route";
+import { PlayerRoleProvider } from "./context/player-context";
+import { ChatProvider } from "./context/chat-context";
 
 function App() {
   useEffect(() => {
@@ -39,7 +41,11 @@ function App() {
   return (
     <WebSocketProvider webSocketUrl={import.meta.env.VITE_FREUD_SOCKET_URL}>
       <PseudoRouteProvider>
-        <Route />
+        <PlayerRoleProvider>
+          <ChatProvider>
+            <Route />
+          </ChatProvider>
+        </PlayerRoleProvider>
       </PseudoRouteProvider>
     </WebSocketProvider>
   );
