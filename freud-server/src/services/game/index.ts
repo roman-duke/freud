@@ -1,20 +1,27 @@
 import { CreateHost, CreatePlayer } from "../../schemas/player";
 import * as GameState from "../../state";
-import { randomUUID as uuidv4 } from "crypto";
+import { chatService } from "../chat";
 
 export const gameService = {
   createGameRoom: (payload: CreateHost) => {
+    console.log(GameState.players);
+
+    if (GameState.getPlayer(payload.id)) {
+      // Host already exists
+      return {
+        type: "ack",
+        playerId: payload.id,
+      };
+    }
+
     // First, create a new game room
     const roomId = GameState.createRoom();
 
     // Push player to the players state, then update the room host afterwards
-    const playerId = uuidv4();
-
     const host = {
-      roomId,
-      id: playerId,
-      score: 0,
       ...payload,
+      score: 0,
+      roomId,
     };
 
     // Update the player state
@@ -27,29 +34,82 @@ export const gameService = {
     };
     GameState.updateRoom(roomUpdates);
 
-    return roomId;
     // At this point, we should broadcast a message to the host telling
-    // him the roomId and urging him to invite his friends to the room
+    // them the roomId and urging them to invite their friends to the room
+    const newMessage = {
+      type: "roomOwner",
+      msg: `${host.username} is now the room owner!`,
+    };
+
+    chatService.postMessage({
+      username: "",
+      roomId,
+      type: "roomOwner",
+      message: newMessage.msg,
+    });
+
+    return newMessage;
   },
   joinGameRoom: (payload: CreatePlayer) => {
     // For now, there isn't actually any room joining going on.
     // New players are just pushed to the players array. The discriminant
     // for players in different rooms is the roomId that exists on each player.
 
-    const playerId = uuidv4();
-
     const newPlayer = {
-      id: playerId,
       score: 0,
-      ...payload
+      ...payload,
     };
 
     GameState.addPlayer(newPlayer);
-    return newPlayer;
 
-    // TODO: Message should ideally be broadcast to the player who just joined
-    // the room. The message should also be broadcast to all the other room members
-    // just so that they are aware
+    const newMessage = {
+      msg: `${newPlayer.username} joined the room.`,
+      type: "joinRoom",
+    };
+
+    chatService.postMessage({
+      username: "",
+      roomId: newPlayer.roomId,
+      type: "joinRoom",
+      message: newMessage.msg,
+    });
+
+    // Get all the playerIds in the current room
+    const playerIds = GameState.getPlayers(newPlayer.roomId).map(
+      (player) => player.id,
+    );
+
+    return {
+      playerIds,
+      message: newMessage,
+    };
+  },
+  removeRoomPlayer: (payload: { playerId: string }) => {
+    const { playerId } = payload;
+
+    // Get the room that this player belongs to
+    const player = GameState.getPlayer(playerId);
+    if (!player) return;
+
+    // TODO: If the actual host leaves the room, just set system
+    // to be the new host.
+
+    GameState.deletePlayer(player.id, player.roomId);
+
+    // Get all the playerIds in the current room
+    const playerIds = GameState.getPlayers(player.roomId).map(
+      (player) => player.id,
+    );
+
+    const newMessage = {
+      msg: `${player.username} left the room.`,
+      type: "leftRoom",
+    };
+
+    return {
+      playerIds,
+      message: newMessage,
+    };
   },
 
   // gradeAnswer: () => {},

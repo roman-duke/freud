@@ -1,55 +1,73 @@
-import { WebSocket, WebSocketServer } from "ws";
-import { GameMessage } from "../schemas/socket";
+import { WebSocketServer } from "ws";
+import { GameMessage, GameSocket } from "../schemas/socket";
 import { gameService } from "../services/game";
-import { chatService } from "../services/chat";
+import { socketMap } from "./socket-map";
+// import { chatService } from "../services/chat";
 
-function handleGameMessage(
+function handleGameAction(
   data: GameMessage,
-  socket: WebSocket,
-  wss: WebSocketServer,
+  socket: GameSocket,
+  // wss: WebSocketServer,
 ) {
   const { type, payload: player } = data;
 
   switch (type) {
     case "createRoom": {
-      const roomId = gameService.createGameRoom(player);
+      const creationMessage = gameService.createGameRoom(player);
 
-      const newPlayer = gameService.joinGameRoom({
-        roomId,
-        ...player,
-      });
+      console.log(creationMessage);
 
-      const newMessage = `${player.username} is now the room owner!`;
-      chatService.postMessage({
-        playerId: newPlayer.id,
-        roomId,
-        type: "room_owner",
-        message: newMessage,
-      });
+      // Update the socket map to link the socket instance to the player Id
+      if (!socketMap.has(player.id)) {
+        socket["playerId"] = player.id;
+        socketMap.set(player.id, socket);
+      }
 
       // Now broadcast this message back to the room owner
-      socket.send(JSON.stringify({ type: "chatMessage", payload: newMessage }));
+      socket.send(
+        JSON.stringify({ type: "chatMessage", payload: creationMessage }),
+      );
       return;
     }
 
     case "joinRoom": {
-      const newPlayer = gameService.joinGameRoom(player);
-      const newMessage = `${player.username} joined the room.`;
-
-      chatService.postMessage({
-        playerId: newPlayer.id,
-        roomId: player.roomId,
-        type: "join_room",
-        message: newMessage,
-      });
+      const { playerIds, message } = gameService.joinGameRoom(player);
 
       // Now broadcast the message to all players in the room
-      wss.clients.forEach((client) => {
-        client.send(
-          JSON.stringify({ type: "chatMessage", payload: newMessage }),
+      playerIds.forEach((id) => {
+        const socket = socketMap.get(id);
+        if (!socket) return;
+
+        socket.send(JSON.stringify({ type: "chatMessage", payload: message }));
+      });
+
+      return;
+    }
+
+    case "leaveRoom": {
+      const playerId = socket.playerId;
+      if (!playerId) return;
+
+      // Delete the relevant key from the socket map
+      if (socketMap.has(playerId)) {
+        socketMap.delete(playerId);
+      }
+
+      const roomLeaveRes = gameService.removeRoomPlayer({ playerId });
+
+      if (!roomLeaveRes) return;
+
+      roomLeaveRes.playerIds.forEach((id) => {
+        const socket = socketMap.get(id);
+        if (!socket) return;
+
+        socket.send(
+          JSON.stringify({
+            type: "chatMessage",
+            payload: roomLeaveRes.message,
+          }),
         );
       });
-      return;
     }
 
     case "createQuiz":
@@ -65,7 +83,7 @@ function handleGameMessage(
   }
 }
 
-export { handleGameMessage };
+export { handleGameAction };
 
 // Core "routes" include the following
 // "createRoom"

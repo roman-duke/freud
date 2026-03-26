@@ -10,16 +10,22 @@ const playerSchema = z.object({
   score: z.number(),
   roomId: z.string(),
   username: z.string(),
-  role: z.enum(["host", "player"]),
 });
 export type Player = z.infer<typeof playerSchema>;
 
-export const createPlayerSchema = playerSchema.omit({ id: true, score: true });
-export const createHostSchema = playerSchema.omit({
-  id: true,
-  roomId: true,
-  score: true,
-});
+export const createPlayerSchema = playerSchema
+  .omit({ score: true })
+  .extend({
+    role: z.literal("player"),
+  });
+export const createHostSchema = playerSchema
+  .omit({
+    roomId: true,
+    score: true,
+  })
+  .extend({
+    role: z.literal("host"),
+  });
 
 export type CreateHost = z.infer<typeof createHostSchema>;
 export type CreatePlayer = z.infer<typeof createPlayerSchema>;

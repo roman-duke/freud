@@ -1,7 +1,8 @@
 import { RawData, WebSocketServer } from "ws";
 import express, { Express, NextFunction, Request, Response } from "express";
-import { socketMessageSchema } from "./schemas/socket";
-import { handleGameMessage } from "./sockets/game-handler";
+import { GameSocket, socketMessageSchema } from "./schemas/socket";
+import { handleGameAction } from "./sockets/game-handler";
+import "dotenv/config";
 
 const app: Express = express();
 const port = process.env.EXPRESS_PORT || 3001;
@@ -27,7 +28,7 @@ const server = app.listen(port, () => {
 // running HTTP server
 const wss = new WebSocketServer({ server });
 
-wss.on("connection", (socket) => {
+wss.on("connection", (socket: GameSocket) => {
   socket.on("error", console.error);
 
   socket.on("message", (msg: RawData) => {
@@ -37,16 +38,31 @@ wss.on("connection", (socket) => {
     const result = socketMessageSchema.safeParse(data);
 
     if (result.error) {
+      socket.send(
+        JSON.stringify({ type: "Error", message: "Invalid payload received!" }),
+      );
       return;
     }
 
     const parsedData = result.data;
 
     if (parsedData.type === "game") {
-      handleGameMessage(parsedData.body, socket, wss);
+      handleGameAction(parsedData.body, socket);
     } else if (parsedData.type === "chat") {
       // TODO: Implement the chat feature
     }
+  });
+
+  socket.on("close", () => {
+    if (!socket.playerId) return;
+    const action = {
+      type: "leaveRoom",
+      payload: {
+        playerId: socket.playerId,
+      },
+    } as const;
+
+    handleGameAction(action, socket);
   });
 
   // on initial connection, just send a greeting
