@@ -3,6 +3,7 @@ import express, { Express, NextFunction, Request, Response } from "express";
 import { GameSocket, socketMessageSchema } from "./schemas/socket";
 import { handleGameAction } from "./sockets/game-handler";
 import "dotenv/config";
+import { handleChatAction } from "./sockets/chat-handler";
 
 const app: Express = express();
 const port = process.env.EXPRESS_PORT || 3001;
@@ -49,7 +50,7 @@ wss.on("connection", (socket: GameSocket) => {
     if (parsedData.type === "game") {
       handleGameAction(parsedData.body, socket);
     } else if (parsedData.type === "chat") {
-      // TODO: Implement the chat feature
+      handleChatAction(parsedData.body);
     }
   });
 

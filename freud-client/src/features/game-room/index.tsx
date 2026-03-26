@@ -14,9 +14,10 @@ import { defaultQuestion, submissionQuestionSchema } from "./lib/schema";
 import DeleteIcon from "../../assets/icons/delete.svg?react";
 import z from "zod";
 import { useWS } from "../../app/context/socket-context";
-import { uuid as uuidv4 } from "../../utils";
 import type { ChatMessage } from "../../types/chat";
-import { ChatProvider, useChat } from "../../app/context/chat-context";
+import { useChat } from "../../app/context/chat-context";
+import type { AppMessageRes } from "../../types/game-actions";
+import { useRoomCode } from "../../app/context/room-code-context";
 
 export default function GameRoom() {
   const gameRoomRef = useRef<HTMLDivElement | null>(null);
@@ -55,10 +56,8 @@ export default function GameRoom() {
       <GameStatus />
       <PlayersList />
       <MainArea isMobile={isPseudoMobile} />
-      <ChatProvider>
-        <ChatArea />
-        <ChatInput />
-      </ChatProvider>
+      <ChatArea />
+      <ChatInput />
     </div>
   );
 }
@@ -154,6 +153,22 @@ function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
   const [timeLimit, setTimeLimit] = useState<number | string>("");
   const [validationErrors, setValidationErrors] =
     useState<PartialQuestionKeys>();
+
+  //=============================== TEMPORARY ====================================//
+  const { roomCode } = useRoomCode();
+  const { setMessages } = useChat();
+  const copyInviteLink = () => {
+    if (!roomCode) return;
+
+    const roomLink = window.origin + "?" + roomCode;
+    navigator.clipboard.writeText(roomLink);
+    const message = {
+      type: "copiedLink",
+      msg: "Room link copied to clipboard!",
+    } as const;
+    setMessages((prev) => [...prev, message]);
+  };
+  //==============================================================================//
 
   const createQuestion = (q: Question) => {
     const result = submissionQuestionSchema.safeParse(q);
@@ -617,7 +632,7 @@ function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
               </button>
 
               <button
-                onClick={() => createQuestion(activeQuestion)}
+                onClick={copyInviteLink}
                 className="flex items-center justify-center gap-1 bg-surface text-surface-2 py-1 px-3 basis-1/3 surface-pixel-border cursor-pointer"
               >
                 <img src={Link} className="h-6 rotate-30 p-1 link-filter" />
@@ -674,33 +689,16 @@ function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
 }
 
 function ChatArea() {
-  const { send, subscribe } = useWS();
+  const { subscribe } = useWS();
   const { messages, setMessages } = useChat();
-  const playerIdRef = useRef<string>(uuidv4());
 
   useEffect(() => {
-    return subscribe((data: any) => {
+    return subscribe((data: AppMessageRes) => {
       console.log(data.payload);
       if (data.type === "chatMessage" && data.payload.type !== "ack")
         setMessages((prev) => [...prev, data.payload]);
     });
   }, [subscribe]);
-
-  useEffect(() => {
-    setTimeout(() => {
-      send({
-        type: "game",
-        body: {
-          type: "createRoom",
-          payload: {
-            username: "Eren Jaeger",
-            role: "host",
-            id: playerIdRef.current,
-          },
-        },
-      });
-    }, 4000);
-  }, []);
 
   const textColorPicker = useCallback((type: ChatMessage["type"]) => {
     switch (type) {
@@ -714,6 +712,8 @@ function ChatArea() {
         return "text-text-secondary-2";
       case "activeQuestion":
         return "text-active-question";
+      case "copiedLink":
+        return "text-[#64B5F6]";
     }
   }, []);
 
@@ -752,7 +752,6 @@ function ChatInput() {
   const handleKeyDown = (e: KeyboardEvent) => {
     if (e.key === "Enter") {
       // Construct and update the messages state variable accordingly
-      // Then broadcast to all users
       const message = {
         type: "userMessage",
         author: "Eren Jaeger",
@@ -763,6 +762,14 @@ function ChatInput() {
 
       // Clear the inputVal
       setInputVal("");
+
+      // Then broadcast to all users
+      // send({
+      //   type: "chat",
+      //   body: {
+
+      //   }
+      // })
     }
   };
 

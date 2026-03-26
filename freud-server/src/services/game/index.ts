@@ -9,8 +9,10 @@ export const gameService = {
     if (GameState.getPlayer(payload.id)) {
       // Host already exists
       return {
-        type: "ack",
-        playerId: payload.id,
+        newMessage: {
+          type: "ack",
+          playerId: payload.id,
+        },
       };
     }
 
@@ -42,13 +44,12 @@ export const gameService = {
     };
 
     chatService.postMessage({
-      username: "",
       roomId,
       type: "roomOwner",
       message: newMessage.msg,
     });
 
-    return newMessage;
+    return { newMessage, code: roomId };
   },
   joinGameRoom: (payload: CreatePlayer) => {
     // For now, there isn't actually any room joining going on.
@@ -67,22 +68,21 @@ export const gameService = {
       type: "joinRoom",
     };
 
-    chatService.postMessage({
-      username: "",
+    return chatService.postMessage({
       roomId: newPlayer.roomId,
       type: "joinRoom",
       message: newMessage.msg,
     });
 
-    // Get all the playerIds in the current room
-    const playerIds = GameState.getPlayers(newPlayer.roomId).map(
-      (player) => player.id,
-    );
+    // // Get all the playerIds in the current room
+    // const playerIds = GameState.getPlayers(newPlayer.roomId).map(
+    //   (player) => player.id,
+    // );
 
-    return {
-      playerIds,
-      message: newMessage,
-    };
+    // return {
+    //   playerIds,
+    //   message: newMessage,
+    // };
   },
   removeRoomPlayer: (payload: { playerId: string }) => {
     const { playerId } = payload;
@@ -94,22 +94,27 @@ export const gameService = {
     // TODO: If the actual host leaves the room, just set system
     // to be the new host.
 
+    console.log("I am here bro");
+
     GameState.deletePlayer(player.id, player.roomId);
 
-    // Get all the playerIds in the current room
-    const playerIds = GameState.getPlayers(player.roomId).map(
-      (player) => player.id,
-    );
+    console.log(GameState.getPlayers(player.roomId));
 
     const newMessage = {
       msg: `${player.username} left the room.`,
       type: "leftRoom",
     };
 
-    return {
-      playerIds,
-      message: newMessage,
-    };
+    return chatService.postMessage({
+      roomId: player.roomId,
+      type: "leftRoom",
+      message: newMessage.msg,
+    });
+
+    // return {
+    //   playerIds,
+    //   message: newMessage,
+    // };
   },
 
   // gradeAnswer: () => {},

@@ -29,15 +29,47 @@ const gameMessageSchema = z.discriminatedUnion("type", [
 
 export type GameMessage = z.infer<typeof gameMessageSchema>;
 
-// export const chatMessageSchema = z.object({
+const baseFields = {
+  roomId: z.string(),
+  message: z.string(),
+};
 
-// });
+const systemMessageSchema = z.enum([
+  "roomOwner",
+  "leftRoom",
+  "joinRoom",
+  "likedQuestion",
+  "dislikedQuestion",
+  "correctGuess",
+  "revealAnswer",
+  "activeQuestion",
+]);
+
+export const chatMessageSchema = z.discriminatedUnion("type", [
+  z.object({
+    ...baseFields,
+    type: z.literal("userMessage"),
+    username: z.string(),
+  }),
+  ...systemMessageSchema.options.map((type) =>
+    z.object({
+      ...baseFields,
+      type: z.literal(type),
+    }),
+  ),
+]);
+
+export type ChatMessage = z.infer<typeof chatMessageSchema>;
 
 // The data received by the web socket
 export const socketMessageSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("game"),
     body: gameMessageSchema,
+  }),
+  z.object({
+    type: z.literal("chat"),
+    body: chatMessageSchema,
   }),
 ]);
 

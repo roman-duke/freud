@@ -11,7 +11,7 @@ export default function AvatarPicker() {
   };
 
   const handleNextAvatar = () => {
-    setCurrAvatarIdx((prev) => (prev !== images.length ? prev + 1 : prev));
+    setCurrAvatarIdx((prev) => (prev !== images.length - 1 ? prev + 1 : prev));
   };
 
   const handleIdxRandomizer = () => {

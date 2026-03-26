@@ -5,8 +5,11 @@ import {
   useEffect,
   useRef,
   useState,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
 } from "react";
+import type { AppMessageReq, AppMessageRes } from "../../types/game-actions";
 
 const RECONNECT_BASE_DELAY = 1000;
 const MAX_RECONNECT_DELAY = 30000;
@@ -15,9 +18,10 @@ type SocketConnection = "disconnected" | "connected" | "connecting";
 type Listener = (arg: any) => void;
 
 const WebSocketContext = createContext<{
+  setShouldConnect: Dispatch<SetStateAction<boolean>>;
   status: SocketConnection | undefined;
-  send: (data: any) => void;
-  subscribe: any;
+  send: (data: AppMessageReq) => void;
+  subscribe: (fn: (arg: AppMessageRes) => void) => void;
 } | null>(null);
 
 function WebSocketProvider({
@@ -28,6 +32,7 @@ function WebSocketProvider({
   children: ReactNode;
 }) {
   const [status, setStatus] = useState<SocketConnection>();
+  const [shouldConnect, setShouldConnect] = useState(false);
   // const [messages, setMessages] = useState([]);
   const wsRef = useRef<WebSocket>(null);
   const reconnectAttempt = useRef(0);
@@ -97,11 +102,13 @@ function WebSocketProvider({
   }, [webSocketUrl]);
 
   useEffect(() => {
+    if (!shouldConnect) return;
+
     connect();
     return () => {
       cleanup();
     };
-  }, [connect]);
+  }, [connect, shouldConnect]);
 
   // Send message to the server over the socket connection
   const send = useCallback((data: any) => {
@@ -117,7 +124,9 @@ function WebSocketProvider({
   }, []);
 
   return (
-    <WebSocketContext.Provider value={{ status, send, subscribe }}>
+    <WebSocketContext.Provider
+      value={{ status, send, subscribe, setShouldConnect }}
+    >
       {children}
     </WebSocketContext.Provider>
   );

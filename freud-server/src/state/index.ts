@@ -73,7 +73,7 @@ const generateRoomCode = (adj: typeof adjectives, n: typeof nouns) => {
 //==============================================================================//
 
 //============================== PLAYER STATE ==================================//
-export const players: Player[] = [];
+export let players: Player[] = [];
 
 const getPlayers = (roomId: string) => {
   return players.filter((p) => p.roomId === roomId);
@@ -104,7 +104,7 @@ const deletePlayer = (playerId: string, roomId: string) => {
   // Now perform the deletion without using splice (which mutates the array in place)
   // The newer and more modern method of doing this deletion is the "toSpliced" method
   // which is viewed as an immutable splice (available in Node 20+)
-  players.filter((p) => p.id !== playerId);
+  players = players.filter((p) => p.id !== playerId);
 };
 //===============================================================================//
 
@@ -138,19 +138,23 @@ const deleteQuestion = (questionId: string, roomId: string) => {
 
 //================================ CHAT STATE ===================================//
 const updateChat = (
-  username: string,
   roomId: string,
   message: string,
-  // type: Room["chat"][number]["type"],
+  username?: string,
 ) => {
   const room = rooms.get(roomId);
   if (!room) return;
 
+  if (!username) {
+    return room.chat.push({
+      message
+    })
+  }
+
   return room.chat.push({
-    // type,
     username,
-    message,
-  });
+    message
+  })
 };
 
 const getLastMessage = (roomId: string) => {
@@ -178,7 +182,7 @@ type QuestionState = Question & {
 type Room = {
   host: string;
   chat: {
-    username: string;
+    username?: string;
     message: string;
   }[];
   questions: QuestionState[];

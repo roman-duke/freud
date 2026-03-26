@@ -4,6 +4,7 @@ import { PseudoRouteProvider } from "./context/pseudo-route-context";
 import Route from "./route";
 import { PlayerRoleProvider } from "./context/player-context";
 import { ChatProvider } from "./context/chat-context";
+import { RoomCodeProvider } from "./context/room-code-context";
 
 function App() {
   useEffect(() => {
@@ -42,9 +43,11 @@ function App() {
     <WebSocketProvider webSocketUrl={import.meta.env.VITE_FREUD_SOCKET_URL}>
       <PseudoRouteProvider>
         <PlayerRoleProvider>
-          <ChatProvider>
-            <Route />
-          </ChatProvider>
+          <RoomCodeProvider>
+            <ChatProvider>
+              <Route />
+            </ChatProvider>
+          </RoomCodeProvider>
         </PlayerRoleProvider>
       </PseudoRouteProvider>
     </WebSocketProvider>

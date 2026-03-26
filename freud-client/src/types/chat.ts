@@ -1,16 +1,25 @@
 type ChatMessage = {
-  type:
-    | "roomOwner"
-    | "leftRoom"
-    | "joinRoom"
-    | "likedQuestion"
-    | "dislikedQuestion"
-    | "correctGuess"
-    | "revealAnswer"
-    | "activeQuestion"
-    | "userMessage";
-  author: string;
   msg: string;
-};
+} & (
+  | {
+      type: "userMessage";
+      author: string;
+    }
+  | {
+      type:
+        | "roomOwner"
+        | "leftRoom"
+        | "joinRoom"
+        | "copiedLink"
+        | "likedQuestion"
+        | "dislikedQuestion"
+        | "correctGuess"
+        | "revealAnswer"
+        | "activeQuestion"
 
-export type { ChatMessage }
+        // The acknowledged type to acknowledge deduplication of requests
+        | "ack";
+    }
+);
+
+export type { ChatMessage };

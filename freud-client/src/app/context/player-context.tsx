@@ -15,7 +15,7 @@ const PlayerRoleContext = createContext<{
 } | null>(null);
 
 function PlayerRoleProvider({ children }: { children: ReactNode }) {
-  const [playerRole, setPlayerRole] = useState<"host" | "player">("player");
+  const [playerRole, setPlayerRole] = useState<PlayerRole>("player");
 
   return (
     <PlayerRoleContext.Provider value={{ playerRole, setPlayerRole }}>
