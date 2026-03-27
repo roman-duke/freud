@@ -94,8 +94,6 @@ export const gameService = {
     // TODO: If the actual host leaves the room, just set system
     // to be the new host.
 
-    console.log("I am here bro");
-
     GameState.deletePlayer(player.id, player.roomId);
 
     console.log(GameState.getPlayers(player.roomId));

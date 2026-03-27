@@ -1,13 +1,14 @@
 import AvatarPicker from "./components/avatar-picker";
-import { images as sprites } from "../../lib";
+import { images as sprites, USERNAMES } from "../../lib";
 import { useWS } from "../../app/context/socket-context";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef} from "react";
 import { usePlayerRole } from "../../app/context/player-context";
 import { usePesudoRoute } from "../../app/context/pseudo-route-context";
-import { uuid as uuidv4 } from "../../utils";
+import { getRandomUsername, uuid as uuidv4 } from "../../utils";
 import { useChat } from "../../app/context/chat-context";
 import type { AppMessageRes } from "../../types/game-actions";
 import { useRoomCode } from "../../app/context/room-code-context";
+import { useUsername } from "../../app/context/username-context";
 
 export default function Home() {
   const randomSprites = Array(6)
@@ -45,11 +46,14 @@ export default function Home() {
 
 function Menu() {
   const { setMessages } = useChat();
+  const { setUsername } = useUsername();
   const { setRoute } = usePesudoRoute();
+  const playerIdRef = useRef<string>(uuidv4());
   const { roomCode, setRoomCode } = useRoomCode();
   const { playerRole, setPlayerRole } = usePlayerRole();
   const { status, send, subscribe, setShouldConnect } = useWS();
-  const playerIdRef = useRef<string>(uuidv4());
+
+  const usernameInputRef = useRef<HTMLInputElement>(null);
 
   const handleRoomJoin = (role: "host" | "player") => {
     // Trigger the connection to the web socket
@@ -64,6 +68,14 @@ function Menu() {
 
   useEffect(() => {
     if (status !== "connected") return;
+    let username = usernameInputRef.current?.value;
+    if (!username) {
+      username = getRandomUsername(USERNAMES);
+    }
+
+    // Write this value to localStorage
+    localStorage.setItem(import.meta.env.VITE_FREUD_USERNAME_KEY, username);
+    setUsername(username);
 
     // Decide what action to perform depending on the playerRole
     if (playerRole === "player") {
@@ -75,7 +87,7 @@ function Menu() {
         body: {
           type: "joinRoom",
           payload: {
-            username: "Mikasa Ackerman",
+            username,
             role: "player",
             roomId: roomCode,
             id: playerIdRef.current,
@@ -88,7 +100,7 @@ function Menu() {
         body: {
           type: "createRoom",
           payload: {
-            username: "Eren Jaeger",
+            username,
             role: "host",
             id: playerIdRef.current,
           },
@@ -105,7 +117,6 @@ function Menu() {
 
       if (data.type === "roomCode") {
         setRoomCode(data.payload.roomCode);
-        
       }
 
       if (data.type === "login") {
@@ -122,9 +133,11 @@ function Menu() {
         {/* <input className="px-2 border-accent border-2 light-pixel-border bg-white outline-0 text-base xl:text-xl flex-1 text-black" /> */}
         <input
           type="text"
+          ref={usernameInputRef}
           maxLength={21}
           autoComplete="off"
           spellCheck={false}
+          defaultValue={localStorage.getItem(import.meta.env.VITE_FREUD_USERNAME_KEY) ?? ""}
           placeholder="Enter your username..."
           className="px-2 py-1 light-pixel-border bg-white outline-0 text-base xl:text-xl flex-1 text-black"
         />

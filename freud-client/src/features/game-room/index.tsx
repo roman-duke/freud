@@ -18,6 +18,7 @@ import type { ChatMessage } from "../../types/chat";
 import { useChat } from "../../app/context/chat-context";
 import type { AppMessageRes } from "../../types/game-actions";
 import { useRoomCode } from "../../app/context/room-code-context";
+import { useUsername } from "../../app/context/username-context";
 
 export default function GameRoom() {
   const gameRoomRef = useRef<HTMLDivElement | null>(null);
@@ -735,8 +736,10 @@ function ChatArea() {
 }
 
 function ChatInput() {
-  const { setMessages } = useChat();
   const { send } = useWS();
+  // const { setMessages } = useChat();
+  const { roomCode } = useRoomCode();
+  const { username } = useUsername();
   const [inputVal, setInputVal] = useState("");
   const inputValLength = inputVal.length;
 
@@ -758,18 +761,21 @@ function ChatInput() {
         msg: inputVal,
       } as const;
 
-      setMessages((prev) => [...prev, message]);
+      // setMessages((prev) => [...prev, message]);
 
       // Clear the inputVal
       setInputVal("");
 
       // Then broadcast to all users
-      // send({
-      //   type: "chat",
-      //   body: {
-
-      //   }
-      // })
+      send({
+        type: "chat",
+        body: {
+          type: "userMessage",
+          username,
+          roomId: roomCode,
+          message: message.msg,
+        },
+      });
     }
   };
 

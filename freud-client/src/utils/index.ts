@@ -5,3 +5,7 @@ export function uuid() {
     (+c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> +c / 4).toString(16)
   );
 }
+
+export function getRandomUsername(usernames: string[]): string {
+  return usernames[Math.floor(Math.random() * usernames.length)];
+}

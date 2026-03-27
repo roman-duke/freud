@@ -5,6 +5,7 @@ import Route from "./route";
 import { PlayerRoleProvider } from "./context/player-context";
 import { ChatProvider } from "./context/chat-context";
 import { RoomCodeProvider } from "./context/room-code-context";
+import { UsernameProvider } from "./context/username-context";
 
 function App() {
   useEffect(() => {
@@ -44,9 +45,11 @@ function App() {
       <PseudoRouteProvider>
         <PlayerRoleProvider>
           <RoomCodeProvider>
-            <ChatProvider>
-              <Route />
-            </ChatProvider>
+            <UsernameProvider>
+              <ChatProvider>
+                <Route />
+              </ChatProvider>
+            </UsernameProvider>
           </RoomCodeProvider>
         </PlayerRoleProvider>
       </PseudoRouteProvider>
