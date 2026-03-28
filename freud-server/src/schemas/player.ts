@@ -10,6 +10,7 @@ const playerSchema = z.object({
   score: z.number(),
   roomId: z.string(),
   username: z.string(),
+  avatarId: z.number(),
 });
 export type Player = z.infer<typeof playerSchema>;
 

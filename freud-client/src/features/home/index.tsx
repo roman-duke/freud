@@ -4,7 +4,11 @@ import { useWS } from "../../app/context/socket-context";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePlayers } from "../../app/context/player-context";
 import { usePesudoRoute } from "../../app/context/pseudo-route-context";
-import { getRandomUsername, uuid as uuidv4 } from "../../utils";
+import {
+  getRandomUsername,
+  usernameShortener,
+  uuid as uuidv4,
+} from "../../utils";
 import { useChat } from "../../app/context/chat-context";
 import type { AppMessageRes } from "../../types/game-actions";
 import { useRoomCode } from "../../app/context/room-code-context";
@@ -48,11 +52,11 @@ function Menu() {
   const { setMessages } = useChat();
   const { setUsername } = useUsername();
   const { setRoute } = usePesudoRoute();
-  const playerIdRef = useRef<string>(uuidv4());
   const { roomCode, setRoomCode } = useRoomCode();
   const usernameInputRef = useRef<HTMLInputElement>(null);
   const { status, send, subscribe, setShouldConnect } = useWS();
-  const { playerRole, setPlayerRole, setRoomPlayers } = usePlayers();
+  const { playerRole, setPlayerRole, playerId, setPlayerId, setRoomPlayers } =
+    usePlayers();
 
   const retrieveAvatarId = useCallback(() => {
     const avatarIdString = localStorage.getItem(
@@ -70,6 +74,8 @@ function Menu() {
   const handleRoomJoin = (role: "host" | "player") => {
     // Trigger the connection to the web socket
     setShouldConnect(true);
+
+    setPlayerId(() => uuidv4());
 
     if (role === "player") {
       setPlayerRole("player");
@@ -103,7 +109,7 @@ function Menu() {
             avatarId: avatarIdx,
             role: "player",
             roomId: roomCode,
-            id: playerIdRef.current,
+            id: playerId,
           },
         },
       });
@@ -116,7 +122,7 @@ function Menu() {
             username,
             avatarId: avatarIdx,
             role: "host",
-            id: playerIdRef.current,
+            id: playerId,
           },
         },
       });
@@ -151,7 +157,7 @@ function Menu() {
         );
         const ownerMsg = {
           type: "roomOwner",
-          msg: `${roomOwner?.username} is now the room owner!`,
+          msg: `${usernameShortener(roomOwner?.username ?? "")} is now the room owner!`,
         } as const;
         setMessages((prev) => [...prev, ownerMsg]);
         setRoute("gameRoom");

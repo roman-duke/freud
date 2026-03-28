@@ -20,6 +20,7 @@ import type { AppMessageRes } from "../../types/game-actions";
 import { useRoomCode } from "../../app/context/room-code-context";
 import { useUsername } from "../../app/context/username-context";
 import { usePlayers } from "../../app/context/player-context";
+import { usernameShortener } from "../../utils";
 
 export default function GameRoom() {
   const gameRoomRef = useRef<HTMLDivElement | null>(null);
@@ -105,13 +106,14 @@ function Timer() {
 }
 
 function PlayersList() {
-  const { roomPlayers } = usePlayers();
+  const { playerId, roomPlayers } = usePlayers();
 
   return (
     <div className="[grid-area:players] flex flex-col gap-y-0.5 md:gap-y-2 players-list">
       {roomPlayers.map((player) => (
         <Player
           key={player.id}
+          isMyself={player.id === playerId}
           username={player.username}
           avatarIdx={player.avatarId}
         />
@@ -121,19 +123,25 @@ function PlayersList() {
 }
 
 function Player({
+  isMyself,
   username,
   avatarIdx,
 }: {
+  isMyself: boolean;
   username: string;
   avatarIdx: number;
   score?: number;
 }) {
   return (
-    <div className="flex items-center justify-between gap-x-3 bg-surface-2 px-2 md:px-3 py-1 md:py-1 pixel-border">
+    <div
+      className={`flex items-center justify-between gap-x-3 bg-surface-2 px-2 md:px-3 py-1 md:py-1 pixel-border ${isMyself ? "text-cyan-600" : ""}`}
+    >
       <span>#1</span>
 
       <div className="flex flex-col flex-1">
-        <span className="text-sm md:text-base leading-3">{username}</span>
+        <span className="text-sm md:text-base leading-3">
+          {usernameShortener(username)} {isMyself && " (You)"}
+        </span>
         <span className="text-sm md:text-base leading-3">0 points</span>
       </div>
 
@@ -724,14 +732,13 @@ function ChatArea() {
       if (data.type === "chatMessage" && data.payload.type !== "ack")
         setMessages((prev) => [...prev, data.payload]);
       else if (data.type === "playerLeave") {
-        console.log(data.payload.id);
         // Get the username of the player who left
         const departedPlayer = roomPlayersRef.current.find(
           (player) => player.id === data.payload.id,
         );
         const departedMsg = {
           type: "leftRoom",
-          msg: `${departedPlayer?.username} left the room!`,
+          msg: `${usernameShortener(departedPlayer?.username ?? "")} left the room!`,
         } as const;
 
         setMessages((prev) => [...prev, departedMsg]);
@@ -747,7 +754,7 @@ function ChatArea() {
         // Get the username of the player who just joined
         const joinMsg = {
           type: "joinRoom",
-          msg: `${data.payload?.username} joined the room!`,
+          msg: `${usernameShortener(data.payload.username)} joined the room!`,
         } as const;
         setMessages((prev) => [...prev, joinMsg]);
       }
@@ -779,7 +786,9 @@ function ChatArea() {
           className={`${(idx + 1) % 2 === 0 ? "" : "bg-surface/20"} px-1 ${textColorPicker(message.type)}`}
         >
           {message.type === "userMessage" && (
-            <span className="text-black">{message.author}:</span>
+            <span className="text-black">
+              {usernameShortener(message.author)}:
+            </span>
           )}{" "}
           {message.msg}
         </p>
