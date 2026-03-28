@@ -28,3 +28,6 @@ export const usernameShortener = (u: string) => {
     }, "")
     .slice(0, 13);
 };
+
+export const clamp = (num: number, min: number, max: number) =>
+  Math.floor(Math.min(max, Math.max(num, min)));

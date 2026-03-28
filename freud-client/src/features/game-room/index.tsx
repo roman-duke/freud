@@ -20,7 +20,7 @@ import type { AppMessageRes } from "../../types/game-actions";
 import { useRoomCode } from "../../app/context/room-code-context";
 import { useUsername } from "../../app/context/username-context";
 import { usePlayers } from "../../app/context/player-context";
-import { usernameShortener } from "../../utils";
+import { clamp, usernameShortener } from "../../utils";
 
 export default function GameRoom() {
   const gameRoomRef = useRef<HTMLDivElement | null>(null);
@@ -155,8 +155,77 @@ function Player({
 
 function MainArea({ isMobile }: { isMobile: boolean }) {
   return (
-    <div className="[grid-area:canvas] max-h-90 md:max-h-150 bg-surface-2 pixel-border">
+    <div className="flex flex-col [grid-area:canvas] max-h-100 md:max-h-150 bg-surface-2 pixel-border">
+      <GameSettings />
+
+      <div className="border-dashed border my-3" />
+
       <QuestionsPanel mobileMode={isMobile} />
+    </div>
+  );
+}
+
+function GameSettings() {
+  // Set a minimum of 2 and a maximum of 12 players
+  const [maxPlayers, setMaxPlayers] = useState("4");
+
+  const decreaseMaxPlayers = () => {
+    setMaxPlayers((prev) => {
+      const parsedVal = parseInt(prev);
+      if (isNaN(parsedVal)) return "";
+
+      return (parsedVal !== 2 ? parsedVal - 1 : parsedVal).toString();
+    });
+  };
+
+  const increaseMaxPlayers = () => {
+    setMaxPlayers((prev) => {
+      const parsedVal = parseInt(prev);
+      if (isNaN(parsedVal)) return "";
+      return (parsedVal !== 12 ? parsedVal + 1 : parsedVal).toString();
+    });
+  };
+
+  const handleMaxPlayersInput = (e: ChangeEvent<HTMLInputElement>) => {
+    const value = parseInt(e.target.value);
+
+    if (isNaN(value)) {
+      setMaxPlayers("");
+      return;
+    }
+
+    setMaxPlayers(value.toString());
+  };
+
+  const handleInputBlur = () => {
+    const maxPlayersNum = Number(maxPlayers);
+
+    if (maxPlayersNum >= 2 && maxPlayersNum <= 12) {
+      return;
+    }
+
+    setMaxPlayers(clamp(maxPlayersNum, 2, 12).toString());
+  };
+
+  return (
+    <div className="flex justify-between px-3 pt-2">
+      <span className="text-lg">Max Players</span>
+
+      <div className="flex items-center gap-x-1 text-lg">
+        <div onClick={decreaseMaxPlayers}>[ - ]</div>
+
+        <input
+          type="number"
+          min={2}
+          max={12}
+          value={maxPlayers}
+          onChange={handleMaxPlayersInput}
+          onBlur={handleInputBlur}
+          className="flex-1 outline-0 text-center px-8 text-surface-2 bg-surface border-dashed border border-surface-2"
+        />
+
+        <div onClick={increaseMaxPlayers}>[ + ]</div>
+      </div>
     </div>
   );
 }
@@ -215,7 +284,7 @@ function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
 
   return (
     <div
-      className={`flex flex-col h-full md:space-y-3 ${mobileMode ? "" : "p-5"}`}
+      className={`flex flex-col flex-1 min-h-0 md:space-y-3 ${mobileMode ? "" : "p-5"}`}
     >
       <div className="px-3 py-2">
         <h2 className="text-2xl leading-4">Create Your Questions</h2>
@@ -391,8 +460,6 @@ function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
                       }}
                       onBlur={() => {
                         // We use a clamp function so constrain the value to within the range "15 - 60"
-                        const clamp = (num: number, min: number, max: number) =>
-                          Math.floor(Math.min(max, Math.max(num, min)));
 
                         // If the timelimit is in the specified range, then do nothing
                         if (
