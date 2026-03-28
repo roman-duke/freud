@@ -3,18 +3,14 @@ import type { ChatMessage } from "./chat";
 export type GameActions =
   | {
       type: "createRoom";
-      payload: {
-        id: string;
-        username: string;
+      payload: Player & {
         role: "host";
       };
     }
   | {
       type: "joinRoom";
-      payload: {
-        id: string;
+      payload: Player & {
         roomId: string;
-        username: string;
         role: "player";
       };
     }
@@ -45,14 +41,38 @@ export type AppMessageRes =
       payload: ChatMessage;
     }
   | {
-      type: "roomCode";
+      type: "roomJoin";
       payload: {
+        host: string;
         roomCode: string;
+        users: Player[];
+        round: number;
+      };
+    }
+  | {
+      type: "playerLeave";
+      payload: {
+        id: string;
+      };
+    }
+  | {
+      type: "playerJoin";
+      payload: {
+        id: string;
+        avatarId: number;
+        username: string;
       };
     }
   | {
       type: "login";
       payload: {
+        // More to be included here (the default game settings and other stuff)
         roomCode: string;
       };
     };
+
+export type Player = {
+  id: string;
+  avatarId: number;
+  username: string;
+};

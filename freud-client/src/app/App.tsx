@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { WebSocketProvider } from "./context/socket-context";
 import { PseudoRouteProvider } from "./context/pseudo-route-context";
 import Route from "./route";
-import { PlayerRoleProvider } from "./context/player-context";
+import { PlayersProvider } from "./context/player-context";
 import { ChatProvider } from "./context/chat-context";
 import { RoomCodeProvider } from "./context/room-code-context";
 import { UsernameProvider } from "./context/username-context";
@@ -41,9 +41,9 @@ function App() {
   }, []);
 
   return (
-    <WebSocketProvider webSocketUrl={import.meta.env.VITE_FREUD_SOCKET_URL}>
+    <WebSocketProvider webSocketPort={import.meta.env.VITE_FREUD_SOCKET_PORT}>
       <PseudoRouteProvider>
-        <PlayerRoleProvider>
+        <PlayersProvider>
           <RoomCodeProvider>
             <UsernameProvider>
               <ChatProvider>
@@ -51,7 +51,7 @@ function App() {
               </ChatProvider>
             </UsernameProvider>
           </RoomCodeProvider>
-        </PlayerRoleProvider>
+        </PlayersProvider>
       </PseudoRouteProvider>
     </WebSocketProvider>
   );

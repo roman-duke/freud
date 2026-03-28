@@ -29,13 +29,20 @@ const createRoom = () => {
     chat: [],
     status: "idle",
     questions: [],
-    currentQuestionIdx: 0,
+    round: 0,
   };
 
   rooms.set(roomId, roomDetails);
 
   return roomId;
 };
+
+const getRoom = (id: string) => {
+  const room = rooms.get(id);
+  if (!room) return;
+
+  return room;
+}
 
 const updateRoom = (room: Partial<Omit<Room, "id">> & { id: string }) => {
   // Get the details of the room to be updated
@@ -172,6 +179,7 @@ export type Player = {
   score: number;
   roomId: string;
   username: string;
+  avatarId: number;
   role: "host" | "player";
 };
 
@@ -186,7 +194,7 @@ type Room = {
     message: string;
   }[];
   questions: QuestionState[];
-  currentQuestionIdx: number;
+  round: number;
 
   // I think the "idle" state should represent the initial case where a host just created a room
   // The "waiting" state should represent the case where players have joined the room
@@ -201,6 +209,7 @@ export {
   getPlayer,
   getPlayers,
   createRoom,
+  getRoom,
   updateRoom,
   deleteRoom,
   updatePlayer,

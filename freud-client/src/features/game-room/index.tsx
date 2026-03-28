@@ -19,6 +19,7 @@ import { useChat } from "../../app/context/chat-context";
 import type { AppMessageRes } from "../../types/game-actions";
 import { useRoomCode } from "../../app/context/room-code-context";
 import { useUsername } from "../../app/context/username-context";
+import { usePlayers } from "../../app/context/player-context";
 
 export default function GameRoom() {
   const gameRoomRef = useRef<HTMLDivElement | null>(null);
@@ -104,27 +105,42 @@ function Timer() {
 }
 
 function PlayersList() {
+  const { roomPlayers } = usePlayers();
+
   return (
     <div className="[grid-area:players] flex flex-col gap-y-0.5 md:gap-y-2 players-list">
-      <Player />
-      <Player />
-      <Player />
-      <Player />
+      {roomPlayers.map((player) => (
+        <Player
+          key={player.id}
+          username={player.username}
+          avatarIdx={player.avatarId}
+        />
+      ))}
     </div>
   );
 }
 
-function Player() {
+function Player({
+  username,
+  avatarIdx,
+}: {
+  username: string;
+  avatarIdx: number;
+  score?: number;
+}) {
   return (
     <div className="flex items-center justify-between gap-x-3 bg-surface-2 px-2 md:px-3 py-1 md:py-1 pixel-border">
       <span>#1</span>
 
-      <div className="flex flex-col">
-        <span className="text-sm md:text-base leading-3">Lebron James</span>
+      <div className="flex flex-col flex-1">
+        <span className="text-sm md:text-base leading-3">{username}</span>
         <span className="text-sm md:text-base leading-3">0 points</span>
       </div>
 
-      <img src={images[12]} className="size-8 md:size-11 animate-jitter" />
+      <img
+        src={images[avatarIdx]}
+        className="size-8 md:size-11 animate-jitter"
+      />
     </div>
   );
 }
@@ -692,12 +708,49 @@ function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
 function ChatArea() {
   const { subscribe } = useWS();
   const { messages, setMessages } = useChat();
+  const { roomPlayers, setRoomPlayers } = usePlayers();
+
+  // Mirror roomPlayers in a ref so the socket message subscriber can read
+  // the latest value without adding it to the effect's dependency array
+  const roomPlayersRef = useRef(roomPlayers);
+
+  // Side effect for syncing the playersRef to the roomPlayers
+  useEffect(() => {
+    roomPlayersRef.current = roomPlayers;
+  }, [roomPlayers]);
 
   useEffect(() => {
     return subscribe((data: AppMessageRes) => {
-      console.log(data.payload);
       if (data.type === "chatMessage" && data.payload.type !== "ack")
         setMessages((prev) => [...prev, data.payload]);
+      else if (data.type === "playerLeave") {
+        console.log(data.payload.id);
+        // Get the username of the player who left
+        const departedPlayer = roomPlayersRef.current.find(
+          (player) => player.id === data.payload.id,
+        );
+        const departedMsg = {
+          type: "leftRoom",
+          msg: `${departedPlayer?.username} left the room!`,
+        } as const;
+
+        setMessages((prev) => [...prev, departedMsg]);
+
+        // Now, update the room players state
+        setRoomPlayers((players) =>
+          players.filter((player) => player.id !== data.payload.id),
+        );
+      } else if (data.type === "playerJoin") {
+        // Update the room players state
+        setRoomPlayers((prev) => [...prev, data.payload]);
+
+        // Get the username of the player who just joined
+        const joinMsg = {
+          type: "joinRoom",
+          msg: `${data.payload?.username} joined the room!`,
+        } as const;
+        setMessages((prev) => [...prev, joinMsg]);
+      }
     });
   }, [subscribe]);
 

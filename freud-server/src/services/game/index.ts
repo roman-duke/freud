@@ -7,13 +7,9 @@ export const gameService = {
     console.log(GameState.players);
 
     if (GameState.getPlayer(payload.id)) {
-      // Host already exists
-      return {
-        newMessage: {
-          type: "ack",
-          playerId: payload.id,
-        },
-      };
+      // Host already exists and I am genuinely not sure what to do here
+      // for now
+      return;
     }
 
     // First, create a new game room
@@ -36,20 +32,20 @@ export const gameService = {
     };
     GameState.updateRoom(roomUpdates);
 
-    // At this point, we should broadcast a message to the host telling
-    // them the roomId and urging them to invite their friends to the room
-    const newMessage = {
-      type: "roomOwner",
-      msg: `${host.username} is now the room owner!`,
+    const newRoomDetails = {
+      host: payload.id,
+      roomCode: roomId,
+      users: [
+        {
+          id: payload.id,
+          avatarId: payload.avatarId,
+          username: payload.username,
+        },
+      ],
+      round: 0,
     };
 
-    chatService.postMessage({
-      roomId,
-      type: "roomOwner",
-      message: newMessage.msg,
-    });
-
-    return { newMessage, code: roomId };
+    return newRoomDetails;
   },
   joinGameRoom: (payload: CreatePlayer) => {
     // For now, there isn't actually any room joining going on.
@@ -73,16 +69,25 @@ export const gameService = {
       type: "joinRoom",
       message: newMessage.msg,
     });
+  },
+  getRoomDetails: (roomId: string) => {
+    const roomPlayers = GameState.getPlayers(roomId).map((player) => ({
+      id: player.id,
+      username: player.username,
+      avatarId: player.avatarId,
+    }));
 
-    // // Get all the playerIds in the current room
-    // const playerIds = GameState.getPlayers(newPlayer.roomId).map(
-    //   (player) => player.id,
-    // );
+    const room = GameState.getRoom(roomId);
+    if (!room) return;
 
-    // return {
-    //   playerIds,
-    //   message: newMessage,
-    // };
+    const roomDetails = {
+      host: room.host,
+      roomCode: roomId,
+      round: room.round,
+      users: roomPlayers,
+    };
+
+    return roomDetails;
   },
   removeRoomPlayer: (payload: { playerId: string }) => {
     const { playerId } = payload;

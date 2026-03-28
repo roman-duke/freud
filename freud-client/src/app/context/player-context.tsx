@@ -6,30 +6,36 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
+import type { Player } from "../../types/game-actions";
 
 type PlayerRole = "host" | "player";
 
-const PlayerRoleContext = createContext<{
+const PlayersContext = createContext<{
   playerRole: PlayerRole;
+  roomPlayers: Player[];
+  setRoomPlayers: Dispatch<SetStateAction<Player[]>>;
   setPlayerRole: Dispatch<SetStateAction<PlayerRole>>;
 } | null>(null);
 
-function PlayerRoleProvider({ children }: { children: ReactNode }) {
+function PlayersProvider({ children }: { children: ReactNode }) {
+  const [roomPlayers, setRoomPlayers] = useState<Player[]>([]);
   const [playerRole, setPlayerRole] = useState<PlayerRole>("player");
 
   return (
-    <PlayerRoleContext.Provider value={{ playerRole, setPlayerRole }}>
+    <PlayersContext.Provider
+      value={{ playerRole, setPlayerRole, roomPlayers, setRoomPlayers }}
+    >
       {children}
-    </PlayerRoleContext.Provider>
+    </PlayersContext.Provider>
   );
 }
 
-function usePlayerRole() {
-  const ctx = useContext(PlayerRoleContext);
+function usePlayers() {
+  const ctx = useContext(PlayersContext);
   if (!ctx)
-    throw new Error("usePlayerRole must be used within a PlayerRoleProvider");
+    throw new Error("usePlayers must be used within a PlayersProvider");
 
   return ctx;
 }
 
-export { PlayerRoleProvider, usePlayerRole };
+export { PlayersProvider, usePlayers };

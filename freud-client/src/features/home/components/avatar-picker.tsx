@@ -1,11 +1,15 @@
-import { useState } from "react";
+import { useEffect, type Dispatch, type SetStateAction } from "react";
 import RightArrow from "../../../assets/icons/next.png";
 import FairDie from "../../../assets/icons/fair-die.png";
 import { images } from "../../../lib";
 
-export default function AvatarPicker() {
-  const [currAvatarIdx, setCurrAvatarIdx] = useState(0);
-
+export default function AvatarPicker({
+  currAvatarIdx,
+  setCurrAvatarIdx,
+}: {
+  currAvatarIdx: number;
+  setCurrAvatarIdx: Dispatch<SetStateAction<number>>;
+}) {
   const handlePrevAvatar = () => {
     setCurrAvatarIdx((prev) => (prev !== 0 ? prev - 1 : prev));
   };
@@ -18,6 +22,16 @@ export default function AvatarPicker() {
     const pseudoRandom = Math.floor(Math.random() * images.length);
     setCurrAvatarIdx(pseudoRandom);
   };
+
+  // This effect is not necessary actually, we can just wrap the logic in a
+  // "updateAvatar" function and then call it in the respective event handlers
+  // for the avatarIdx
+  useEffect(() => {
+    localStorage.setItem(
+      import.meta.env.VITE_FREUD_AVATAR_KEY,
+      JSON.stringify(currAvatarIdx),
+    );
+  }, [currAvatarIdx]);
 
   return (
     <div className="relative flex justify-center items-center gap-3.5">

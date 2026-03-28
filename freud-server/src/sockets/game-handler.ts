@@ -14,8 +14,7 @@ function handleGameAction(
   switch (type) {
     case "createRoom": {
       const creationMessage = gameService.createGameRoom(player);
-
-      console.log(creationMessage.newMessage);
+      if (!creationMessage) return;
 
       // Update the socket map to link the socket instance to the player Id
       if (!socketMap.has(player.id)) {
@@ -23,36 +22,32 @@ function handleGameAction(
         socketMap.set(player.id, socket);
       }
 
-      // Now broadcast this message back to the room owner
+      // TODO: Why send two messages (login first, before the details about room members)
+      // when only one can be send and everything would be batched together
       socket.send(
         JSON.stringify({
-          type: "chatMessage",
-          payload: creationMessage.newMessage,
+          type: "login",
+          payload: {
+            roomCode: creationMessage.roomCode,
+          },
         }),
       );
 
-      // broadcast the roomcode to the room owner
-      if (creationMessage.code) {
-        socket.send(
-          JSON.stringify({
-            type: "roomCode",
-            payload: { roomCode: creationMessage.code },
-          }),
-        );
-
-        socket.send(
-          JSON.stringify({
-            type: "login",
-            payload: { roomCode: creationMessage.code },
-          }),
-        );
-      }
+      socket.send(
+        JSON.stringify({
+          type: "roomJoin",
+          payload: {
+            ...creationMessage,
+          },
+        }),
+      );
 
       return;
     }
 
     case "joinRoom": {
-      const { playerIds, message } = gameService.joinGameRoom(player);
+      const { playerIds } = gameService.joinGameRoom(player);
+      const roomDetails = gameService.getRoomDetails(player.roomId);
 
       // Update the socket map
       if (!socketMap.has(player.id)) {
@@ -66,13 +61,39 @@ function handleGameAction(
         const socket = socketMap.get(id);
         if (!socket || id === player.id) return;
 
-        socket.send(JSON.stringify({ type: "chatMessage", payload: message }));
+        socket.send(
+          JSON.stringify({
+            type: "playerJoin",
+            payload: {
+              id: player.id,
+              avatarId: player.avatarId,
+              username: player.username,
+            },
+          }),
+        );
       });
 
-      // Send a login message back to the client
+      // Send a login message back to the client and the full room details
+      if (!roomDetails) return;
+
       socket.send(
-        JSON.stringify({ type: "login", payload: { roomCode: player.roomId } }),
+        JSON.stringify({
+          type: "login",
+          payload: {
+            roomCode: player.roomId,
+          },
+        }),
       );
+
+      socket.send(
+        JSON.stringify({
+          type: "roomJoin",
+          payload: {
+            ...roomDetails,
+          },
+        }),
+      );
+
       return;
     }
 
@@ -95,8 +116,10 @@ function handleGameAction(
 
         socket.send(
           JSON.stringify({
-            type: "chatMessage",
-            payload: roomLeaveRes.message,
+            type: "playerLeave",
+            payload: {
+              id: player.playerId,
+            },
           }),
         );
       });

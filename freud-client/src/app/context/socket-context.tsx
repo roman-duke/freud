@@ -25,10 +25,10 @@ const WebSocketContext = createContext<{
 } | null>(null);
 
 function WebSocketProvider({
-  webSocketUrl,
+  webSocketPort,
   children,
 }: {
-  webSocketUrl: string;
+  webSocketPort: string;
   children: ReactNode;
 }) {
   const [status, setStatus] = useState<SocketConnection>();
@@ -55,6 +55,7 @@ function WebSocketProvider({
 
     setStatus("connecting");
 
+    const webSocketUrl = `ws://${window.location.hostname}:${webSocketPort}`;
     const ws = new WebSocket(webSocketUrl);
     wsRef.current = ws;
 
@@ -99,7 +100,7 @@ function WebSocketProvider({
       reconnectAttempt.current += 1;
       reconnectTimer.current = setTimeout(connect, delay);
     };
-  }, [webSocketUrl]);
+  }, [webSocketPort]);
 
   useEffect(() => {
     if (!shouldConnect) return;

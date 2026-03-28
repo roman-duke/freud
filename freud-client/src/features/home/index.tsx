@@ -1,8 +1,8 @@
 import AvatarPicker from "./components/avatar-picker";
 import { images as sprites, USERNAMES } from "../../lib";
 import { useWS } from "../../app/context/socket-context";
-import { useEffect, useRef} from "react";
-import { usePlayerRole } from "../../app/context/player-context";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePlayers } from "../../app/context/player-context";
 import { usePesudoRoute } from "../../app/context/pseudo-route-context";
 import { getRandomUsername, uuid as uuidv4 } from "../../utils";
 import { useChat } from "../../app/context/chat-context";
@@ -50,10 +50,22 @@ function Menu() {
   const { setRoute } = usePesudoRoute();
   const playerIdRef = useRef<string>(uuidv4());
   const { roomCode, setRoomCode } = useRoomCode();
-  const { playerRole, setPlayerRole } = usePlayerRole();
-  const { status, send, subscribe, setShouldConnect } = useWS();
-
   const usernameInputRef = useRef<HTMLInputElement>(null);
+  const { status, send, subscribe, setShouldConnect } = useWS();
+  const { playerRole, setPlayerRole, setRoomPlayers } = usePlayers();
+
+  const retrieveAvatarId = useCallback(() => {
+    const avatarIdString = localStorage.getItem(
+      import.meta.env.VITE_FREUD_AVATAR_KEY,
+    );
+    if (avatarIdString !== null) {
+      const avatarId = JSON.parse(avatarIdString);
+      return avatarId as number;
+    }
+
+    return Math.floor(Math.random() * sprites.length);
+  }, []);
+  const [avatarIdx, setAvatarIdx] = useState(retrieveAvatarId);
 
   const handleRoomJoin = (role: "host" | "player") => {
     // Trigger the connection to the web socket
@@ -88,6 +100,7 @@ function Menu() {
           type: "joinRoom",
           payload: {
             username,
+            avatarId: avatarIdx,
             role: "player",
             roomId: roomCode,
             id: playerIdRef.current,
@@ -101,6 +114,7 @@ function Menu() {
           type: "createRoom",
           payload: {
             username,
+            avatarId: avatarIdx,
             role: "host",
             id: playerIdRef.current,
           },
@@ -115,13 +129,31 @@ function Menu() {
         setMessages((prev) => [...prev, data.payload]);
       }
 
-      if (data.type === "roomCode") {
+      if (data.type === "login") {
         setRoomCode(data.payload.roomCode);
       }
 
-      if (data.type === "login") {
-        // Update the pseudo route once the login message
-        // comes from the server
+      if (data.type === "roomJoin") {
+        // Update the pseudo route once the roomJoin message comes from the server.
+        // The reason this is being done is because a pseudo route update causes this
+        // component to be unmounted and the game-room component to be mounted and if
+        // the message that contains information about the roomDetails comes, then at
+        // that moment, there would be no subscriber function to act on it and update
+        // the ui to show the list of players in the room. This could be attributed to
+        // bad design because I could just batch everything into the "login" message
+        // but I shall hold back from doing that for now.
+        const { payload } = data;
+        setRoomPlayers(payload.users);
+
+        // Declare the room owner from the host
+        const roomOwner = payload.users.find(
+          (user) => user.id === payload.host,
+        );
+        const ownerMsg = {
+          type: "roomOwner",
+          msg: `${roomOwner?.username} is now the room owner!`,
+        } as const;
+        setMessages((prev) => [...prev, ownerMsg]);
         setRoute("gameRoom");
       }
     });
@@ -133,17 +165,19 @@ function Menu() {
         {/* <input className="px-2 border-accent border-2 light-pixel-border bg-white outline-0 text-base xl:text-xl flex-1 text-black" /> */}
         <input
           type="text"
-          ref={usernameInputRef}
           maxLength={21}
           autoComplete="off"
           spellCheck={false}
-          defaultValue={localStorage.getItem(import.meta.env.VITE_FREUD_USERNAME_KEY) ?? ""}
+          ref={usernameInputRef}
           placeholder="Enter your username..."
+          defaultValue={
+            localStorage.getItem(import.meta.env.VITE_FREUD_USERNAME_KEY) ?? ""
+          }
           className="px-2 py-1 light-pixel-border bg-white outline-0 text-base xl:text-xl flex-1 text-black"
         />
       </div>
 
-      <AvatarPicker />
+      <AvatarPicker currAvatarIdx={avatarIdx} setCurrAvatarIdx={setAvatarIdx} />
 
       <div className="flex flex-col text-xl gap-y-5 mb-1">
         <button
