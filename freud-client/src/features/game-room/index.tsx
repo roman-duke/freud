@@ -194,6 +194,7 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
       <div className="border-dashed border my-3" />
 
       <QuestionsPanel
+        beginGame={startGame}
         mobileMode={isMobile}
         questionsCreated={createdQuestions}
         setQuestionsCreated={setCreatedQuestions}
@@ -274,8 +275,10 @@ function QuestionsPanel({
   questionsCreated,
   setQuestionsCreated,
   mobileMode,
+  beginGame,
 }: {
   mobileMode: boolean;
+  beginGame: () => void;
   questionsCreated: Question[];
   setQuestionsCreated: Dispatch<SetStateAction<Question[]>>;
 }) {
@@ -818,7 +821,10 @@ function QuestionsPanel({
             </div>
 
             <div>
-              <button className="bg-accent/60 py-1 px-3 w-full accent-pixel-border cursor-pointer">
+              <button
+                onClick={beginGame}
+                className="bg-accent/60 py-1 px-3 w-full accent-pixel-border cursor-pointer"
+              >
                 Start Game!
               </button>
             </div>

@@ -4,7 +4,7 @@ import { gameService } from "../services/game";
 import { socketMap } from "./socket-map";
 // import { chatService } from "../services/chat";
 
-function handleGameAction(
+async function handleGameAction(
   data: GameMessage,
   socket: GameSocket,
   // wss: WebSocketServer,
@@ -146,7 +146,58 @@ function handleGameAction(
     }
 
     case "createQuiz": {
-      gameService.createQuiz(payload.roomId, payload.questions);
+      const roomId = payload.roomId;
+      gameService.createQuiz(roomId, payload.questions);
+      const players = gameService.getPlayers(roomId);
+
+      // This handles the timing of when the questions are to be
+      // sent to the client
+      let roundDuration = 0;
+
+      // This function is responsible for getting and broadcasting the question of the
+      // current round to the participants in the room
+      const gameRoundHandler = () => {
+        const currRoundQuestion = gameService.getRoundQuestion(roomId);
+        // Broadcast the question to clients immediately
+
+        if (currRoundQuestion) {
+          console.log("Eren Jaeger");
+          roundDuration = currRoundQuestion.timeLimit;
+        } else {
+          roundDuration = -1;
+          console.log("Mikasa Ackerman");
+        }
+      };
+
+      // const gameloop = (dur: number) => {
+      //   const callback = setTimeout(() => {
+      //     gameRoundHandler();
+      //   }, dur);
+
+      //   if (dur === -1) {
+      //     clearTimeout(callback);
+      //     return;
+      //   }
+
+      //   gameloop(roundDuration);
+      // };
+
+      // gameloop(roundDuration);
+
+      // game loop begins, ending only when we have reached the end of the questions
+      // and the roundDuration variable has been reset to 0.
+      const gameLoop = () => {
+        gameRoundHandler();
+
+        if (roundDuration === -1) {
+          return;
+        }
+
+        setTimeout(() => {
+          gameLoop;
+        }, roundDuration);
+      };
+
       return;
     }
 

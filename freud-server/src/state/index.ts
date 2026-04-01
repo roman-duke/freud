@@ -122,12 +122,12 @@ const deletePlayer = (playerId: string, roomId: string) => {
 // eventually plan to migrate to using a database. But having it as part of the room
 // would be much easier given that the questions for a particular room are guaranteed
 // to be in contiguous blocks, hence allowing for much easier access for a given room.
-// const getQuestion = (questionId: string, roomId: string) => {
-//   const room = rooms.get(roomId);
-//   if (!room) return;
+const getQuestion = (questionId: number, roomId: string) => {
+  const room = rooms.get(roomId);
+  if (!room) return;
 
-//   return room.questions.find((q) => q.id === questionId);
-// };
+  return room.questions[questionId];
+};
 
 // For now, we only add questions in batches
 const addQuestions = (questions: Question[], roomId: string) => {
@@ -214,7 +214,7 @@ export {
   deleteRoom,
   updatePlayer,
   deletePlayer,
-  // getQuestion,
+  getQuestion,
   addQuestions,
   // deleteQuestion,
   updateChat,

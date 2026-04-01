@@ -66,6 +66,16 @@ export type AppMessageRes =
       };
     }
   | {
+      type: "roundStart";
+      payload: QuestionRound;
+    }
+  | {
+      type: "gameOver";
+      payload: {
+        users: Player[]
+      };
+    }
+  | {
       type: "joinRejected";
       payload: {
         message: string;
@@ -97,4 +107,13 @@ export type Player = {
   id: string;
   avatarId: number;
   username: string;
+  score?: number;
 };
+
+
+type QuestionRound = {
+  round: number;
+  delay: number;
+  duration: number;
+  question: Question;
+}
