@@ -1,4 +1,5 @@
 import { CreateHost, CreatePlayer } from "../../schemas/player";
+import { Question } from "../../schemas/question";
 import * as GameState from "../../state";
 import { chatService } from "../chat";
 
@@ -51,6 +52,24 @@ export const gameService = {
     // For now, there isn't actually any room joining going on.
     // New players are just pushed to the players array. The discriminant
     // for players in different rooms is the roomId that exists on each player.
+
+    // Add players only if the room is not full
+    const room = GameState.getRoom(payload.roomId);
+    const currPlayersIds = GameState.getPlayers(payload.roomId).map(
+      (player) => player.id,
+    );
+
+    if (currPlayersIds.length === room?.maxPlayers) {
+      const failedJoinMessage = {
+        playerIds: currPlayersIds,
+        message: {
+          type: "joinRejected",
+          reason: "ROOM_FULL",
+        },
+      };
+
+      return failedJoinMessage;
+    }
 
     const newPlayer = {
       score: 0,
@@ -118,6 +137,12 @@ export const gameService = {
     //   playerIds,
     //   message: newMessage,
     // };
+  },
+  updateMaxPlayers: (roomId: string, maxPlayers: number) => {
+    GameState.updateRoom({ id: roomId, maxPlayers });
+  },
+  createQuiz: (roomId: string, questions: Question[]) => {
+    GameState.addQuestions(questions, roomId);
   },
 
   // gradeAnswer: () => {},

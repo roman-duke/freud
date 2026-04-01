@@ -29,6 +29,7 @@ const createRoom = () => {
     chat: [],
     status: "idle",
     questions: [],
+    maxPlayers: 4,
     round: 0,
   };
 
@@ -42,7 +43,7 @@ const getRoom = (id: string) => {
   if (!room) return;
 
   return room;
-}
+};
 
 const updateRoom = (room: Partial<Omit<Room, "id">> & { id: string }) => {
   // Get the details of the room to be updated
@@ -121,47 +122,44 @@ const deletePlayer = (playerId: string, roomId: string) => {
 // eventually plan to migrate to using a database. But having it as part of the room
 // would be much easier given that the questions for a particular room are guaranteed
 // to be in contiguous blocks, hence allowing for much easier access for a given room.
-const getQuestion = (questionId: string, roomId: string) => {
+// const getQuestion = (questionId: string, roomId: string) => {
+//   const room = rooms.get(roomId);
+//   if (!room) return;
+
+//   return room.questions.find((q) => q.id === questionId);
+// };
+
+// For now, we only add questions in batches
+const addQuestions = (questions: Question[], roomId: string) => {
   const room = rooms.get(roomId);
   if (!room) return;
 
-  return room.questions.find((q) => q.id === questionId);
+  room.questions.push(...questions);
 };
 
-const addQuestion = (question: QuestionState, roomId: string) => {
-  const room = rooms.get(roomId);
-  if (!room) return;
+// const deleteQuestion = (questionId: string, roomId: string) => {
+//   const room = rooms.get(roomId);
+//   if (!room) return;
 
-  room.questions.push(question);
-};
-
-const deleteQuestion = (questionId: string, roomId: string) => {
-  const room = rooms.get(roomId);
-  if (!room) return;
-
-  room.questions.filter((q) => q.id !== questionId);
-};
+//   room.questions.filter((q) => q.id !== questionId);
+// };
 //===============================================================================//
 
 //================================ CHAT STATE ===================================//
-const updateChat = (
-  roomId: string,
-  message: string,
-  username?: string,
-) => {
+const updateChat = (roomId: string, message: string, username?: string) => {
   const room = rooms.get(roomId);
   if (!room) return;
 
   if (!username) {
     return room.chat.push({
-      message
-    })
+      message,
+    });
   }
 
   return room.chat.push({
     username,
-    message
-  })
+    message,
+  });
 };
 
 const getLastMessage = (roomId: string) => {
@@ -183,9 +181,9 @@ export type Player = {
   role: "host" | "player";
 };
 
-type QuestionState = Question & {
-  id: string;
-};
+// type QuestionState = Question & {
+//   id: string;
+// };
 
 type Room = {
   host: string;
@@ -193,14 +191,16 @@ type Room = {
     username?: string;
     message: string;
   }[];
-  questions: QuestionState[];
+  questions: Question[];
+  maxPlayers: number;
   round: number;
 
   // I think the "idle" state should represent the initial case where a host just created a room
-  // The "waiting" state should represent the case where players have joined the room
   // The "active" state should represent when questions have been created and the game session
+  // The "reviewing" state is in between rounds (and is self-explanatory)
+  // The "finished" state is at the end of each round
   // is curently active
-  status: "idle" | "waiting" | "active";
+  status: "idle" | "active" | "reviewing" | "finished";
 };
 //================================================================================//
 
@@ -214,9 +214,9 @@ export {
   deleteRoom,
   updatePlayer,
   deletePlayer,
-  getQuestion,
-  addQuestion,
-  deleteQuestion,
+  // getQuestion,
+  addQuestions,
+  // deleteQuestion,
   updateChat,
   getLastMessage,
 };

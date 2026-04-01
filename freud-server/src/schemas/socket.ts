@@ -1,6 +1,7 @@
 import z from "zod";
 import { createHostSchema, createPlayerSchema } from "./player";
 import { WebSocket } from "ws";
+import { questionSchema } from "./question";
 
 const gameMessageSchema = z.discriminatedUnion("type", [
   z.object({
@@ -18,8 +19,18 @@ const gameMessageSchema = z.discriminatedUnion("type", [
     }),
   }),
   z.object({
+    type: z.literal("updateMaxPlayers"),
+    payload: z.object({
+      roomId: z.string(),
+      maxPlayers: z.number().min(2).max(12),
+    }),
+  }),
+  z.object({
     type: z.literal("createQuiz"),
-    payload: z.any(),
+    payload: z.object({
+      roomId: z.string(),
+      questions: questionSchema.array().min(5),
+    }),
   }),
   z.object({
     type: z.literal("submitAnswer"),

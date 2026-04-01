@@ -9,17 +9,17 @@ function handleGameAction(
   socket: GameSocket,
   // wss: WebSocketServer,
 ) {
-  const { type, payload: player } = data;
+  const { type, payload } = data;
 
   switch (type) {
     case "createRoom": {
-      const creationMessage = gameService.createGameRoom(player);
+      const creationMessage = gameService.createGameRoom(payload);
       if (!creationMessage) return;
 
       // Update the socket map to link the socket instance to the player Id
-      if (!socketMap.has(player.id)) {
-        socket["playerId"] = player.id;
-        socketMap.set(player.id, socket);
+      if (!socketMap.has(payload.id)) {
+        socket["playerId"] = payload.id;
+        socketMap.set(payload.id, socket);
       }
 
       // TODO: Why send two messages (login first, before the details about room members)
@@ -46,28 +46,41 @@ function handleGameAction(
     }
 
     case "joinRoom": {
-      const { playerIds } = gameService.joinGameRoom(player);
-      const roomDetails = gameService.getRoomDetails(player.roomId);
+      const res = gameService.joinGameRoom(payload);
+      const roomDetails = gameService.getRoomDetails(payload.roomId);
+
+      if (res.message.type === "joinRejected") {
+        socket.send(
+          JSON.stringify({
+            type: "joinRejected",
+            payload: {
+              message: res.message.reason,
+            },
+          }),
+        );
+
+        return;
+      }
 
       // Update the socket map
-      if (!socketMap.has(player.id)) {
-        socket["playerId"] = player.id;
-        socketMap.set(player.id, socket);
+      if (!socketMap.has(payload.id)) {
+        socket["playerId"] = payload.id;
+        socketMap.set(payload.id, socket);
       }
 
       // Now broadcast the message to all players in the room, except the player
       // who just joined
-      playerIds.forEach((id) => {
+      res.playerIds.forEach((id) => {
         const socket = socketMap.get(id);
-        if (!socket || id === player.id) return;
+        if (!socket || id === payload.id) return;
 
         socket.send(
           JSON.stringify({
             type: "playerJoin",
             payload: {
-              id: player.id,
-              avatarId: player.avatarId,
-              username: player.username,
+              id: payload.id,
+              avatarId: payload.avatarId,
+              username: payload.username,
             },
           }),
         );
@@ -80,7 +93,7 @@ function handleGameAction(
         JSON.stringify({
           type: "login",
           payload: {
-            roomCode: player.roomId,
+            roomCode: payload.roomId,
           },
         }),
       );
@@ -118,15 +131,24 @@ function handleGameAction(
           JSON.stringify({
             type: "playerLeave",
             payload: {
-              id: player.playerId,
+              id: payload.playerId,
             },
           }),
         );
       });
+
+      return;
     }
 
-    case "createQuiz":
+    case "updateMaxPlayers": {
+      gameService.updateMaxPlayers(payload.roomId, payload.maxPlayers);
       return;
+    }
+
+    case "createQuiz": {
+      gameService.createQuiz(payload.roomId, payload.questions);
+      return;
+    }
 
     case "submitAnswer":
       return;
