@@ -4,7 +4,9 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type Dispatch,
   type KeyboardEvent,
+  type SetStateAction,
 } from "react";
 import Clock from "../../assets/icons/clock.png";
 import Link from "../../assets/icons/link.png";
@@ -154,23 +156,61 @@ function Player({
 }
 
 function MainArea({ isMobile }: { isMobile: boolean }) {
+  const { roomCode } = useRoomCode();
+  const { send } = useWS();
+  // Set a minimum of 2 and a maximum of 12 players
+  const [maxPlayers, setMaxPlayers] = useState("4");
+
+  // State variable to hold the created questions
+  const [createdQuestions, setCreatedQuestions] = useState<Question[]>([]);
+
+  const startGame = () => {
+    send({
+      type: "game",
+      body: {
+        type: "createQuiz",
+        payload: { roomId: roomCode, questions: createdQuestions },
+      },
+    });
+  };
+
+  useEffect(() => {
+    send({
+      type: "game",
+      body: {
+        type: "updateMaxPlayers",
+        payload: {
+          roomId: roomCode,
+          maxPlayers: Number(maxPlayers),
+        },
+      },
+    });
+  }, [maxPlayers]);
+
   return (
     <div className="flex flex-col [grid-area:canvas] max-h-100 md:max-h-150 bg-surface-2 pixel-border">
-      <GameSettings />
+      <GameSettings players={maxPlayers} setPlayers={setMaxPlayers} />
 
       <div className="border-dashed border my-3" />
 
-      <QuestionsPanel mobileMode={isMobile} />
+      <QuestionsPanel
+        mobileMode={isMobile}
+        questionsCreated={createdQuestions}
+        setQuestionsCreated={setCreatedQuestions}
+      />
     </div>
   );
 }
 
-function GameSettings() {
-  // Set a minimum of 2 and a maximum of 12 players
-  const [maxPlayers, setMaxPlayers] = useState("4");
-
+function GameSettings({
+  players,
+  setPlayers,
+}: {
+  players: string;
+  setPlayers: Dispatch<SetStateAction<string>>;
+}) {
   const decreaseMaxPlayers = () => {
-    setMaxPlayers((prev) => {
+    setPlayers((prev) => {
       const parsedVal = parseInt(prev);
       if (isNaN(parsedVal)) return "";
 
@@ -179,7 +219,7 @@ function GameSettings() {
   };
 
   const increaseMaxPlayers = () => {
-    setMaxPlayers((prev) => {
+    setPlayers((prev) => {
       const parsedVal = parseInt(prev);
       if (isNaN(parsedVal)) return "";
       return (parsedVal !== 12 ? parsedVal + 1 : parsedVal).toString();
@@ -190,21 +230,21 @@ function GameSettings() {
     const value = parseInt(e.target.value);
 
     if (isNaN(value)) {
-      setMaxPlayers("");
+      setPlayers("");
       return;
     }
 
-    setMaxPlayers(value.toString());
+    setPlayers(value.toString());
   };
 
   const handleInputBlur = () => {
-    const maxPlayersNum = Number(maxPlayers);
+    const maxPlayersNum = Number(players);
 
     if (maxPlayersNum >= 2 && maxPlayersNum <= 12) {
       return;
     }
 
-    setMaxPlayers(clamp(maxPlayersNum, 2, 12).toString());
+    setPlayers(clamp(maxPlayersNum, 2, 12).toString());
   };
 
   return (
@@ -218,7 +258,7 @@ function GameSettings() {
           type="number"
           min={2}
           max={12}
-          value={maxPlayers}
+          value={players}
           onChange={handleMaxPlayersInput}
           onBlur={handleInputBlur}
           className="flex-1 outline-0 text-center px-8 text-surface-2 bg-surface border-dashed border border-surface-2"
@@ -230,7 +270,15 @@ function GameSettings() {
   );
 }
 
-function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
+function QuestionsPanel({
+  questionsCreated,
+  setQuestionsCreated,
+  mobileMode,
+}: {
+  mobileMode: boolean;
+  questionsCreated: Question[];
+  setQuestionsCreated: Dispatch<SetStateAction<Question[]>>;
+}) {
   // This is the tab which is only used in "mobile" mode
   const [activeTab, setActiveTab] = useState<"customQ" | "createdQ">("customQ");
 
@@ -238,7 +286,6 @@ function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
   const [activeQuestion, setActiveQuestion] = useState<Question>(() =>
     defaultQuestion("multipleChoice"),
   );
-  const [createdQuestions, setCreatedQuestions] = useState<Question[]>([]);
 
   const [dynamicQuestionOptions, setDynamicQuestionOptions] = useState<
     string[]
@@ -276,7 +323,7 @@ function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
     setValidationErrors(undefined);
     // If the question was parsed successfully, then update the created questions array
     // and switch the active question back to default and other relevant state variables
-    setCreatedQuestions([...createdQuestions, activeQuestion]);
+    setQuestionsCreated([...questionsCreated, activeQuestion]);
     setActiveQuestion(defaultQuestion("multipleChoice"));
     setDynamicQuestionOptions(["", ""]);
     setTimeLimit("");
@@ -307,7 +354,7 @@ function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
             onClick={() => setActiveTab("createdQ")}
             className={`basis-1/2 text-center border-b-surface ${activeTab === "createdQ" ? "border-b-2" : ""}`}
           >
-            Created Questions ({createdQuestions.length})
+            Created Questions ({questionsCreated.length})
           </div>
         </div>
       )}
@@ -324,8 +371,9 @@ function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
                       Question Description
                     </label>
                     <textarea
-                      value={activeQuestion.description}
-                      onChange={(e) =>
+                      key={activeQuestion.description}
+                      defaultValue={activeQuestion.description}
+                      onBlur={(e) =>
                         setActiveQuestion({
                           ...activeQuestion,
                           description: e.target.value,
@@ -524,8 +572,9 @@ function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
                               Option {String.fromCharCode(65 + idx)}
                             </label>
                             <input
-                              value={option}
-                              onChange={(e) => {
+                              key={option}
+                              defaultValue={option}
+                              onBlur={(e) => {
                                 const value = e.target.value;
                                 dynamicQuestionOptions[idx] = value;
 
@@ -737,12 +786,12 @@ function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
         {(!mobileMode || (mobileMode && activeTab === "createdQ")) && (
           <div className="basis-full md:basis-2/5 min-w-0 min-h-44 flex flex-col justify-between space-y-2">
             <div className="flex-1 overflow-y-auto [scrollbar-width:none]">
-              {!mobileMode && `Created Questions (${createdQuestions.length})`}
+              {!mobileMode && `Created Questions (${questionsCreated.length})`}
               <div className="flex flex-col space-y-3 px-3 py-3">
-                {mobileMode && createdQuestions.length === 0 && (
+                {mobileMode && questionsCreated.length === 0 && (
                   <p className="text-center">No Questions created yet</p>
                 )}
-                {createdQuestions.map((q, idx) => (
+                {questionsCreated.map((q, idx) => (
                   <div
                     key={`${q.description}-${idx}`}
                     className="flex gap-x-1.5"
@@ -754,10 +803,10 @@ function QuestionsPanel({ mobileMode }: { mobileMode: boolean }) {
                     <div
                       onClick={() => {
                         // Delete the question from the createdQuestions
-                        const updatedCreatedQuestions = createdQuestions.filter(
+                        const updatedQuestionsCreated = questionsCreated.filter(
                           (_q, qIdx) => qIdx !== idx,
                         );
-                        setCreatedQuestions(updatedCreatedQuestions);
+                        setQuestionsCreated(updatedQuestionsCreated);
                       }}
                       className="cursor-pointer"
                     >

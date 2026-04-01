@@ -1,3 +1,4 @@
+import type { Question } from "../features/game-room/lib/schema";
 import type { ChatMessage } from "./chat";
 
 export type GameActions =
@@ -15,8 +16,18 @@ export type GameActions =
       };
     }
   | {
+      type: "updateMaxPlayers";
+      payload: {
+        roomId: string;
+        maxPlayers: number;
+      };
+    }
+  | {
       type: "createQuiz";
-      payload: any;
+      payload: {
+        roomId: string;
+        questions: Question[]
+      };
     }
   | {
       type: "submitAnswer";
@@ -31,7 +42,12 @@ export type AppMessageReq =
     }
   | {
       type: "chat";
-      body: any;
+      body: {
+        type: "userMessage";
+        roomId: string;
+        username: string;
+        message: string;
+      };
     };
 
 // Message responses via the web socket
@@ -47,6 +63,12 @@ export type AppMessageRes =
         roomCode: string;
         users: Player[];
         round: number;
+      };
+    }
+  | {
+      type: "joinRejected";
+      payload: {
+        message: string;
       };
     }
   | {
