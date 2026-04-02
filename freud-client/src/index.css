@@ -163,6 +163,28 @@
       0  2px 0 0 #fff;
     }
   }
+
+  @keyframes ellipsis {
+    0%  { content: ""; }
+    25% { content: "."; }
+    50% { content: ".."; }
+    75% { content: "..."; }
+  }
+
+  @keyframes typing {
+    0% { width: 0; }
+    25% { width: 100%; }
+    100% { width: 100%; }
+  }
+
+  @keyframes blink {
+    50% { border-color: transparent; }
+  }
+
+.animate-ellipsis::after {
+  content: "";
+  animation: ellipsis 1.5s steps(1) infinite;
+}
 }
 
 

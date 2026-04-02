@@ -144,6 +144,12 @@ export const gameService = {
   createQuiz: (roomId: string, questions: Question[]) => {
     GameState.addQuestions(questions, roomId);
   },
+  getCurrRound: (roomId: string) => {
+    const room = GameState.getRoom(roomId);
+    if (!room) return;
+
+    return room.round;
+  },
   getRoundQuestion: (roomId: string) => {
     const room = GameState.getRoom(roomId);
 
@@ -159,7 +165,7 @@ export const gameService = {
     GameState.updateRoom({ id: roomId, round: ++room.round });
   },
   getPlayers: (roomId: string) => {
-    return GameState.getPlayers(roomId).map((player) => player.id);
+    return GameState.getPlayers(roomId);
   },
 
   // gradeAnswer: () => {},

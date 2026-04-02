@@ -156,15 +156,85 @@ function Player({
 }
 
 function MainArea({ isMobile }: { isMobile: boolean }) {
+  const { subscribe } = useWS();
+  const [gameState, setGameState] = useState<"idle" | "active" | "finished">(
+    "idle",
+  );
+  const [roundQuestion, setRoundQuestion] =
+    useState<Omit<Question, "answer" | "difficulty" | "hint">>();
+  const [round, setRound] = useState(0);
+
+  useEffect(() => {
+    subscribe((data) => {
+      if (data.type === "roundStart") {
+        setGameState("active");
+        setRound(data.payload.round + 1);
+        setRoundQuestion(data.payload.question);
+      }
+    });
+  }, [subscribe]);
+
+  return (
+    <div className="relative flex flex-col [grid-area:canvas] max-h-100 md:max-h-150 bg-surface-2 pixel-border">
+      {/* {gameState === "idle" && <GameSetup mobileMode={isMobile} />}
+      {gameState === "active" && (
+        <GamePlay currentQuestion={roundQuestion!} currentRound={round} />
+      )} */}
+      <GamePlay currentRound={1} />
+      {/* {gameState === "finished" && <GameSetup mobileMode={isMobile} />} */}
+    </div>
+  );
+}
+
+function GamePlay({
+  currentRound,
+  currentQuestion,
+}: {
+  currentRound: number;
+  currentQuestion: Omit<Question, "answer" | "difficulty" | "hint">;
+}) {
+  const currRoundText = `Round ${currentRound}`;
+
+  return (
+    <div className="relative h-72 md:h-90">
+      <div className="flex items-center justify-center absolute inset-0 z-10 bg-surface opacity-90 text-center">
+        <div>
+          <span
+            className="inline-block text-5xl text-accent overflow-hidden whitespace-nowrap border-r-4 border-accent w-0 mx-auto my-0"
+            style={{
+              animation: `typing 3s steps(${currRoundText.length}, end) forwards, blink 0.5s step-end 6`,
+            }}
+            onAnimationEnd={(e) => {
+              if (e.animationName === "typing") {
+
+              }
+            }}
+          >
+            {currRoundText}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function GameSetup({ mobileMode }: { mobileMode: boolean }) {
+  const { send, subscribe } = useWS();
   const { roomCode } = useRoomCode();
-  const { send } = useWS();
+  const { playerRole } = usePlayers();
   // Set a minimum of 2 and a maximum of 12 players
   const [maxPlayers, setMaxPlayers] = useState("4");
 
   // State variable to hold the created questions
   const [createdQuestions, setCreatedQuestions] = useState<Question[]>([]);
+  const [showMinQuestionsWarning, setShowMinQuestionsWarning] = useState(false);
 
   const startGame = () => {
+    if (createdQuestions.length < 5) {
+      setShowMinQuestionsWarning(true);
+      return;
+    }
+
     send({
       type: "game",
       body: {
@@ -175,31 +245,42 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
   };
 
   useEffect(() => {
-    send({
-      type: "game",
-      body: {
-        type: "updateMaxPlayers",
-        payload: {
-          roomId: roomCode,
-          maxPlayers: Number(maxPlayers),
-        },
-      },
+    subscribe((data) => {
+      if (data.type === "gameSetting") {
+        setMaxPlayers(data.payload.maxPlayers.toString());
+      }
     });
-  }, [maxPlayers]);
+  }, [subscribe]);
 
   return (
-    <div className="flex flex-col [grid-area:canvas] max-h-100 md:max-h-150 bg-surface-2 pixel-border">
+    <>
       <GameSettings players={maxPlayers} setPlayers={setMaxPlayers} />
 
       <div className="border-dashed border my-3" />
 
-      <QuestionsPanel
-        beginGame={startGame}
-        mobileMode={isMobile}
-        questionsCreated={createdQuestions}
-        setQuestionsCreated={setCreatedQuestions}
+      {playerRole === "host" ? (
+        <QuestionsPanel
+          beginGame={startGame}
+          mobileMode={mobileMode}
+          questionsCreated={createdQuestions}
+          setQuestionsCreated={setCreatedQuestions}
+          isQuestionsWarning={showMinQuestionsWarning}
+          setIsQuestionsWarning={setShowMinQuestionsWarning}
+        />
+      ) : (
+        <div className="text-center p-3 py-10 text-amber-400 space-y-1.5">
+          <p className="text-2xl">Host is Curating Questions</p>
+          <p className="text-xl">
+            Please wait
+            <span className="inline-block w-[3ch] text-left animate-ellipsis" />
+          </p>
+        </div>
+      )}
+
+      <div
+        className={`${playerRole === "player" ? "absolute z-10 bg-black inset-0 opacity-30" : ""}`}
       />
-    </div>
+    </>
   );
 }
 
@@ -210,21 +291,36 @@ function GameSettings({
   players: string;
   setPlayers: Dispatch<SetStateAction<string>>;
 }) {
-  const decreaseMaxPlayers = () => {
-    setPlayers((prev) => {
-      const parsedVal = parseInt(prev);
-      if (isNaN(parsedVal)) return "";
+  const { send } = useWS();
+  const { roomCode } = useRoomCode();
 
-      return (parsedVal !== 2 ? parsedVal - 1 : parsedVal).toString();
+  const triggerSocketSend = (arg: string) => {
+    send({
+      type: "game",
+      body: {
+        type: "updateMaxPlayers",
+        payload: {
+          roomId: roomCode,
+          maxPlayers: Number(arg),
+        },
+      },
     });
+  };
+  const decreaseMaxPlayers = () => {
+    const parsedVal = parseInt(players);
+    if (isNaN(parsedVal)) return "";
+    const val = (parsedVal !== 2 ? parsedVal - 1 : parsedVal).toString();
+    setPlayers(val);
+    triggerSocketSend(val);
   };
 
   const increaseMaxPlayers = () => {
-    setPlayers((prev) => {
-      const parsedVal = parseInt(prev);
-      if (isNaN(parsedVal)) return "";
-      return (parsedVal !== 12 ? parsedVal + 1 : parsedVal).toString();
-    });
+    const parsedVal = parseInt(players);
+    if (isNaN(parsedVal)) return "";
+
+    const val = (parsedVal !== 12 ? parsedVal + 1 : parsedVal).toString();
+    setPlayers(val);
+    triggerSocketSend(val);
   };
 
   const handleMaxPlayersInput = (e: ChangeEvent<HTMLInputElement>) => {
@@ -235,7 +331,9 @@ function GameSettings({
       return;
     }
 
-    setPlayers(value.toString());
+    const val = value.toString();
+    setPlayers(val);
+    triggerSocketSend(val);
   };
 
   const handleInputBlur = () => {
@@ -272,6 +370,8 @@ function GameSettings({
 }
 
 function QuestionsPanel({
+  isQuestionsWarning,
+  setIsQuestionsWarning,
   questionsCreated,
   setQuestionsCreated,
   mobileMode,
@@ -279,7 +379,9 @@ function QuestionsPanel({
 }: {
   mobileMode: boolean;
   beginGame: () => void;
+  isQuestionsWarning: boolean;
   questionsCreated: Question[];
+  setIsQuestionsWarning: Dispatch<SetStateAction<boolean>>;
   setQuestionsCreated: Dispatch<SetStateAction<Question[]>>;
 }) {
   // This is the tab which is only used in "mobile" mode
@@ -323,13 +425,19 @@ function QuestionsPanel({
       return;
     }
 
+    // Change the time limit to be in ms before adding to created questions
+    activeQuestion.timeLimit = activeQuestion.timeLimit * 1000;
+
     setValidationErrors(undefined);
     // If the question was parsed successfully, then update the created questions array
     // and switch the active question back to default and other relevant state variables
-    setQuestionsCreated([...questionsCreated, activeQuestion]);
+    const updatedQuestions = [...questionsCreated, activeQuestion];
+    setQuestionsCreated(updatedQuestions);
     setActiveQuestion(defaultQuestion("multipleChoice"));
     setDynamicQuestionOptions(["", ""]);
     setTimeLimit("");
+
+    setIsQuestionsWarning(updatedQuestions.length < 5 ? true : false);
   };
 
   return (
@@ -793,6 +901,12 @@ function QuestionsPanel({
               <div className="flex flex-col space-y-3 px-3 py-3">
                 {mobileMode && questionsCreated.length === 0 && (
                   <p className="text-center">No Questions created yet</p>
+                )}
+                {isQuestionsWarning && (
+                  <span className="text-red-400">
+                    Create at least 5 questions to start the game! (
+                    {5 - questionsCreated.length} left)
+                  </span>
                 )}
                 {questionsCreated.map((q, idx) => (
                   <div

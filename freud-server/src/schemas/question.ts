@@ -27,4 +27,11 @@ export const questionSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
+export const clientQuestionSchema = questionSchema.transform((qs) => {
+  const { answer: _, hint: __, ...rest } = qs;
+  return { ...rest };
+});
+
+export type ClientQuestion = z.infer<typeof clientQuestionSchema>;
+
 export type Question = z.infer<typeof questionSchema>;

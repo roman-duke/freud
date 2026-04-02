@@ -26,7 +26,7 @@ export type GameActions =
       type: "createQuiz";
       payload: {
         roomId: string;
-        questions: Question[]
+        questions: Question[];
       };
     }
   | {
@@ -57,6 +57,12 @@ export type AppMessageRes =
       payload: ChatMessage;
     }
   | {
+      type: "gameSetting";
+      payload: {
+        maxPlayers: number;
+      };
+    }
+  | {
       type: "roomJoin";
       payload: {
         host: string;
@@ -72,7 +78,7 @@ export type AppMessageRes =
   | {
       type: "gameOver";
       payload: {
-        users: Player[]
+        users: Player[];
       };
     }
   | {
@@ -110,10 +116,8 @@ export type Player = {
   score?: number;
 };
 
-
 type QuestionRound = {
   round: number;
   delay: number;
-  duration: number;
-  question: Question;
-}
+  question: Omit<Question, "answer" | "hint">;
+};

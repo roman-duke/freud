@@ -2,6 +2,7 @@ import { WebSocketServer } from "ws";
 import { GameMessage, GameSocket } from "../schemas/socket";
 import { gameService } from "../services/game";
 import { socketMap } from "./socket-map";
+import { clientQuestionSchema } from "../schemas/question";
 // import { chatService } from "../services/chat";
 
 async function handleGameAction(
@@ -141,48 +142,105 @@ async function handleGameAction(
     }
 
     case "updateMaxPlayers": {
+      console.log(payload.maxPlayers);
       gameService.updateMaxPlayers(payload.roomId, payload.maxPlayers);
+
+      // Broadcast this update to all memebers except the creator
+      const playerIds = gameService
+        .getPlayers(payload.roomId)
+        .map((player) => player.id);
+
+      playerIds.forEach((id) => {
+        const s = socketMap.get(id);
+        if (!s) return;
+
+        // This ignores the creator (the socket where the request came from)
+        if (socket.playerId === id) {
+          return;
+        }
+
+        s.send(
+          JSON.stringify({
+            type: "gameSetting",
+            payload: { maxPlayers: payload.maxPlayers },
+          }),
+        );
+      });
+
       return;
     }
 
     case "createQuiz": {
       const roomId = payload.roomId;
       gameService.createQuiz(roomId, payload.questions);
-      const players = gameService.getPlayers(roomId);
 
       // This handles the timing of when the questions are to be
       // sent to the client
       let roundDuration = 0;
 
+      // The delay value is used to accommodate for the "transport-time" buffer
+      // and then to do whatever the client wishes (for instance, to show an
+      // interim screen)
+      let delay = roundDuration === 0 ? 3000 : 6000; // time in ms.
+
       // This function is responsible for getting and broadcasting the question of the
       // current round to the participants in the room
       const gameRoundHandler = () => {
+        const players = gameService.getPlayers(roomId);
+        const playerIds = players.map((player) => player.id);
         const currRoundQuestion = gameService.getRoundQuestion(roomId);
-        // Broadcast the question to clients immediately
+        const currRound = gameService.getCurrRound(roomId);
 
         if (currRoundQuestion) {
-          console.log("Eren Jaeger");
-          roundDuration = currRoundQuestion.timeLimit;
+          // This validates and then transforms the question object to a form that the client
+          // expects. It strips out the "answer" and "difficulty" properties
+          const parsedClientQuestion =
+            clientQuestionSchema.safeParse(currRoundQuestion);
+
+          if (parsedClientQuestion.error) {
+            // TODO: Send an error message here if something happened
+            return;
+          }
+
+          playerIds.forEach((playerId) => {
+            const socket = socketMap.get(playerId);
+            if (!socket) return;
+
+            // Broadcast the question to clients immediately
+            socket.send(
+              JSON.stringify({
+                type: "roundStart",
+                payload: {
+                  delay,
+                  round: currRound,
+                  question: parsedClientQuestion.data,
+                },
+              }),
+            );
+          });
+
+          // Update the new roundDuration that is to be used to schedule the settimeout
+          roundDuration = currRoundQuestion.timeLimit + delay;
+
+          // Update the round
+          gameService.nextRound(roomId)
         } else {
           roundDuration = -1;
-          console.log("Mikasa Ackerman");
+          playerIds.forEach((playerId) => {
+            const socket = socketMap.get(playerId);
+            if (!socket) return;
+
+            socket.send(
+              JSON.stringify({
+                type: "gameOver",
+                payload: {
+                  users: players,
+                },
+              }),
+            );
+          });
         }
       };
-
-      // const gameloop = (dur: number) => {
-      //   const callback = setTimeout(() => {
-      //     gameRoundHandler();
-      //   }, dur);
-
-      //   if (dur === -1) {
-      //     clearTimeout(callback);
-      //     return;
-      //   }
-
-      //   gameloop(roundDuration);
-      // };
-
-      // gameloop(roundDuration);
 
       // game loop begins, ending only when we have reached the end of the questions
       // and the roundDuration variable has been reset to 0.
@@ -198,6 +256,8 @@ async function handleGameAction(
         }, roundDuration);
       };
 
+      gameLoop();
+
       return;
     }
 
@@ -212,9 +272,3 @@ async function handleGameAction(
 }
 
 export { handleGameAction };
-
-// Core "routes" include the following
-// "createRoom"
-// "joinRoom"
-// "createQuiz"
-// "submitAnswer"

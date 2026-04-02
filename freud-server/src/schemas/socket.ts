@@ -33,6 +33,13 @@ const gameMessageSchema = z.discriminatedUnion("type", [
     }),
   }),
   z.object({
+    type: z.literal("startGame"),
+    payload: z.object({
+      roomId: z.string(),
+      // questions: questionSchema.array().min(5),
+    }),
+  }),
+  z.object({
     type: z.literal("submitAnswer"),
     payload: z.any(),
   }),
