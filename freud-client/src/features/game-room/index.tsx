@@ -18,7 +18,7 @@ import z from "zod";
 import { useWS } from "../../app/context/socket-context";
 import type { ChatMessage } from "../../types/chat";
 import { useChat } from "../../app/context/chat-context";
-import type { AppMessageRes } from "../../types/game-actions";
+import type { AppMessageRes, DistributiveOmit } from "../../types/game-actions";
 import { useRoomCode } from "../../app/context/room-code-context";
 import { useUsername } from "../../app/context/username-context";
 import { usePlayers } from "../../app/context/player-context";
@@ -166,7 +166,7 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
 
   useEffect(() => {
     subscribe((data) => {
-      if (data.type === "roundStart") {
+      if (data.type === "gameStart") {
         setGameState("active");
         setRound(data.payload.round + 1);
         setRoundQuestion(data.payload.question);
@@ -174,13 +174,44 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
     });
   }, [subscribe]);
 
+  // Dummy
+  // const multipleChoice = {
+  //   description:
+  //     "Who is the fastest man on the planet? What year did he get that record and what was the record?",
+  //   timeLimit: 15,
+  //   type: "multipleChoice",
+  //   options: ["Berlin", "Madrid", "Paris", "Rome"] as string[],
+  //   difficulty: "EASY",
+  //   // hint: "It's known as the City of Light",
+  //   // answer: 2,
+  // } as const;
+
+  // const fillInBlank = {
+  //   description: "What year did John Dalton discover the atomic model?",
+  //   timeLimit: 20,
+  //   type: "fillInBlank",
+  //   difficulty: "EASY",
+  //   // hint: "Two hydrogen atoms, one oxygen",
+  //   // answer: "H2O",
+  // } as const;
+
+  const trueFalse = {
+    description:
+      "The Great Wall of China is visible from space with the naked eye",
+    timeLimit: 10,
+    type: "T/F",
+    difficulty: "MEDIUM",
+    // hint: "This is a common misconception",
+    // answer: false,
+  } as const;
+
   return (
     <div className="relative flex flex-col [grid-area:canvas] max-h-100 md:max-h-150 bg-surface-2 pixel-border">
       {/* {gameState === "idle" && <GameSetup mobileMode={isMobile} />}
       {gameState === "active" && (
         <GamePlay currentQuestion={roundQuestion!} currentRound={round} />
       )} */}
-      <GamePlay currentRound={1} />
+      <GamePlay currentRound={1} currentQuestion={trueFalse} />
       {/* {gameState === "finished" && <GameSetup mobileMode={isMobile} />} */}
     </div>
   );
@@ -191,30 +222,183 @@ function GamePlay({
   currentQuestion,
 }: {
   currentRound: number;
-  currentQuestion: Omit<Question, "answer" | "difficulty" | "hint">;
+  currentQuestion: DistributiveOmit<Question, "answer" | "hint">;
 }) {
   const currRoundText = `Round ${currentRound}`;
 
-  return (
-    <div className="relative h-72 md:h-90">
-      <div className="flex items-center justify-center absolute inset-0 z-10 bg-surface opacity-90 text-center">
-        <div>
-          <span
-            className="inline-block text-5xl text-accent overflow-hidden whitespace-nowrap border-r-4 border-accent w-0 mx-auto my-0"
-            style={{
-              animation: `typing 3s steps(${currRoundText.length}, end) forwards, blink 0.5s step-end 6`,
-            }}
-            onAnimationEnd={(e) => {
-              if (e.animationName === "typing") {
+  // There are three possible states for the gameplay area. The first
+  // state is the screen that shows the current round that the players
+  // are on, the second is the actual display of the questions and the
+  // third is the answerReveal.
+  const [playState, setPlayState] = useState<
+    "round" | "question" | "answerReveal"
+  >("round");
 
-              }
-            }}
-          >
-            {currRoundText}
-          </span>
+  useEffect(() => {
+    if (playState === "round") return;
+
+    setPlayState("round");
+  }, [currentRound]);
+
+  return (
+    <div className="relative h-72 md:h-90 overflow-scroll">
+      {playState === "round" && (
+        <div className="flex items-center justify-center absolute inset-0 z-10 bg-surface opacity-90 text-center">
+          <div>
+            <span
+              className="inline-block text-5xl text-accent overflow-hidden whitespace-nowrap border-r-4 border-accent w-0 mx-auto my-0"
+              style={{
+                animation: `typing 2.5s steps(${currRoundText.length}, end) forwards, blink 0.5s step-end 6`,
+              }}
+              onAnimationEnd={(e) => {
+                if (e.animationName === "typing") {
+                  // Once the round animation is done, show the actual question
+                  setPlayState("question");
+                }
+              }}
+            >
+              {currRoundText}
+            </span>
+          </div>
         </div>
+      )}
+
+      <div className="flex flex-col min-h-0 items-center space-y-1 p-5">
+        {playState === "question" &&
+          ((currentQuestion.type === "multipleChoice" && (
+            <MultipleChoiceQuestion mcq={currentQuestion} />
+          )) ||
+            (currentQuestion.type === "fillInBlank" && (
+              <FillInBlankQuestion fibQ={currentQuestion} />
+            )) ||
+            (currentQuestion.type === "T/F" && (
+              <TrueFalseQuestion tfQ={currentQuestion} />
+            )))}
       </div>
     </div>
+  );
+}
+
+function MultipleChoiceQuestion({
+  mcq,
+}: {
+  mcq: Extract<Question, { type: "multipleChoice" }>;
+}) {
+  const [selectedOption, setSelectedOption] = useState<number>();
+  // const { send, subscribe } = useWS();
+
+  return (
+    <>
+      <h1 className="text-lg text-surface">
+        <span className="text-accent">Question:</span> {mcq.description}
+      </h1>
+      <ul className="space-y-1.5">
+        {mcq.options.map((option, idx) => (
+          <li key={`${option}-${idx}`}>
+            <label className="flex gap-x-1 items-center">
+              <input
+                type="checkbox"
+                checked={idx === selectedOption}
+                onChange={() => {
+                  // Once user has already selected an option, prevent any further
+                  // changes
+                  if (selectedOption) return;
+
+                  // Send the selected answer to the server for grading
+                  // send({
+
+                  // })
+
+                  setSelectedOption(idx);
+                }}
+              />
+              {option}
+            </label>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function FillInBlankQuestion({
+  fibQ,
+}: {
+  fibQ: Extract<Question, { type: "fillInBlank" }>;
+}) {
+  return (
+    <>
+      <h1 className="text-lg text-surface">
+        <span className="text-accent">Question:</span> {fibQ.description}
+      </h1>
+
+      <input
+        autoFocus
+        className="mt-5 border-b text-center w-full outline-0"
+        placeholder="Enter answer here..."
+      />
+    </>
+  );
+}
+
+function TrueFalseQuestion({
+  tfQ,
+}: {
+  tfQ: Extract<Question, { type: "T/F" }>;
+}) {
+  const [selectedOption, setSelectedOption] = useState<boolean>();
+
+  return (
+    <>
+      <h1 className="text-lg text-surface">
+        <span className="text-accent">Question:</span> {tfQ.description}
+      </h1>
+      <ul className="space-y-1.5">
+        <li>
+          <label className="flex gap-x-1 items-center">
+            <input
+              type="checkbox"
+              checked={selectedOption === true}
+              onChange={() => {
+                // Once user has already selected an option, prevent any further
+                // changes
+                if (selectedOption !== undefined) return;
+
+                // Send the selected answer to the server for grading
+                // send({
+
+                // })
+
+                setSelectedOption(true);
+              }}
+            />
+            True
+          </label>
+        </li>
+
+        <li>
+          <label className="flex gap-x-1 items-center">
+            <input
+              type="checkbox"
+              checked={selectedOption === false}
+              onChange={() => {
+                // Once user has already selected an option, prevent any further
+                // changes
+                if (selectedOption !== undefined) return;
+
+                // Send the selected answer to the server for grading
+                // send({
+
+                // })
+
+                setSelectedOption(false);
+              }}
+            />
+            True
+          </label>
+        </li>
+      </ul>
+    </>
   );
 }
 

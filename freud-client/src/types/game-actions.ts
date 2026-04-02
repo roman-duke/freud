@@ -72,7 +72,7 @@ export type AppMessageRes =
       };
     }
   | {
-      type: "roundStart";
+      type: "gameStart";
       payload: QuestionRound;
     }
   | {
@@ -121,3 +121,8 @@ type QuestionRound = {
   delay: number;
   question: Omit<Question, "answer" | "hint">;
 };
+
+// Utility Type
+export type DistributiveOmit<T, K extends PropertyKey> = T extends T
+  ? Omit<T, K>
+  : never;

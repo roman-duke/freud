@@ -181,7 +181,7 @@ async function handleGameAction(
       // The delay value is used to accommodate for the "transport-time" buffer
       // and then to do whatever the client wishes (for instance, to show an
       // interim screen)
-      let delay = roundDuration === 0 ? 3000 : 6000; // time in ms.
+      let delay = 6000; // time in ms.
 
       // This function is responsible for getting and broadcasting the question of the
       // current round to the participants in the room
@@ -209,7 +209,7 @@ async function handleGameAction(
             // Broadcast the question to clients immediately
             socket.send(
               JSON.stringify({
-                type: "roundStart",
+                type: "gameStart",
                 payload: {
                   delay,
                   round: currRound,
