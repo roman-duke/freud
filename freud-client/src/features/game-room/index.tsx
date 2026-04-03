@@ -186,24 +186,24 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
   //   // answer: 2,
   // } as const;
 
-  // const fillInBlank = {
-  //   description: "What year did John Dalton discover the atomic model?",
-  //   timeLimit: 20,
-  //   type: "fillInBlank",
-  //   difficulty: "EASY",
-  //   // hint: "Two hydrogen atoms, one oxygen",
-  //   // answer: "H2O",
-  // } as const;
-
-  const trueFalse = {
-    description:
-      "The Great Wall of China is visible from space with the naked eye",
-    timeLimit: 10,
-    type: "T/F",
-    difficulty: "MEDIUM",
-    // hint: "This is a common misconception",
-    // answer: false,
+  const fillInBlank = {
+    description: "What year did John Dalton discover the atomic model?",
+    timeLimit: 20,
+    type: "fillInBlank",
+    difficulty: "EASY",
+    // hint: "Two hydrogen atoms, one oxygen",
+    // answer: "H2O",
   } as const;
+
+  // const trueFalse = {
+  //   description:
+  //     "The Great Wall of China is visible from space with the naked eye",
+  //   timeLimit: 10,
+  //   type: "T/F",
+  //   difficulty: "MEDIUM",
+  //   // hint: "This is a common misconception",
+  //   // answer: false,
+  // } as const;
 
   return (
     <div className="relative flex flex-col [grid-area:canvas] max-h-100 md:max-h-150 bg-surface-2 pixel-border">
@@ -211,7 +211,7 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
       {gameState === "active" && (
         <GamePlay currentQuestion={roundQuestion!} currentRound={round} />
       )} */}
-      <GamePlay currentRound={1} currentQuestion={trueFalse} />
+      <GamePlay currentRound={1} currentQuestion={fillInBlank} />
       {/* {gameState === "finished" && <GameSetup mobileMode={isMobile} />} */}
     </div>
   );
