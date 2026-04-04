@@ -69,6 +69,12 @@ export type AppMessageRes =
       };
     }
   | {
+      type: "playerScores";
+      payload: {
+        players: Player[];
+      };
+    }
+  | {
       type: "roomJoin";
       payload: {
         host: string;

@@ -40,7 +40,12 @@ const gameMessageSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("submitAnswer"),
-    payload: z.any(),
+    payload: z.object({
+      round: z.number(),
+      roomId: z.string(),
+      playerId: z.string(),
+      answer: z.union([z.number(), z.string(), z.boolean()]),
+    }),
   }),
 ]);
 

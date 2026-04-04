@@ -28,7 +28,10 @@ const createRoom = () => {
     host: "",
     chat: [],
     round: 0,
-    startAt: "",
+    // Consider if this "startAt" bit should actually be placed here
+    // or perhaps should it be scoped to a "game session"?
+    startAt: 0,
+    endAt: 0,
     questions: [],
     maxPlayers: 4,
     status: "idle",
@@ -195,7 +198,8 @@ type Room = {
   questions: Question[];
   maxPlayers: number;
   round: number;
-  startAt: string;
+  startAt: number;
+  endAt: number;
 
   // I think the "idle" state should represent the initial case where a host just created a room
   // The "active" state should represent when questions have been created and the game session

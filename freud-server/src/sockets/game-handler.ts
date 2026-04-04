@@ -206,8 +206,9 @@ async function handleGameAction(
       const gameRoundHandler = () => {
         const players = gameService.getPlayers(roomId);
         const playerIds = players.map((player) => player.id);
-        const currRoundQuestion = gameService.getRoundQuestion(roomId);
+
         const currRound = gameService.getCurrRound(roomId);
+        const currRoundQuestion = gameService.getRoundQuestion(roomId);
 
         if (currRoundQuestion) {
           // This validates and then transforms the question object to a form that the client
@@ -219,6 +220,12 @@ async function handleGameAction(
             // TODO: Send an error message here if something happened
             return;
           }
+
+          const startTime = Date.now() + 3000;
+          // Perhaps we should consider adding a buffer period
+          // that uses their ping (to be looked into in the future)
+          const endTime = startTime + currRoundQuestion.timeLimit;
+          gameService.setQuestionWindow(roomId, startTime, endTime);
 
           playerIds.forEach((playerId) => {
             const socket = socketMap.get(playerId);
@@ -239,6 +246,31 @@ async function handleGameAction(
 
           // Update the new roundDuration that is to be used to schedule the settimeout
           roundDuration = currRoundQuestion.timeLimit + delay;
+
+          // Broadcast the updated scores and reveal the answer at the end of the round
+          const scheduledTime = endTime - startTime;
+
+          setTimeout(() => {
+            // This is very weird. The reason for doing this again is because from the time
+            // that elapsed in the execution of the synchronous code in the parent function
+            // to this point, the player objects might have been mutated (to update the scores)
+            const players = gameService.getPlayers(roomId);
+
+            playerIds.forEach((playerId) => {
+              const socket = socketMap.get(playerId);
+              if (!socket) return;
+
+              // Broadcast the updated scores to clients immediately
+              socket.send(
+                JSON.stringify({
+                  type: "playerScores",
+                  payload: {
+                    players,
+                  },
+                }),
+              );
+            });
+          }, scheduledTime);
 
           // Update the round
           gameService.nextRound(roomId);
@@ -269,9 +301,7 @@ async function handleGameAction(
           return;
         }
 
-        setTimeout(() => {
-          gameLoop;
-        }, roundDuration);
+        setTimeout(gameLoop, roundDuration);
       };
 
       gameLoop();
@@ -279,8 +309,38 @@ async function handleGameAction(
       return;
     }
 
-    case "submitAnswer":
+    case "submitAnswer": {
+      const isCorrect = gameService.gradeAnswer({ ...payload });
+      const players = gameService.getPlayers(payload.roomId);
+
+      if (!isCorrect) return;
+
+      // Broadcast to all members that this user has answered the question correctly
+      players.forEach((player) => {
+        const socket = socketMap.get(player.id);
+        if (!socket) return;
+
+        const messageBodyBank = [
+          "nailed it",
+          "got it right!",
+          "aced it!",
+          "got the answer!",
+        ];
+        const message = `${player.username} ${Math.floor(Math.random() * messageBodyBank.length)}`;
+
+        socket.send(
+          JSON.stringify({
+            type: "chatMessage",
+            payload: {
+              type: "correctGuess",
+              msg: message,
+            },
+          }),
+        );
+      });
+
       return;
+    }
 
     default:
       socket.send(

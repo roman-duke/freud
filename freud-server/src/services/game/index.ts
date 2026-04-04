@@ -1,6 +1,7 @@
 import { CreateHost, CreatePlayer } from "../../schemas/player";
 import { Question } from "../../schemas/question";
 import * as GameState from "../../state";
+import { similarity } from "../../utils";
 import { chatService } from "../chat";
 
 export const gameService = {
@@ -150,6 +151,11 @@ export const gameService = {
 
     return room.round;
   },
+  // To set the start and end times for active questions (the window which questions
+  // are to be graded).
+  setQuestionWindow: (roomId: string, startTime: number, endTime: number) => {
+    GameState.updateRoom({ id: roomId, startAt: startTime, endAt: endTime });
+  },
   getRoundQuestion: (roomId: string) => {
     const room = GameState.getRoom(roomId);
 
@@ -167,6 +173,110 @@ export const gameService = {
   getPlayers: (roomId: string) => {
     return GameState.getPlayers(roomId);
   },
+  gradeAnswer: ({
+    roomId,
+    answer,
+    round,
+    playerId,
+  }: {
+    roomId: string;
+    answer: string | number | boolean;
+    round: number;
+    playerId: string;
+  }) => {
+    // Get the timestamp of arrival of the player's answer
+    const arrivalTimeStamp = Date.now();
 
-  // gradeAnswer: () => {},
+    const room = GameState.getRoom(roomId);
+
+    const currentRound = gameService.getCurrRound(roomId);
+    const currentRoundQuestion = gameService.getRoundQuestion(roomId);
+
+    if (!currentRoundQuestion) return;
+    if (!room) return;
+
+    const currentRoundAnswer = currentRoundQuestion.answer;
+
+    // If we are getting the answer for a round that has already passed
+    // Or we are getting the answer outside the timestamp window, then
+    // just ignore
+    const withinWindow =
+      arrivalTimeStamp - room.startAt >= 0 &&
+      room.endAt - arrivalTimeStamp >= 0;
+    if (round !== currentRound || !withinWindow) {
+      return;
+    }
+
+    // For the grading, higher points are given to quicker correct answers
+    // Players get 100 points per correct answer and then a bonus of extra 20 points per
+    // 10% of the time left capped at 50%
+    const playerAnswer = answer;
+
+    const getBonusPoints = () => {
+      // Round the ratio to the nearest tenth decimal
+      const timeLeftRatio =
+        Math.round(
+          ((room.endAt - arrivalTimeStamp) / (room.endAt - room.startAt) -
+            0.5) *
+            10,
+        ) / 10;
+
+      if (timeLeftRatio < 0) {
+        return 0;
+      }
+
+      return timeLeftRatio * 10 * 10;
+    };
+
+    let playerRoundScore = 0;
+
+    if (
+      currentRoundQuestion.type === "multipleChoice" ||
+      currentRoundQuestion.type === "T/F"
+    ) {
+      // Update the player's score accordingly if they got the right option
+      if (playerAnswer === currentRoundAnswer) {
+        playerRoundScore += 100;
+
+        playerRoundScore += getBonusPoints();
+      }
+    } else if (currentRoundQuestion.type === "fillInBlank") {
+      // For the fill in the blank bit, things are a bit tricky as with anything
+      // that involves player input. We would use the string-similarity to give players
+      // points. This is based on the "Dice coefficient" algorithm that I definitely have
+      // to look at later. So only similarity indices above 0.7 would count as the correct
+      // answers (I have only just chosen that arbitrarily)
+
+      if (currentRoundAnswer.toString().length < 3) {
+        if (playerAnswer === currentRoundAnswer) {
+          playerRoundScore += 100;
+          playerRoundScore += getBonusPoints();
+        }
+
+        return;
+      }
+
+      const similarityIndex = similarity(
+        (playerAnswer as string)?.toLowerCase(),
+        (currentRoundAnswer as string)?.toLowerCase(),
+      );
+
+      if (similarityIndex >= 0.7) {
+        playerRoundScore += 100;
+        playerRoundScore += getBonusPoints();
+      }
+    }
+
+    const player = GameState.getPlayer(playerId);
+    if (!player) return;
+
+    GameState.updatePlayer({
+      id: playerId,
+      score: player.score + playerRoundScore,
+    });
+
+    // For now, we shall just return true/false flags to indicate
+    // that the player either got or failed the question
+    return !!playerRoundScore;
+  },
 };

@@ -434,6 +434,7 @@ function GameSetup({ mobileMode }: { mobileMode: boolean }) {
         setMaxPlayers(data.payload.maxPlayers.toString());
       }
 
+      // For now, rounds are automatic by default
       if (data.type === "questionsCreated") {
         send({
           type: "game",
