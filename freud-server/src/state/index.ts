@@ -27,10 +27,11 @@ const createRoom = () => {
   const roomDetails: Room = {
     host: "",
     chat: [],
-    status: "idle",
+    round: 0,
+    startAt: "",
     questions: [],
     maxPlayers: 4,
-    round: 0,
+    status: "idle",
   };
 
   rooms.set(roomId, roomDetails);
@@ -194,6 +195,7 @@ type Room = {
   questions: Question[];
   maxPlayers: number;
   round: number;
+  startAt: string;
 
   // I think the "idle" state should represent the initial case where a host just created a room
   // The "active" state should represent when questions have been created and the game session

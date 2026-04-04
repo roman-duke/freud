@@ -166,7 +166,7 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
 
   useEffect(() => {
     subscribe((data) => {
-      if (data.type === "gameStart") {
+      if (data.type === "roundStart") {
         setGameState("active");
         setRound(data.payload.round + 1);
         setRoundQuestion(data.payload.question);
@@ -422,7 +422,7 @@ function GameSetup({ mobileMode }: { mobileMode: boolean }) {
     send({
       type: "game",
       body: {
-        type: "createQuiz",
+        type: "createQuestions",
         payload: { roomId: roomCode, questions: createdQuestions },
       },
     });
@@ -432,6 +432,18 @@ function GameSetup({ mobileMode }: { mobileMode: boolean }) {
     subscribe((data) => {
       if (data.type === "gameSetting") {
         setMaxPlayers(data.payload.maxPlayers.toString());
+      }
+
+      if (data.type === "questionsCreated") {
+        send({
+          type: "game",
+          body: {
+            type: "startRound",
+            payload: {
+              roomId: roomCode,
+            },
+          },
+        });
       }
     });
   }, [subscribe]);

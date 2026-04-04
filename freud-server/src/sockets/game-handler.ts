@@ -170,10 +170,26 @@ async function handleGameAction(
       return;
     }
 
-    case "createQuiz": {
+    case "createQuestions": {
       const roomId = payload.roomId;
       gameService.createQuiz(roomId, payload.questions);
 
+      socket.send(
+        JSON.stringify({
+          type: "questionsCreated",
+          message: "Questions successfully created!",
+        }),
+      );
+
+      return;
+    }
+
+    // Ideally, there are meant to be two modes. There is the automatic mode
+    // and then the manual mode. In the automatic mode, the whole game play
+    // (the automatic switching of the rounds) is done without input from the
+    // game host.
+    case "startRound": {
+      const roomId = payload.roomId;
       // This handles the timing of when the questions are to be
       // sent to the client
       let roundDuration = 0;
@@ -185,6 +201,8 @@ async function handleGameAction(
 
       // This function is responsible for getting and broadcasting the question of the
       // current round to the participants in the room
+      // TODO: Look if this has any business in the "sockets" layer or if it should be
+      // extracted to the service layer
       const gameRoundHandler = () => {
         const players = gameService.getPlayers(roomId);
         const playerIds = players.map((player) => player.id);
@@ -209,7 +227,7 @@ async function handleGameAction(
             // Broadcast the question to clients immediately
             socket.send(
               JSON.stringify({
-                type: "gameStart",
+                type: "roundStart",
                 payload: {
                   delay,
                   round: currRound,
@@ -223,7 +241,7 @@ async function handleGameAction(
           roundDuration = currRoundQuestion.timeLimit + delay;
 
           // Update the round
-          gameService.nextRound(roomId)
+          gameService.nextRound(roomId);
         } else {
           roundDuration = -1;
           playerIds.forEach((playerId) => {

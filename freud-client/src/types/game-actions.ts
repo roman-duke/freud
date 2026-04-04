@@ -23,10 +23,16 @@ export type GameActions =
       };
     }
   | {
-      type: "createQuiz";
+      type: "createQuestions";
       payload: {
         roomId: string;
         questions: Question[];
+      };
+    }
+  | {
+      type: "startRound";
+      payload: {
+        roomId: string;
       };
     }
   | {
@@ -72,8 +78,12 @@ export type AppMessageRes =
       };
     }
   | {
-      type: "gameStart";
+      type: "roundStart";
       payload: QuestionRound;
+    }
+  | {
+      type: "questionsCreated";
+      message: string;
     }
   | {
       type: "gameOver";
