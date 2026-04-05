@@ -251,9 +251,9 @@ async function handleGameAction(
           const scheduledTime = endTime - startTime;
 
           setTimeout(() => {
-            // This is very weird. The reason for doing this again is because from the time
-            // that elapsed in the execution of the synchronous code in the parent function
-            // to this point, the player objects might have been mutated (to update the scores)
+            // This is very weird. The reason for getting the list of players again is that
+            // from the time that elapsed in the execution of the synchronous code in the parent
+            // function to this point, the player objects might have been mutated (to update the scores)
             const players = gameService.getPlayers(roomId);
 
             playerIds.forEach((playerId) => {
@@ -263,7 +263,7 @@ async function handleGameAction(
               // Broadcast the updated scores to clients immediately
               socket.send(
                 JSON.stringify({
-                  type: "playerScores",
+                  type: "roundOver",
                   payload: {
                     players,
                   },
@@ -313,12 +313,20 @@ async function handleGameAction(
       const isCorrect = gameService.gradeAnswer({ ...payload });
       const players = gameService.getPlayers(payload.roomId);
 
-      if (!isCorrect) return;
+      // Send the answer status back to the user
+      socket.send(
+        JSON.stringify({
+          type: "answerGrade",
+          payload: {
+            isCorrect,
+          },
+        }),
+      );
 
       // Broadcast to all members that this user has answered the question correctly
       players.forEach((player) => {
-        const socket = socketMap.get(player.id);
-        if (!socket) return;
+        const s = socketMap.get(player.id);
+        if (!s) return;
 
         const messageBodyBank = [
           "nailed it",
@@ -328,7 +336,7 @@ async function handleGameAction(
         ];
         const message = `${player.username} ${Math.floor(Math.random() * messageBodyBank.length)}`;
 
-        socket.send(
+        s.send(
           JSON.stringify({
             type: "chatMessage",
             payload: {

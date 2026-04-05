@@ -181,6 +181,44 @@
     50% { border-color: transparent; }
   }
 
+  /* Animation for correct answers */
+  @keyframes correct-flash {
+    0%, 100% { background-color: transparent; }
+    30% { background-color: var(--success); opacity: 0.5; }
+  }
+
+  @keyframes correct-border {
+    0% { border: none }
+    100% { border: 4px solid var(--success) }
+  }
+  /*********************************/
+
+  .correct {
+    animation: correct-flash 0.3s steps(3), correct-border 0.3s steps(1) 0.2s forwards;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    50% { transform: translateX(4px); }
+    75% { transform: translateX(-4px); }
+  }
+
+  @keyframes incorrect-flash {
+    0%, 100% { background-color: transparent; }
+    30% { background-color: var(--failure); opacity: 0.5; }
+  }
+
+  @keyframes incorrect-border {
+    0% { border: none }
+    100% { border: 4px solid var(--failure) }
+  }
+
+  .wrong {
+    animation: shake 0.3s ease-in-out, incorrect-flash 0.3s steps(3), incorrect-border 0.3s steps(1) 0.2s forwards;
+  }
+
+
 .animate-ellipsis::after {
   content: "";
   animation: ellipsis 1.5s steps(1) infinite;

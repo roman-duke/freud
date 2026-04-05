@@ -37,7 +37,12 @@ export type GameActions =
     }
   | {
       type: "submitAnswer";
-      payload: any;
+      payload: {
+        round: number;
+        roomId: string;
+        playerId: string;
+        answer: string | number | boolean;
+      };
     };
 
 // Message requests via the web socket
@@ -69,7 +74,7 @@ export type AppMessageRes =
       };
     }
   | {
-      type: "playerScores";
+      type: "roundOver";
       payload: {
         players: Player[];
       };
@@ -86,6 +91,12 @@ export type AppMessageRes =
   | {
       type: "roundStart";
       payload: QuestionRound;
+    }
+  | {
+      type: "answerGrade";
+      payload: {
+        isCorrect: boolean;
+      };
     }
   | {
       type: "questionsCreated";

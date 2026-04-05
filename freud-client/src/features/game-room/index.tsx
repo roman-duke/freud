@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -157,6 +158,7 @@ function Player({
 
 function MainArea({ isMobile }: { isMobile: boolean }) {
   const { subscribe } = useWS();
+  const { setRoomPlayers } = usePlayers();
   const [gameState, setGameState] = useState<"idle" | "active" | "finished">(
     "idle",
   );
@@ -170,6 +172,9 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
         setGameState("active");
         setRound(data.payload.round + 1);
         setRoundQuestion(data.payload.question);
+      } else if (data.type === "roundOver") {
+        // Update the player list (to reflect the latest scores)
+        setRoomPlayers([...data.payload.players]);
       }
     });
   }, [subscribe]);
@@ -224,24 +229,49 @@ function GamePlay({
   currentRound: number;
   currentQuestion: DistributiveOmit<Question, "answer" | "hint">;
 }) {
+  const { subscribe } = useWS();
+  const { playerId, playerRole, roomPlayers } = usePlayers();
   const currRoundText = `Round ${currentRound}`;
 
   // There are three possible states for the gameplay area. The first
-  // state is the screen that shows the current round that the players
-  // are on, the second is the actual display of the questions and the
-  // third is the answerReveal.
+  // state is the screen that shows the animation for the current round
+  // that the players are on, the second is the actual display of the
+  // questions and the third is the answerReveal.
   const [playState, setPlayState] = useState<
     "round" | "question" | "answerReveal"
   >("round");
 
+  const [correctStatus, setCorrectStatus] = useState<boolean>();
+  const statusClass =
+    correctStatus === true ? "correct" : correctStatus === false ? "wrong" : "";
+
+  // Whenever round changes, then the playState should start at "round"
   useEffect(() => {
     if (playState === "round") return;
 
     setPlayState("round");
   }, [currentRound]);
 
+  useEffect(() => {
+    subscribe((data) => {
+      if (data.type === "answerGrade") {
+        setCorrectStatus(data.payload.isCorrect);
+      }
+    });
+  }, [subscribe]);
+
+  const getHostWaitingScreenText = useMemo(() => {
+    if (roomPlayers.length === 2) {
+      // Get the player
+      const player = roomPlayers.filter((p) => p.id !== playerId)[0];
+      return `${player?.username} is answering...`;
+    }
+
+    return "Players are answering...";
+  }, [roomPlayers]);
+
   return (
-    <div className="relative h-72 md:h-90 overflow-scroll">
+    <div className={`relative h-72 md:h-90 overflow-scroll ${statusClass}`}>
       {playState === "round" && (
         <div className="flex items-center justify-center absolute inset-0 z-10 bg-surface opacity-90 text-center">
           <div>
@@ -263,29 +293,64 @@ function GamePlay({
         </div>
       )}
 
-      <div className="flex flex-col min-h-0 items-center space-y-1 p-5">
-        {playState === "question" &&
-          ((currentQuestion.type === "multipleChoice" && (
-            <MultipleChoiceQuestion mcq={currentQuestion} />
-          )) ||
-            (currentQuestion.type === "fillInBlank" && (
-              <FillInBlankQuestion fibQ={currentQuestion} />
-            )) ||
-            (currentQuestion.type === "T/F" && (
-              <TrueFalseQuestion tfQ={currentQuestion} />
-            )))}
-      </div>
+      {playState === "question" && playerRole === "player" && (
+        <div className="flex flex-col min-h-0 items-center space-y-1 p-5">
+          {currentQuestion.type === "multipleChoice" && (
+            <MultipleChoiceQuestion
+              mcq={currentQuestion}
+              currRound={currentRound}
+            />
+          )}
+          {currentQuestion.type === "fillInBlank" && (
+            <FillInBlankQuestion
+              fibQ={currentQuestion}
+              currRound={currentRound}
+            />
+          )}
+
+          {currentQuestion.type === "T/F" && (
+            <TrueFalseQuestion tfQ={currentQuestion} currRound={currentRound} />
+          )}
+        </div>
+      )}
+
+      {playState === "question" && playerRole === "host" && (
+        <div className="flex items-center justify-center text-center text-3xl text-accent p-4 h-full">{getHostWaitingScreenText}</div>
+      )}
+
+      {playState === "answerReveal" && <div>Currently Reviewing answers</div>}
     </div>
   );
 }
 
 function MultipleChoiceQuestion({
   mcq,
+  currRound,
 }: {
+  currRound: number;
   mcq: Extract<Question, { type: "multipleChoice" }>;
 }) {
+  const { send } = useWS();
+  const { playerId } = usePlayers();
+  const { roomCode } = useRoomCode();
   const [selectedOption, setSelectedOption] = useState<number>();
-  // const { send, subscribe } = useWS();
+
+  useEffect(() => {
+    if (!selectedOption) return;
+
+    send({
+      type: "game",
+      body: {
+        type: "submitAnswer",
+        payload: {
+          playerId,
+          round: currRound,
+          roomId: roomCode,
+          answer: selectedOption,
+        },
+      },
+    });
+  }, [selectedOption]);
 
   return (
     <>
@@ -303,12 +368,6 @@ function MultipleChoiceQuestion({
                   // Once user has already selected an option, prevent any further
                   // changes
                   if (selectedOption) return;
-
-                  // Send the selected answer to the server for grading
-                  // send({
-
-                  // })
-
                   setSelectedOption(idx);
                 }}
               />
@@ -323,9 +382,15 @@ function MultipleChoiceQuestion({
 
 function FillInBlankQuestion({
   fibQ,
+  currRound,
 }: {
+  currRound: number;
   fibQ: Extract<Question, { type: "fillInBlank" }>;
 }) {
+  const { send } = useWS();
+  const { playerId } = usePlayers();
+  const { roomCode } = useRoomCode();
+
   return (
     <>
       <h1 className="text-lg text-surface">
@@ -336,6 +401,24 @@ function FillInBlankQuestion({
         autoFocus
         className="mt-5 border-b text-center w-full outline-0"
         placeholder="Enter answer here..."
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+
+            send({
+              type: "game",
+              body: {
+                type: "submitAnswer",
+                payload: {
+                  playerId,
+                  round: currRound,
+                  roomId: roomCode,
+                  answer: e.currentTarget.value,
+                },
+              },
+            });
+          }
+        }}
       />
     </>
   );
@@ -343,10 +426,33 @@ function FillInBlankQuestion({
 
 function TrueFalseQuestion({
   tfQ,
+  currRound,
 }: {
+  currRound: number;
   tfQ: Extract<Question, { type: "T/F" }>;
 }) {
+  const { send } = useWS();
+  const { playerId } = usePlayers();
+  const { roomCode } = useRoomCode();
   const [selectedOption, setSelectedOption] = useState<boolean>();
+
+  useEffect(() => {
+    if (!selectedOption) return;
+
+    // Send the selected answer to the server for grading
+    send({
+      type: "game",
+      body: {
+        type: "submitAnswer",
+        payload: {
+          playerId,
+          round: currRound,
+          roomId: roomCode,
+          answer: selectedOption,
+        },
+      },
+    });
+  }, [selectedOption]);
 
   return (
     <>
@@ -363,12 +469,6 @@ function TrueFalseQuestion({
                 // Once user has already selected an option, prevent any further
                 // changes
                 if (selectedOption !== undefined) return;
-
-                // Send the selected answer to the server for grading
-                // send({
-
-                // })
-
                 setSelectedOption(true);
               }}
             />
@@ -385,12 +485,6 @@ function TrueFalseQuestion({
                 // Once user has already selected an option, prevent any further
                 // changes
                 if (selectedOption !== undefined) return;
-
-                // Send the selected answer to the server for grading
-                // send({
-
-                // })
-
                 setSelectedOption(false);
               }}
             />
@@ -435,6 +529,10 @@ function GameSetup({ mobileMode }: { mobileMode: boolean }) {
       }
 
       // For now, rounds are automatic by default
+      // Perhaps we should also guard this to prevent non-hosts from
+      // triggering a round start. Right now, the guarding is implicit
+      // given that only hosts would receive this event because they are
+      // the only ones that can create questions.
       if (data.type === "questionsCreated") {
         send({
           type: "game",
