@@ -163,7 +163,7 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
     "idle",
   );
   const [roundQuestion, setRoundQuestion] =
-    useState<Omit<Question, "answer" | "difficulty" | "hint">>();
+    useState<DistributiveOmit<Question, "answer" | "hint">>();
   const [round, setRound] = useState(0);
 
   useEffect(() => {
@@ -191,14 +191,14 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
   //   // answer: 2,
   // } as const;
 
-  const fillInBlank = {
-    description: "What year did John Dalton discover the atomic model?",
-    timeLimit: 20,
-    type: "fillInBlank",
-    difficulty: "EASY",
-    // hint: "Two hydrogen atoms, one oxygen",
-    // answer: "H2O",
-  } as const;
+  // const fillInBlank = {
+  //   description: "What year did John Dalton discover the atomic model?",
+  //   timeLimit: 20,
+  //   type: "fillInBlank",
+  //   difficulty: "EASY",
+  //   // hint: "Two hydrogen atoms, one oxygen",
+  //   // answer: "H2O",
+  // } as const;
 
   // const trueFalse = {
   //   description:
@@ -212,11 +212,11 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
 
   return (
     <div className="relative flex flex-col [grid-area:canvas] max-h-100 md:max-h-150 bg-surface-2 pixel-border">
-      {/* {gameState === "idle" && <GameSetup mobileMode={isMobile} />}
+      {gameState === "idle" && <GameSetup mobileMode={isMobile} />}
       {gameState === "active" && (
         <GamePlay currentQuestion={roundQuestion!} currentRound={round} />
-      )} */}
-      <GamePlay currentRound={1} currentQuestion={fillInBlank} />
+      )}
+      {/* <GamePlay currentRound={round} currentQuestion={fillInBlank} /> */}
       {/* {gameState === "finished" && <GameSetup mobileMode={isMobile} />} */}
     </div>
   );
@@ -241,7 +241,7 @@ function GamePlay({
     "round" | "question" | "answerReveal"
   >("round");
 
-  const [correctStatus, setCorrectStatus] = useState<boolean>();
+  const [correctStatus, setCorrectStatus] = useState<boolean | null>(null);
   const statusClass =
     correctStatus === true ? "correct" : correctStatus === false ? "wrong" : "";
 
@@ -261,7 +261,7 @@ function GamePlay({
   }, [subscribe]);
 
   const getHostWaitingScreenText = useMemo(() => {
-    if (roomPlayers.length === 2) {
+    if (roomPlayers.length <= 2) {
       // Get the player
       const player = roomPlayers.filter((p) => p.id !== playerId)[0];
       return `${player?.username} is answering...`;
@@ -315,7 +315,9 @@ function GamePlay({
       )}
 
       {playState === "question" && playerRole === "host" && (
-        <div className="flex items-center justify-center text-center text-3xl text-accent p-4 h-full">{getHostWaitingScreenText}</div>
+        <div className="flex items-center justify-center text-center text-3xl text-accent p-4 h-full">
+          {getHostWaitingScreenText}
+        </div>
       )}
 
       {playState === "answerReveal" && <div>Currently Reviewing answers</div>}
@@ -499,7 +501,8 @@ function TrueFalseQuestion({
 function GameSetup({ mobileMode }: { mobileMode: boolean }) {
   const { send, subscribe } = useWS();
   const { roomCode } = useRoomCode();
-  const { playerRole } = usePlayers();
+  const { setMessages } = useChat();
+  const { playerRole, roomPlayers } = usePlayers();
   // Set a minimum of 2 and a maximum of 12 players
   const [maxPlayers, setMaxPlayers] = useState("4");
 
@@ -508,18 +511,43 @@ function GameSetup({ mobileMode }: { mobileMode: boolean }) {
   const [showMinQuestionsWarning, setShowMinQuestionsWarning] = useState(false);
 
   const startGame = () => {
-    if (createdQuestions.length < 5) {
-      setShowMinQuestionsWarning(true);
+    if (createdQuestions.length >= 5 && roomPlayers.length >= 2) {
+      send({
+        type: "game",
+        body: {
+          type: "createQuestions",
+          payload: { roomId: roomCode, questions: createdQuestions },
+        },
+      });
+
       return;
     }
 
-    send({
-      type: "game",
-      body: {
-        type: "createQuestions",
-        payload: { roomId: roomCode, questions: createdQuestions },
-      },
-    });
+    if (createdQuestions.length < 5) {
+      setShowMinQuestionsWarning(true);
+    }
+
+    if (roomPlayers.length < 2) {
+      const multiPlayerReminderBank = [
+        "You need a friend to play, Invite someone!",
+        "Solo mode unlocked. Loll, invite someone to play!",
+        "Are you lonely? Invite another player!",
+        "You need at least one friend to proceed!",
+        "Clown, you need at least 1 more player to start game!",
+      ];
+
+      const message =
+        multiPlayerReminderBank[
+          Math.floor(Math.random() * multiPlayerReminderBank.length)
+        ];
+      setMessages((prev) => {
+        const newMessage = {
+          type: "multiplayerReminder",
+          msg: message,
+        } as const;
+        return [...prev, newMessage];
+      });
+    }
   };
 
   useEffect(() => {
@@ -1297,6 +1325,7 @@ function ChatArea() {
       case "joinRoom":
         return "text-join";
       case "leftRoom":
+      case "multiplayerReminder":
         return "text-leave";
       case "roomOwner":
         return "text-owner";

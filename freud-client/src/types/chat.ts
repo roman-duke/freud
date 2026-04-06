@@ -16,6 +16,7 @@ type ChatMessage = {
         | "correctGuess"
         | "revealAnswer"
         | "activeQuestion"
+        | "multiplayerReminder"
 
         // The acknowledged type to acknowledge deduplication of requests
         | "ack";

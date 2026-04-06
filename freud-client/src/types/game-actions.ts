@@ -146,7 +146,7 @@ export type Player = {
 type QuestionRound = {
   round: number;
   delay: number;
-  question: Omit<Question, "answer" | "hint">;
+  question: DistributiveOmit<Question, "answer" | "hint">;
 };
 
 // Utility Type
