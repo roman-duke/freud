@@ -195,6 +195,13 @@ export const gameService = {
     if (!currentRoundQuestion) return;
     if (!room) return;
 
+    // Send an error message in the even that the role of this player is the host
+    if (room.host === playerId) {
+      // TODO: Update this error message accordingly
+      console.error("Hosts cannot submit answers!");
+      // throw new Error("Hosts cannot submit answers");
+    }
+
     const currentRoundAnswer = currentRoundQuestion.answer;
 
     // If we are getting the answer for a round that has already passed
@@ -275,8 +282,22 @@ export const gameService = {
       score: player.score + playerRoundScore,
     });
 
+    // Update the room roundAnswers count
+    GameState.updateRoom({ id: roomId, roundAnswers: room.roundAnswers + 1 });
+
     // For now, we shall just return true/false flags to indicate
     // that the player either got or failed the question
     return !!playerRoundScore;
+  },
+  allRoomPlayersAnswered: (roomId: string) => {
+    // All room active players that are eligible to answer questions (excluding the host)
+    const roomPlayers = gameService
+      .getPlayers(roomId)
+      .filter((player) => player.role === "player");
+    const room = GameState.getRoom(roomId);
+
+    if (!room) return;
+
+    return room.roundAnswers === roomPlayers.length ? true : false;
   },
 };
