@@ -365,7 +365,7 @@ async function handleGameAction(
             "aced it!",
             "got the answer!",
           ];
-          const message = `${player.username} ${Math.floor(Math.random() * messageBodyBank.length)}`;
+          const message = `${player.username} ${messageBodyBank[Math.floor(Math.random() * messageBodyBank.length)]}`;
 
           s.send(
             JSON.stringify({
