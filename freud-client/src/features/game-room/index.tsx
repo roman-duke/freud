@@ -159,87 +159,92 @@ function Player({
 function MainArea({ isMobile }: { isMobile: boolean }) {
   const { subscribe } = useWS();
   const { setRoomPlayers } = usePlayers();
-  const [gameState, setGameState] = useState<"idle" | "active" | "finished">(
+  const [roomState, setRooomState] = useState<"idle" | "active" | "finished">(
     "idle",
   );
   const [roundQuestion, setRoundQuestion] =
     useState<DistributiveOmit<Question, "answer" | "hint">>();
+  const [questionSolution, setQuestionSolution] = useState<Question | null>(
+    null,
+  );
   const [round, setRound] = useState(0);
+  const [roundIntroTime, setRoundIntroTime] = useState<number>(0);
+  const [roundOutroTime, setRoundOutroTime] = useState<number>(0);
+
+  // There are three possible states for the gameplay area. The first
+  // state is the screen that shows the animation for the current round
+  // that the players are on, the second is the actual display of the
+  // questions and the third is the answerReveal.
+  const [gameplayState, setGameplayState] = useState<
+    "round" | "question" | "answerReveal"
+  >("round");
 
   useEffect(() => {
     subscribe((data) => {
-      if (data.type === "roundStart") {
-        setGameState("active");
+      if (data.type === "roundIntro") {
+        setRooomState("active");
         setRound(data.payload.round + 1);
+        setRoundIntroTime(data.payload.roundStartDelay);
+        setRoundOutroTime(data.payload.roundEndDelay);
+
+        setGameplayState("round");
+      } else if (data.type === "roundQuestion") {
+        // Update the round question
         setRoundQuestion(data.payload.question);
-      } else if (data.type === "roundOver") {
+        setGameplayState("question");
+      } else if (data.type === "roundOutro") {
         // Update the player list (to reflect the latest scores)
+        // And also reveal the answer at that point
+        setRoomPlayers([...data.payload.players]);
+        setQuestionSolution(data.payload.question);
+        setGameplayState("answerReveal");
+      } else if (data.type === "gameOver") {
+        setRooomState("finished");
         setRoomPlayers([...data.payload.players]);
       }
     });
   }, [subscribe]);
 
-  // Dummy
-  // const multipleChoice = {
-  //   description:
-  //     "Who is the fastest man on the planet? What year did he get that record and what was the record?",
-  //   timeLimit: 15,
-  //   type: "multipleChoice",
-  //   options: ["Berlin", "Madrid", "Paris", "Rome"] as string[],
-  //   difficulty: "EASY",
-  //   // hint: "It's known as the City of Light",
-  //   // answer: 2,
-  // } as const;
-
-  // const fillInBlank = {
-  //   description: "What year did John Dalton discover the atomic model?",
-  //   timeLimit: 20,
-  //   type: "fillInBlank",
-  //   difficulty: "EASY",
-  //   // hint: "Two hydrogen atoms, one oxygen",
-  //   // answer: "H2O",
-  // } as const;
-
-  // const trueFalse = {
-  //   description:
-  //     "The Great Wall of China is visible from space with the naked eye",
-  //   timeLimit: 10,
-  //   type: "T/F",
-  //   difficulty: "MEDIUM",
-  //   // hint: "This is a common misconception",
-  //   // answer: false,
-  // } as const;
-
   return (
     <div className="relative flex flex-col [grid-area:canvas] max-h-100 md:max-h-150 bg-surface-2 pixel-border">
-      {gameState === "idle" && <GameSetup mobileMode={isMobile} />}
-      {gameState === "active" && (
-        <GamePlay currentQuestion={roundQuestion!} currentRound={round} />
+      {roomState === "idle" && <GameSetup mobileMode={isMobile} />}
+      {roomState === "active" && (
+        <GamePlay
+          currentRound={round}
+          playState={gameplayState}
+          setPlayState={setGameplayState}
+          introTime={roundIntroTime}
+          outroTime={roundOutroTime}
+          currentQuestion={roundQuestion!}
+          // Question solution only exists at the end of each round
+          questionSolution={questionSolution}
+        />
       )}
-      {/* <GamePlay currentRound={round} currentQuestion={fillInBlank} /> */}
       {/* {gameState === "finished" && <GameSetup mobileMode={isMobile} />} */}
     </div>
   );
 }
 
 function GamePlay({
+  playState,
+  setPlayState,
+  introTime,
+  outroTime,
   currentRound,
   currentQuestion,
+  questionSolution,
 }: {
+  playState: "round" | "question" | "answerReveal";
+  setPlayState: Dispatch<SetStateAction<"round" | "question" | "answerReveal">>;
+  introTime: number;
+  outroTime: number;
   currentRound: number;
+  questionSolution: Question | null;
   currentQuestion: DistributiveOmit<Question, "answer" | "hint">;
 }) {
   const { subscribe } = useWS();
   const { playerId, playerRole, roomPlayers } = usePlayers();
   const currRoundText = `Round ${currentRound}`;
-
-  // There are three possible states for the gameplay area. The first
-  // state is the screen that shows the animation for the current round
-  // that the players are on, the second is the actual display of the
-  // questions and the third is the answerReveal.
-  const [playState, setPlayState] = useState<
-    "round" | "question" | "answerReveal"
-  >("round");
 
   const [correctStatus, setCorrectStatus] = useState<boolean | null>(null);
   const statusClass =
@@ -278,13 +283,7 @@ function GamePlay({
             <span
               className="inline-block text-5xl text-accent overflow-hidden whitespace-nowrap border-r-4 border-accent w-0 mx-auto my-0"
               style={{
-                animation: `typing 2.5s steps(${currRoundText.length}, end) forwards, blink 0.5s step-end 6`,
-              }}
-              onAnimationEnd={(e) => {
-                if (e.animationName === "typing") {
-                  // Once the round animation is done, show the actual question
-                  setPlayState("question");
-                }
+                animation: `typing ${introTime - 0.5}s steps(${currRoundText.length}, end) forwards, blink 0.5s step-end 6`,
               }}
             >
               {currRoundText}
@@ -565,7 +564,7 @@ function GameSetup({ mobileMode }: { mobileMode: boolean }) {
         send({
           type: "game",
           body: {
-            type: "startRound",
+            type: "startGame",
             payload: {
               roomId: roomCode,
             },

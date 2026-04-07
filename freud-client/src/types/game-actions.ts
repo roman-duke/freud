@@ -30,7 +30,7 @@ export type GameActions =
       };
     }
   | {
-      type: "startRound";
+      type: "startGame";
       payload: {
         roomId: string;
       };
@@ -74,8 +74,21 @@ export type AppMessageRes =
       };
     }
   | {
-      type: "roundOver";
+      type: "roundIntro";
       payload: {
+        roundEndDelay: number;
+        roundStartDelay: number;
+        round: number;
+      };
+    }
+  | {
+      type: "roundQuestion";
+      payload: QuestionRound;
+    }
+  | {
+      type: "roundOutro";
+      payload: {
+        question: Question;
         players: Player[];
       };
     }
@@ -87,10 +100,6 @@ export type AppMessageRes =
         users: Player[];
         round: number;
       };
-    }
-  | {
-      type: "roundStart";
-      payload: QuestionRound;
     }
   | {
       type: "answerGrade";
@@ -105,7 +114,7 @@ export type AppMessageRes =
   | {
       type: "gameOver";
       payload: {
-        users: Player[];
+        players: Player[];
       };
     }
   | {
@@ -145,7 +154,8 @@ export type Player = {
 
 type QuestionRound = {
   round: number;
-  delay: number;
+  roundStartDelay: number;
+  roundEndDelay: number;
   question: DistributiveOmit<Question, "answer" | "hint">;
 };
 

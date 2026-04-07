@@ -16,7 +16,7 @@ async function handleGameAction(
   // It handles the timing of when the questions, answer reveal, scores,
   // etc are to be sent to the client
   const gameLoop = (roomId: string) => {
-    let roundDuration = 0;
+    // let roundDuration = 0;
 
     // The delay value is used to accommodate for the "transport-time" buffer
     // and then to do whatever the client wishes (for instance, to show an
@@ -30,32 +30,12 @@ async function handleGameAction(
     // TODO: Look if this has any business in the "sockets" layer or if it should be
     // extracted to the service layer
     const gameRoundHandler = () => {
+      let roundTimeLimit = 0;
       const players = gameService.getPlayers(roomId);
       const playerIds = players.map((player) => player.id);
 
       const currRound = gameService.getCurrRound(roomId);
       const currRoundQuestion = gameService.getRoundQuestion(roomId);
-
-      // Player scores and the answer reveal are to be sent at the "end" of each round
-      if (currRound !== 0) {
-        const players = gameService.getPlayers(roomId);
-
-        playerIds.forEach((playerId) => {
-          const s = socketMap.get(playerId);
-          if (!s) return;
-
-          // Broadcast the updated scores to clients immediately
-          s.send(
-            JSON.stringify({
-              type: "roundOver",
-              payload: {
-                players,
-                question: currRoundQuestion,
-              },
-            }),
-          );
-        });
-      }
 
       if (currRoundQuestion) {
         // This validates and then transforms the question object to a form that the client
@@ -74,36 +54,67 @@ async function handleGameAction(
         const endTime = startTime + currRoundQuestion.timeLimit;
         gameService.setQuestionWindow(roomId, startTime, endTime);
 
-        setTimeout(
-          () => {
-            playerIds.forEach((playerId) => {
-              const socket = socketMap.get(playerId);
-              if (!socket) return;
+        //========================= REFACTOR THIS TO USE THE BROADCAST ROOM FUNCTION =================================//
+        playerIds.forEach((playerId) => {
+          const socket = socketMap.get(playerId);
+          if (!socket) return;
 
-              // Broadcast the question to clients immediately
-              socket.send(
-                JSON.stringify({
-                  type: "roundStart",
-                  payload: {
-                    delay,
-                    round: currRound,
-                    question: parsedClientQuestion.data,
-                  },
-                }),
-              );
-            });
-          },
-          // Run the callback function as soon as possible if this is the first round
-          currRound !== 0 ? roundEndDelay : 0,
-        );
+          socket.send(
+            JSON.stringify({
+              type: "roundIntro",
+              payload: {
+                roundEndDelay,
+                roundStartDelay,
+                round: currRound,
+                // question: parsedClientQuestion.data,
+              },
+            }),
+          );
+        });
 
-        // Update the new roundDuration that is to be used to schedule the settimeout
-        roundDuration = currRoundQuestion.timeLimit + roundStartDelay;
+        setTimeout(() => {
+          playerIds.forEach((playerId) => {
+            const socket = socketMap.get(playerId);
+            if (!socket) return;
+
+            // Broadcast the question to clients immediately
+            socket.send(
+              JSON.stringify({
+                type: "roundQuestion",
+                payload: {
+                  question: parsedClientQuestion.data,
+                },
+              }),
+            );
+          });
+        }, roundStartDelay);
+
+        setTimeout(() => {
+          playerIds.forEach((playerId) => {
+            const socket = socketMap.get(playerId);
+            if (!socket) return;
+
+            const updatedPlayers = gameService.getPlayers(roomId);
+            // Player scores and the answer reveal are to be sent at the "end" of each round
+            socket.send(
+              JSON.stringify({
+                type: "roundOutro",
+                payload: {
+                  players: updatedPlayers,
+                  question: currRoundQuestion,
+                },
+              }),
+            );
+          });
+        }, roundStartDelay + currRoundQuestion.timeLimit);
 
         // Update the round
         gameService.nextRound(roomId);
+
+        // Update the new roundDuration that is to be used to schedule the settimeout
+        roundTimeLimit = currRoundQuestion.timeLimit + delay;
+        return roundTimeLimit;
       } else {
-        roundDuration = 0;
         playerIds.forEach((playerId) => {
           const socket = socketMap.get(playerId);
           if (!socket) return;
@@ -112,11 +123,14 @@ async function handleGameAction(
             JSON.stringify({
               type: "gameOver",
               payload: {
-                users: players,
+                players,
               },
             }),
           );
         });
+
+        roundTimeLimit = 0;
+        return roundTimeLimit;
       }
     };
 
@@ -127,13 +141,14 @@ async function handleGameAction(
         if (existingTimerId) clearTimeout(existingTimerId);
 
         // Functionality of immediately running, then scheduling
-        gameRoundHandler();
+        const roundDuration = gameRoundHandler();
 
         // Stop the the loop once the roundDuration has been reset
         if (roundDuration === 0) {
           return;
         }
 
+        // CODE SMELL: The roundDuration is actually mutated inside
         const timerId = setTimeout(obj.scheduleRun, roundDuration);
 
         // Update the timerId for this particular room
@@ -327,7 +342,7 @@ async function handleGameAction(
     // and then the manual mode. In the automatic mode, the whole game play
     // (the automatic switching of the rounds) is done without input from the
     // game host.
-    case "startRound": {
+    case "startGame": {
       const roomId = payload.roomId;
 
       // game loop begins, ending only when we have reached the end of the questions
