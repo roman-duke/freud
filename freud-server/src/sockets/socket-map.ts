@@ -8,4 +8,11 @@ export const socketMap = new Map<string, GameSocket>();
 
 // This is meant to hold an in-memory state of the link between rooms and the
 // timerId for scheduling
-export const roomTimerIdMap = new Map<string, NodeJS.Timeout>();
+export const timerIdsMap = new Map<
+  string,
+  {
+    nextRoundId?: NodeJS.Timeout;
+    questionId?: NodeJS.Timeout;
+    roundEndId?: NodeJS.Timeout;
+  }
+>();

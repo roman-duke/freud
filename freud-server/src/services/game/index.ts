@@ -158,9 +158,10 @@ export const gameService = {
   },
   getRoundQuestion: (roomId: string) => {
     const room = GameState.getRoom(roomId);
+    if (!room) return;
 
-    const currRound = room?.round;
-    if (!currRound) return;
+    const currRound = room.round;
+    if (currRound == undefined) return;
 
     return GameState.getQuestion(currRound, roomId);
   },
