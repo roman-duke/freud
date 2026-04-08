@@ -6,8 +6,6 @@ import { chatService } from "../chat";
 
 export const gameService = {
   createGameRoom: (payload: CreateHost) => {
-    console.log(GameState.players);
-
     if (GameState.getPlayer(payload.id)) {
       // Host already exists and I am genuinely not sure what to do here
       // for now
@@ -42,6 +40,7 @@ export const gameService = {
           id: payload.id,
           avatarId: payload.avatarId,
           username: payload.username,
+          score: 0,
         },
       ],
       round: 0,
@@ -95,6 +94,7 @@ export const gameService = {
       id: player.id,
       username: player.username,
       avatarId: player.avatarId,
+      score: player.score,
     }));
 
     const room = GameState.getRoom(roomId);
@@ -120,8 +120,6 @@ export const gameService = {
     // to be the new host.
 
     GameState.deletePlayer(player.id, player.roomId);
-
-    console.log(GameState.getPlayers(player.roomId));
 
     const newMessage = {
       msg: `${player.username} left the room.`,
@@ -169,7 +167,8 @@ export const gameService = {
     const room = GameState.getRoom(roomId);
     if (!room) return;
 
-    GameState.updateRoom({ id: roomId, round: ++room.round });
+    // Update the round and also reset the roundAnswers to 0
+    GameState.updateRoom({ id: roomId, round: ++room.round, roundAnswers: 0 });
   },
   getPlayers: (roomId: string) => {
     return GameState.getPlayers(roomId);

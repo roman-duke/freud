@@ -140,9 +140,11 @@ async function handleGameAction(
           clearTimeout(roomTimerId.roundEndId);
         }
 
+        console.log(`Current Round ---> ${gameService.getCurrRound(roomId)}`);
+
         // Run the roundIntro "private" method
         const questionToSend = obj.roundIntro();
-        if (!questionToSend) return false;
+        if (!questionToSend) return;
 
         // After the roundStartDelay, send the questions
         const questionTimerId = setTimeout(
@@ -156,13 +158,16 @@ async function handleGameAction(
           roundStartDelay + currRoundQuestion!.timeLimit,
         );
 
+        const nextRoundTimerId = setTimeout(
+          obj.startRound,
+          currRoundQuestion!.timeLimit + delay,
+        );
+
         timerIdsMap.set(roomId, {
-          ...roomTimerId,
+          nextRoundId: nextRoundTimerId,
           questionId: questionTimerId,
           roundEndId: roundEndTimerId,
         });
-
-        return true;
       },
       endRoundNow: () => {
         const roomTimerId = timerIdsMap.get(roomId);
@@ -173,22 +178,8 @@ async function handleGameAction(
         clearTimeout(roomTimerId.nextRoundId);
         obj.roundOutro();
 
-        // Continue with the game (this startGame serves as a fresh start and a continue)
-        obj.startGame();
-      },
-      startGame: () => {
-        // Begin the first round immediately, then schedule the callback to begin the loop
-        const r = obj.startRound();
-
-        // If no new round is available (the absence of a question, then no need to schedule
-        // a call)
-        if (r) {
-          const timerId = setTimeout(() => {
-            obj.startGame;
-          }, currRoundQuestion!.timeLimit + delay);
-
-          timerIdsMap.set(roomId, { nextRoundId: timerId });
-        }
+        // Continue with the game (this "startGame" serves as a fresh start and a continue)
+        setTimeout(obj.startRound, roundEndDelay);
       },
     };
 
@@ -265,6 +256,7 @@ async function handleGameAction(
               id: payload.id,
               avatarId: payload.avatarId,
               username: payload.username,
+              score: 0,
             },
           }),
         );
@@ -363,8 +355,6 @@ async function handleGameAction(
         }),
       );
 
-      console.log("Questions created!");
-
       return;
     }
 
@@ -378,7 +368,7 @@ async function handleGameAction(
       // game loop begins, ending only when we have reached the end of the questions
       // and the roundDuration variable has been reset to 0.
       const gameplay = gameLoop(roomId);
-      gameplay.startGame();
+      gameplay.startRound();
       return;
     }
 
