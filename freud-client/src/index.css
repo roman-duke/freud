@@ -95,6 +95,15 @@
     mask-repeat: no-repeat;
   }
 
+  .skull-filter {
+    /* filter: invert(1) sepia(1) saturate(5) hue-rotate(180deg) */
+    background-color: #FF1744;
+    --webkit-mask-image: url("./assets/icons/skull.png");
+    mask-image: url("./assets/icons/skull.png");
+    mask-size: contain;
+    mask-repeat: no-repeat;
+  }
+
   .animate-jitter {
     filter: url("#jitter");
   }

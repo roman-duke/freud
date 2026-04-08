@@ -31,3 +31,29 @@ export const usernameShortener = (u: string) => {
 
 export const clamp = (num: number, min: number, max: number) =>
   Math.floor(Math.min(max, Math.max(num, min)));
+
+export function toOrdinal(n: number): string {
+  if (!Number.isInteger(n) || n < 1) {
+    throw new Error("Input must be a positive integer!");
+  }
+
+  const lastDigit = n % 10;
+  const lastTwoDigits = n % 100;
+
+  // There are special cases that break the rule. We cater to those first
+  const specialCases = [11, 12, 13];
+  if (specialCases.includes(lastTwoDigits)) {
+    return `${n}th`;
+  }
+
+  switch (lastDigit) {
+    case 1:
+      return `${n}st`;
+    case 2:
+      return `${n}nd`;
+    case 3:
+      return `${n}rd`;
+    default:
+      return `${n}th`;
+  }
+}

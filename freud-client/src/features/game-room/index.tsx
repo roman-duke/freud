@@ -19,11 +19,15 @@ import z from "zod";
 import { useWS } from "../../app/context/socket-context";
 import type { ChatMessage } from "../../types/chat";
 import { useChat } from "../../app/context/chat-context";
-import type { AppMessageRes, DistributiveOmit } from "../../types/game-actions";
+import type {
+  AppMessageRes,
+  DistributiveOmit,
+  Player,
+} from "../../types/game-actions";
 import { useRoomCode } from "../../app/context/room-code-context";
 import { useUsername } from "../../app/context/username-context";
 import { usePlayers } from "../../app/context/player-context";
-import { clamp, usernameShortener } from "../../utils";
+import { clamp, toOrdinal, usernameShortener } from "../../utils";
 
 export default function GameRoom() {
   const gameRoomRef = useRef<HTMLDivElement | null>(null);
@@ -160,7 +164,7 @@ function Player({
 
 function MainArea({ isMobile }: { isMobile: boolean }) {
   const { subscribe } = useWS();
-  const { setRoomPlayers } = usePlayers();
+  const { roomPlayers, setRoomPlayers } = usePlayers();
   const [roomState, setRooomState] = useState<"idle" | "active" | "finished">(
     "idle",
   );
@@ -222,7 +226,7 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
           questionSolution={questionSolution}
         />
       )}
-      {/* {gameState === "finished" && <GameSetup mobileMode={isMobile} />} */}
+      {roomState === "finished" && <FinalLeaderboard players={roomPlayers} />}
     </div>
   );
 }
@@ -408,6 +412,9 @@ function FillInBlankQuestion({
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();
+
+            // Prevent empty strings from being sent to the server
+            if (!e.currentTarget.value) return;
 
             send({
               type: "game",
@@ -606,6 +613,64 @@ function GameSetup({ mobileMode }: { mobileMode: boolean }) {
         className={`${playerRole === "player" ? "absolute z-10 bg-black inset-0 opacity-30" : ""}`}
       />
     </>
+  );
+}
+
+function FinalLeaderboard({ players }: { players: Player[] }) {
+  const sortedPlayers = [...players].sort((a, b) => b.score - a.score);
+  const lastPlace = sortedPlayers[sortedPlayers.length - 1];
+
+  return (
+    <div className="flex flex-col flex-1 min-h-0 items-center p-3 px-6 overflow-scroll">
+      <div className="text-center">
+        <h2 className="font-ps2p">Game over!</h2>
+        <p className="text-xl">Final standings</p>
+      </div>
+
+      <ul className="w-full leaderboard-list space-y-2 text-lg leading-tight">
+        {sortedPlayers.map((player, index) => (
+          <li
+            key={player.id}
+            className={`flex justify-between border px-2 py-0.5 ${player.id === lastPlace.id ? "text-failure" : ""} ${index === 0 ? "text-success" : ""}`}
+          >
+            <div className="flex gap-x-1">
+              <div className="rank-badge w-5">
+                {index === 0 ? (
+                  "★"
+                ) : lastPlace.id !== player.id ? (
+                  `#${index + 1}`
+                ) : (
+                  <div className="h-5 py-2">
+                    <img className="p-2 object-cover skull-filter" />
+                  </div>
+                )}
+              </div>
+
+              <div className="">
+                <p className="">{player.username}</p>
+                <p className="">
+                  {player.id === lastPlace.id
+                    ? "FRAUD DETECTED"
+                    : `${toOrdinal(index + 1)} place`}
+                </p>
+              </div>
+            </div>
+
+            <div className="text-right">
+              <p className="">{player.score}</p>
+              <p className="score-label">
+                {player.id === lastPlace.id ? "oof points" : "points"}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-4 mb-3 space-x-2">
+        <button className="bg-accent p-1 px-3">Play again</button>
+        <button className="bg-surface text-surface-2 p-1 px-3">Exit</button>
+      </div>
+    </div>
   );
 }
 
@@ -1337,6 +1402,8 @@ function ChatArea() {
         return "text-active-question";
       case "copiedLink":
         return "text-[#64B5F6]";
+      case "correctGuess":
+        return "text-success";
     }
   }, []);
 

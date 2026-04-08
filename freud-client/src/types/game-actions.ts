@@ -135,6 +135,7 @@ export type AppMessageRes =
         id: string;
         avatarId: number;
         username: string;
+        score: number;
       };
     }
   | {
@@ -149,7 +150,7 @@ export type Player = {
   id: string;
   avatarId: number;
   username: string;
-  score?: number;
+  score: number;
 };
 
 type QuestionRound = {
