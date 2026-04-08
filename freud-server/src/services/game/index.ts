@@ -288,7 +288,7 @@ export const gameService = {
 
     // For now, we shall just return true/false flags to indicate
     // that the player either got or failed the question
-    return !!playerRoundScore;
+    return { player, isCorrect: !!playerRoundScore };
   },
   allRoomPlayersAnswered: (roomId: string) => {
     // All room active players that are eligible to answer questions (excluding the host)

@@ -29,7 +29,7 @@ const gameMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("createQuestions"),
     payload: z.object({
       roomId: z.string(),
-      questions: questionSchema.array().min(5),
+      questions: questionSchema.array().min(2),
     }),
   }),
   z.object({

@@ -119,6 +119,7 @@ function PlayersList() {
           isMyself={player.id === playerId}
           username={player.username}
           avatarIdx={player.avatarId}
+          score={player.score ?? 0}
         />
       ))}
     </div>
@@ -129,11 +130,12 @@ function Player({
   isMyself,
   username,
   avatarIdx,
+  score,
 }: {
   isMyself: boolean;
   username: string;
   avatarIdx: number;
-  score?: number;
+  score: number;
 }) {
   return (
     <div
@@ -145,7 +147,7 @@ function Player({
         <span className="text-sm md:text-base leading-3">
           {usernameShortener(username)} {isMyself && " (You)"}
         </span>
-        <span className="text-sm md:text-base leading-3">0 points</span>
+        <span className="text-sm md:text-base leading-3">{score} points</span>
       </div>
 
       <img
@@ -180,7 +182,7 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
   >("round");
 
   useEffect(() => {
-    subscribe((data) => {
+    return subscribe((data) => {
       if (data.type === "roundIntro") {
         setRooomState("active");
         setRound(data.payload.round + 1);
@@ -252,13 +254,14 @@ function GamePlay({
 
   // Whenever round changes, then the playState should start at "round"
   useEffect(() => {
-    if (playState === "round") return;
+    // Reset the correctStatus at the start of each round
+    setCorrectStatus(null);
 
-    setPlayState("round");
+    if (playState !== "round") setPlayState("round");
   }, [currentRound]);
 
   useEffect(() => {
-    subscribe((data) => {
+    return subscribe((data) => {
       if (data.type === "answerGrade") {
         setCorrectStatus(data.payload.isCorrect);
       }
@@ -281,9 +284,9 @@ function GamePlay({
         <div className="flex items-center justify-center absolute inset-0 z-10 bg-surface opacity-90 text-center">
           <div>
             <span
-              className="inline-block text-5xl text-accent overflow-hidden whitespace-nowrap border-r-4 border-accent w-0 mx-auto my-0"
+              className="inline-block text-5xl text-accent overflow-hidden whitespace-nowrap border-r-4 border-accent mx-auto my-0"
               style={{
-                animation: `typing ${introTime - 0.5}s steps(${currRoundText.length}, end) forwards, blink 0.5s step-end 6`,
+                animation: `typing ${introTime / 1000 - 0.5}s steps(${currRoundText.length}, end) forwards, blink 0.5s step-end 6`,
               }}
             >
               {currRoundText}
@@ -337,7 +340,7 @@ function MultipleChoiceQuestion({
   const [selectedOption, setSelectedOption] = useState<number>();
 
   useEffect(() => {
-    if (!selectedOption) return;
+    if (selectedOption === undefined) return;
 
     send({
       type: "game",
@@ -345,7 +348,7 @@ function MultipleChoiceQuestion({
         type: "submitAnswer",
         payload: {
           playerId,
-          round: currRound,
+          round: currRound - 1,
           roomId: roomCode,
           answer: selectedOption,
         },
@@ -412,7 +415,7 @@ function FillInBlankQuestion({
                 type: "submitAnswer",
                 payload: {
                   playerId,
-                  round: currRound,
+                  round: currRound - 1,
                   roomId: roomCode,
                   answer: e.currentTarget.value,
                 },
@@ -438,7 +441,7 @@ function TrueFalseQuestion({
   const [selectedOption, setSelectedOption] = useState<boolean>();
 
   useEffect(() => {
-    if (!selectedOption) return;
+    if (selectedOption === undefined) return;
 
     // Send the selected answer to the server for grading
     send({
@@ -447,7 +450,7 @@ function TrueFalseQuestion({
         type: "submitAnswer",
         payload: {
           playerId,
-          round: currRound,
+          round: currRound - 1,
           roomId: roomCode,
           answer: selectedOption,
         },
@@ -489,7 +492,7 @@ function TrueFalseQuestion({
                 setSelectedOption(false);
               }}
             />
-            True
+            False
           </label>
         </li>
       </ul>
@@ -510,7 +513,7 @@ function GameSetup({ mobileMode }: { mobileMode: boolean }) {
   const [showMinQuestionsWarning, setShowMinQuestionsWarning] = useState(false);
 
   const startGame = () => {
-    if (createdQuestions.length >= 5 && roomPlayers.length >= 2) {
+    if (createdQuestions.length >= 2 && roomPlayers.length >= 2) {
       send({
         type: "game",
         body: {
@@ -532,7 +535,7 @@ function GameSetup({ mobileMode }: { mobileMode: boolean }) {
         "Solo mode unlocked. Loll, invite someone to play!",
         "Are you lonely? Invite another player!",
         "You need at least one friend to proceed!",
-        "Clown, you need at least 1 more player to start game!",
+        "Clown, you need at least 1 more player to start a game!",
       ];
 
       const message =
@@ -550,7 +553,7 @@ function GameSetup({ mobileMode }: { mobileMode: boolean }) {
   };
 
   useEffect(() => {
-    subscribe((data) => {
+    return subscribe((data) => {
       if (data.type === "gameSetting") {
         setMaxPlayers(data.payload.maxPlayers.toString());
       }

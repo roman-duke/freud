@@ -385,7 +385,10 @@ async function handleGameAction(
     case "submitAnswer": {
       const roomId = payload.roomId;
 
-      const isCorrect = gameService.gradeAnswer({ ...payload });
+      const gradeResponse = gameService.gradeAnswer({ ...payload });
+      if (!gradeResponse) return;
+
+      const { isCorrect, player: correctAnswerPlayer } = gradeResponse;
       const players = gameService.getPlayers(roomId);
 
       // Send the answer status back to the user
@@ -410,7 +413,7 @@ async function handleGameAction(
             "aced it!",
             "got the answer!",
           ];
-          const message = `${player.username} ${messageBodyBank[Math.floor(Math.random() * messageBodyBank.length)]}`;
+          const message = `${correctAnswerPlayer.username} ${messageBodyBank[Math.floor(Math.random() * messageBodyBank.length)]}`;
 
           s.send(
             JSON.stringify({
