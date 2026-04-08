@@ -4,13 +4,13 @@ import type { ChatMessage } from "./chat";
 export type GameActions =
   | {
       type: "createRoom";
-      payload: Player & {
+      payload: Omit<Player, "score"> & {
         role: "host";
       };
     }
   | {
       type: "joinRoom";
-      payload: Player & {
+      payload: Omit<Player, "score"> & {
         roomId: string;
         role: "player";
       };

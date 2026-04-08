@@ -55,7 +55,7 @@ function Menu() {
   const { roomCode, setRoomCode } = useRoomCode();
   const usernameInputRef = useRef<HTMLInputElement>(null);
   const { status, send, subscribe, setShouldConnect } = useWS();
-  const { playerRole, setPlayerRole, playerId, setPlayerId, setRoomPlayers } =
+  const { playerRole, setPlayerRole, playerId, setPlayerId, setHostId, setRoomPlayers } =
     usePlayers();
 
   const retrieveAvatarId = useCallback(() => {
@@ -159,6 +159,10 @@ function Menu() {
           type: "roomOwner",
           msg: `${usernameShortener(roomOwner?.username ?? "")} is now the room owner!`,
         } as const;
+
+        // Update the hostId accordingly
+        setHostId(roomOwner?.id ?? "");
+        
         setMessages((prev) => [...prev, ownerMsg]);
         setRoute("gameRoom");
       }

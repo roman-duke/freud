@@ -113,7 +113,7 @@ function Timer() {
 }
 
 function PlayersList() {
-  const { playerId, roomPlayers } = usePlayers();
+  const { playerId, hostId, roomPlayers } = usePlayers();
 
   return (
     <div className="[grid-area:players] flex flex-col gap-y-0.5 md:gap-y-2 players-list">
@@ -124,6 +124,7 @@ function PlayersList() {
           username={player.username}
           avatarIdx={player.avatarId}
           score={player.score ?? 0}
+          isHost={hostId === playerId}
         />
       ))}
     </div>
@@ -131,11 +132,13 @@ function PlayersList() {
 }
 
 function Player({
+  isHost,
   isMyself,
   username,
   avatarIdx,
   score,
 }: {
+  isHost: boolean;
   isMyself: boolean;
   username: string;
   avatarIdx: number;
@@ -151,7 +154,11 @@ function Player({
         <span className="text-sm md:text-base leading-3">
           {usernameShortener(username)} {isMyself && " (You)"}
         </span>
-        <span className="text-sm md:text-base leading-3">{score} points</span>
+        <span
+          className={`text-sm md:text-base leading-3 ${isHost ? "text-amber-500" : ""}`}
+        >
+          {isHost ? "Room Host" : `${score} points`}
+        </span>
       </div>
 
       <img
@@ -617,6 +624,7 @@ function GameSetup({ mobileMode }: { mobileMode: boolean }) {
 }
 
 function FinalLeaderboard({ players }: { players: Player[] }) {
+  // const playersWithoutHost = players.filter(player => player );
   const sortedPlayers = [...players].sort((a, b) => b.score - a.score);
   const lastPlace = sortedPlayers[sortedPlayers.length - 1];
 
