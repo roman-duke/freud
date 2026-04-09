@@ -238,6 +238,17 @@ function handleGameAction(
         });
 
         return;
+      } else if (res.message.type === "invalidCode") {
+        broadcastMessage({
+          type: "single",
+          socket,
+          message: {
+            type: "invalidCode",
+            payload: {
+              message: "Room does not exist",
+            },
+          },
+        });
       }
 
       // Update the socket map
@@ -296,16 +307,16 @@ function handleGameAction(
         socketMap.delete(playerId);
       }
 
-      gameService.removeRoomPlayer({ playerId });
-
       // Get the roomId of this player and then broadcast to the members of
       // the room still present
-      const exitedPlayer = gameService.getPlayer(playerId);
-      if (!exitedPlayer) return;
+      const playerToExit = gameService.getPlayer(playerId);
+      if (!playerToExit) return;
+
+      gameService.removeRoomPlayer({ playerId });
 
       broadcastMessage({
         type: "multiple",
-        roomId: exitedPlayer.roomId,
+        roomId: playerToExit.roomId,
         message: {
           type: "playerLeave",
           payload: {

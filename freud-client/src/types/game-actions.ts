@@ -124,6 +124,12 @@ export type AppMessageRes =
       };
     }
   | {
+      type: "invalidCode";
+      payload: {
+        message: string;
+      };
+    }
+  | {
       type: "playerLeave";
       payload: {
         id: string;

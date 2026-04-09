@@ -55,20 +55,28 @@ export const gameService = {
 
     // Add players only if the room is not full
     const room = GameState.getRoom(payload.roomId);
+
+    // If the room does not exist, then return non existent message
+    if (!room) {
+      return {
+        message: {
+          type: "invalidCode",
+          msg: "Room does not exist",
+        },
+      };
+    }
+
     const currPlayersIds = GameState.getPlayers(payload.roomId).map(
       (player) => player.id,
     );
 
     if (currPlayersIds.length === room?.maxPlayers) {
-      const failedJoinMessage = {
-        playerIds: currPlayersIds,
+      return {
         message: {
           type: "joinRejected",
-          reason: "ROOM_FULL",
+          msg: "ROOM_FULL",
         },
       };
-
-      return failedJoinMessage;
     }
 
     const newPlayer = {
@@ -126,16 +134,17 @@ export const gameService = {
       type: "leftRoom",
     };
 
+    // If all players have left the room, then just delete the room
+    const existingRoomPlayers = GameState.getPlayers(player.roomId);
+    if (existingRoomPlayers.length === 0) {
+      GameState.deleteRoom(player.roomId);
+    }
+
     return chatService.postMessage({
       roomId: player.roomId,
       type: "leftRoom",
       message: newMessage.msg,
     });
-
-    // return {
-    //   playerIds,
-    //   message: newMessage,
-    // };
   },
   updateMaxPlayers: (roomId: string, maxPlayers: number) => {
     GameState.updateRoom({ id: roomId, maxPlayers });
@@ -172,6 +181,9 @@ export const gameService = {
   },
   getPlayers: (roomId: string) => {
     return GameState.getPlayers(roomId);
+  },
+  getPlayer: (playerId: string) => {
+    return GameState.getPlayer(playerId);
   },
   gradeAnswer: ({
     roomId,

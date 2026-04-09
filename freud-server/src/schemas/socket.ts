@@ -164,6 +164,12 @@ export type GameMessageRes =
       };
     }
   | {
+      type: "invalidCode";
+      payload: {
+        message: string;
+      };
+    }
+  | {
       type: "playerLeave";
       payload: {
         id: string;

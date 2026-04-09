@@ -13,6 +13,8 @@ import { useChat } from "../../app/context/chat-context";
 import type { AppMessageRes } from "../../types/game-actions";
 import { useRoomCode } from "../../app/context/room-code-context";
 import { useUsername } from "../../app/context/username-context";
+import { InvalidRoomCodeModal } from "../../components/ui/notification-modal";
+import EnteringRoom from "./components/loading-state";
 
 export default function Home() {
   const randomSprites = Array(6)
@@ -57,8 +59,14 @@ function Menu() {
   const { status, send, subscribe, setShouldConnect } = useWS();
   // Confirm if this playerId bit is meant to be stored in context or just a local state
   // Given that it is used only once.
-  const { playerRole, setPlayerRole, playerId, setPlayerId, setHostId, setRoomPlayers } =
-    usePlayers();
+  const {
+    playerRole,
+    setPlayerRole,
+    playerId,
+    setPlayerId,
+    setHostId,
+    setRoomPlayers,
+  } = usePlayers();
 
   const retrieveAvatarId = useCallback(() => {
     const avatarIdString = localStorage.getItem(
@@ -72,10 +80,15 @@ function Menu() {
     return Math.floor(Math.random() * sprites.length);
   }, []);
   const [avatarIdx, setAvatarIdx] = useState(retrieveAvatarId);
+  const [showInvalidCodeModal, setShowInvalidCodeModal] = useState(false);
+  const [creatingOrJoiningRoom, setCreatingOrJoiningRoom] = useState(false);
 
   const handleRoomJoin = (role: "host" | "player") => {
     // Trigger the connection to the web socket
     setShouldConnect(true);
+
+    // Update the flag for the loading state
+    setCreatingOrJoiningRoom(true);
 
     setPlayerId(() => uuidv4());
 
@@ -86,62 +99,63 @@ function Menu() {
     }
   };
 
+  const createOrJoinGame = useCallback(
+    (role: "host" | "player", roomId: string) => {
+      let username = usernameInputRef.current?.value;
+      if (!username) {
+        username = getRandomUsername(USERNAMES);
+      }
+
+      // Write this value to localStorage
+      localStorage.setItem(import.meta.env.VITE_FREUD_USERNAME_KEY, username);
+      setUsername(username);
+
+      // Decide what action to perform depending on the playerRole
+      if (role === "player") {
+        send({
+          type: "game",
+          body: {
+            type: "joinRoom",
+            payload: {
+              roomId,
+              username,
+              avatarId: avatarIdx,
+              role: "player",
+              id: playerId,
+            },
+          },
+        });
+      } else {
+        send({
+          type: "game",
+          body: {
+            type: "createRoom",
+            payload: {
+              username,
+              avatarId: avatarIdx,
+              role: "host",
+              id: playerId,
+            },
+          },
+        });
+      }
+    },
+    [avatarIdx, roomCode, playerId],
+  );
+
   useEffect(() => {
     if (status !== "connected") return;
-    let username = usernameInputRef.current?.value;
-    if (!username) {
-      username = getRandomUsername(USERNAMES);
-    }
 
-    // Write this value to localStorage
-    localStorage.setItem(import.meta.env.VITE_FREUD_USERNAME_KEY, username);
-    setUsername(username);
-
-    // Decide what action to perform depending on the playerRole
-    if (playerRole === "player") {
-      if (!roomCode) {
-        return;
-      }
-      send({
-        type: "game",
-        body: {
-          type: "joinRoom",
-          payload: {
-            username,
-            avatarId: avatarIdx,
-            role: "player",
-            roomId: roomCode,
-            id: playerId,
-          },
-        },
-      });
-    } else {
-      send({
-        type: "game",
-        body: {
-          type: "createRoom",
-          payload: {
-            username,
-            avatarId: avatarIdx,
-            role: "host",
-            id: playerId,
-          },
-        },
-      });
-    }
+    createOrJoinGame(playerRole, roomCode);
   }, [status, playerRole]);
 
   useEffect(() => {
     return subscribe((data: AppMessageRes) => {
       if (data.type === "chatMessage") {
         setMessages((prev) => [...prev, data.payload]);
-      }
-
-      if (data.type === "login") {
+      } else if (data.type === "login") {
         setRoomCode(data.payload.roomCode);
-      }
-
-      if (data.type === "roomJoin") {
+      } else if (data.type === "roomJoin") {
         // Update the pseudo route once the roomJoin message comes from the server.
         // The reason this is being done is because a pseudo route update causes this
         // component to be unmounted and the game-room component to be mounted and if
@@ -167,6 +181,9 @@ function Menu() {
 
         setMessages((prev) => [...prev, ownerMsg]);
         setRoute("gameRoom");
+      } else if (data.type === "invalidCode") {
+        setCreatingOrJoiningRoom(false);
+        setShowInvalidCodeModal(true);
       }
     });
   }, [subscribe]);
@@ -206,6 +223,16 @@ function Menu() {
           Create Private Room
         </button>
       </div>
+
+      {showInvalidCodeModal && (
+        <InvalidRoomCodeModal
+          joinRoom={createOrJoinGame}
+          handleModalVisibility={setShowInvalidCodeModal}
+          handleJoiningRoomStatus={setCreatingOrJoiningRoom}
+        />
+      )}
+
+      {creatingOrJoiningRoom && <EnteringRoom role={playerRole} />}
     </div>
   );
 }

@@ -57,3 +57,12 @@ export function toOrdinal(n: number): string {
       return `${n}th`;
   }
 }
+
+export function extractGameCode(input: string): string {
+  try {
+    const url = new URL(input);
+    return url.search.slice(1);
+  } catch {
+    return input;
+  }
+}
