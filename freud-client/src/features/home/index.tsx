@@ -55,6 +55,8 @@ function Menu() {
   const { roomCode, setRoomCode } = useRoomCode();
   const usernameInputRef = useRef<HTMLInputElement>(null);
   const { status, send, subscribe, setShouldConnect } = useWS();
+  // Confirm if this playerId bit is meant to be stored in context or just a local state
+  // Given that it is used only once.
   const { playerRole, setPlayerRole, playerId, setPlayerId, setHostId, setRoomPlayers } =
     usePlayers();
 
@@ -162,7 +164,7 @@ function Menu() {
 
         // Update the hostId accordingly
         setHostId(roomOwner?.id ?? "");
-        
+
         setMessages((prev) => [...prev, ownerMsg]);
         setRoute("gameRoom");
       }

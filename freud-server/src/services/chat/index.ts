@@ -12,7 +12,6 @@ export const chatService = {
 
     GameState.updateChat(roomId, message);
 
-    const playerIds = GameState.getPlayers(roomId).map((player) => player.id);
     const newMessage = {
       type: payload.type,
       msg: payload.message,
@@ -21,14 +20,7 @@ export const chatService = {
     };
 
     return {
-      playerIds,
       message: newMessage,
     };
   },
-
-  // getChatMembers: (roomId: string) => {
-  //   return GameState.getPlayers(roomId).map((player) => player.id);
-  // },
-  // TODO: Meant to be for getting the chat history
-  // getMessages: () => {},
 };

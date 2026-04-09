@@ -124,7 +124,7 @@ function PlayersList() {
           username={player.username}
           avatarIdx={player.avatarId}
           score={player.score ?? 0}
-          isHost={hostId === playerId}
+          isHost={hostId === player.id}
         />
       ))}
     </div>
@@ -624,8 +624,9 @@ function GameSetup({ mobileMode }: { mobileMode: boolean }) {
 }
 
 function FinalLeaderboard({ players }: { players: Player[] }) {
-  // const playersWithoutHost = players.filter(player => player );
-  const sortedPlayers = [...players].sort((a, b) => b.score - a.score);
+  const { hostId } = usePlayers();
+  const playersWithoutHost = players.filter(player => player.id !== hostId );
+  const sortedPlayers = [...playersWithoutHost].sort((a, b) => b.score - a.score);
   const lastPlace = sortedPlayers[sortedPlayers.length - 1];
 
   return (

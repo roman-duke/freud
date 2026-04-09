@@ -1,12 +1,11 @@
-import { WebSocketServer } from "ws";
-import { GameMessage, GameSocket } from "../schemas/socket";
+import { GameMessageReq, GameMessageRes, GameSocket } from "../schemas/socket";
 import { gameService } from "../services/game";
 import { timerIdsMap, socketMap } from "./socket-map";
 import { ClientQuestion, clientQuestionSchema } from "../schemas/question";
 // import { chatService } from "../services/chat";
 
-async function handleGameAction(
-  data: GameMessage,
+function handleGameAction(
+  data: GameMessageReq,
   socket: GameSocket,
   // wss: WebSocketServer,
 ) {
@@ -140,7 +139,9 @@ async function handleGameAction(
           clearTimeout(roomTimerId.roundEndId);
         }
 
-        console.log(`Current Round ---> ${gameService.getCurrRound(roomId)}`);
+        console.log(
+          `Current Round for Room with code, ${roomId} ---> ${gameService.getCurrRound(roomId)}`,
+        );
 
         // Run the roundIntro "private" method
         const questionToSend = obj.roundIntro();
@@ -225,14 +226,16 @@ async function handleGameAction(
       const roomDetails = gameService.getRoomDetails(payload.roomId);
 
       if (res.message.type === "joinRejected") {
-        socket.send(
-          JSON.stringify({
+        broadcastMessage({
+          type: "single",
+          socket,
+          message: {
             type: "joinRejected",
             payload: {
-              message: res.message.reason,
+              message: res.message.msg,
             },
-          }),
-        );
+          },
+        });
 
         return;
       }
@@ -245,21 +248,19 @@ async function handleGameAction(
 
       // Now broadcast the message to all players in the room, except the player
       // who just joined
-      res.playerIds.forEach((id) => {
-        const socket = socketMap.get(id);
-        if (!socket || id === payload.id) return;
-
-        socket.send(
-          JSON.stringify({
-            type: "playerJoin",
-            payload: {
-              id: payload.id,
-              avatarId: payload.avatarId,
-              username: payload.username,
-              score: 0,
-            },
-          }),
-        );
+      broadcastMessage({
+        type: "multiple",
+        roomId: payload.roomId,
+        message: {
+          type: "playerJoin",
+          payload: {
+            id: payload.id,
+            avatarId: payload.avatarId,
+            username: payload.username,
+            score: 0,
+          },
+        },
+        ignoreRecipients: [payload.id],
       });
 
       // Send a login message back to the client and the full room details
@@ -295,22 +296,22 @@ async function handleGameAction(
         socketMap.delete(playerId);
       }
 
-      const roomLeaveRes = gameService.removeRoomPlayer({ playerId });
+      gameService.removeRoomPlayer({ playerId });
 
-      if (!roomLeaveRes) return;
+      // Get the roomId of this player and then broadcast to the members of
+      // the room still present
+      const exitedPlayer = gameService.getPlayer(playerId);
+      if (!exitedPlayer) return;
 
-      roomLeaveRes.playerIds.forEach((id) => {
-        const socket = socketMap.get(id);
-        if (!socket) return;
-
-        socket.send(
-          JSON.stringify({
-            type: "playerLeave",
-            payload: {
-              id: payload.playerId,
-            },
-          }),
-        );
+      broadcastMessage({
+        type: "multiple",
+        roomId: exitedPlayer.roomId,
+        message: {
+          type: "playerLeave",
+          payload: {
+            id: payload.playerId,
+          },
+        },
       });
 
       return;
@@ -320,25 +321,14 @@ async function handleGameAction(
       gameService.updateMaxPlayers(payload.roomId, payload.maxPlayers);
 
       // Broadcast this update to all memebers except the creator
-      const playerIds = gameService
-        .getPlayers(payload.roomId)
-        .map((player) => player.id);
-
-      playerIds.forEach((id) => {
-        const s = socketMap.get(id);
-        if (!s) return;
-
-        // This ignores the creator (the socket where the request came from)
-        if (socket.playerId === id) {
-          return;
-        }
-
-        s.send(
-          JSON.stringify({
-            type: "gameSetting",
-            payload: { maxPlayers: payload.maxPlayers },
-          }),
-        );
+      broadcastMessage({
+        type: "multiple",
+        roomId: payload.roomId,
+        message: {
+          type: "gameSetting",
+          payload: { maxPlayers: payload.maxPlayers },
+        },
+        ignoreRecipients: [socket.playerId ?? ""],
       });
 
       return;
@@ -348,12 +338,14 @@ async function handleGameAction(
       const roomId = payload.roomId;
       gameService.createQuiz(roomId, payload.questions);
 
-      socket.send(
-        JSON.stringify({
+      broadcastMessage({
+        type: "single",
+        socket,
+        message: {
           type: "questionsCreated",
-          message: "Questions successfully created!",
-        }),
-      );
+          message: "Questions successfully created",
+        },
+      });
 
       return;
     }
@@ -436,5 +428,47 @@ async function handleGameAction(
       );
   }
 }
+
+// Helper function that handles broadcasting messages to the room
+function broadcastMessage(arg: MessageBroadcast) {
+  const stringifiedMessage = JSON.stringify(arg.message);
+
+  if (arg.type === "single") {
+    arg.socket.send(stringifiedMessage);
+  } else if (arg.type === "multiple") {
+    // Get the ids of the recipients in the room to send the
+    // message to, and ignore any specified recipients
+    const ignoredRecipients = arg.ignoreRecipients ?? [];
+
+    const concernedPlayerIds = gameService
+      .getPlayers(arg.roomId)
+      .map((player) => player.id)
+      .filter((playerId) => !ignoredRecipients.includes(playerId));
+
+    concernedPlayerIds.forEach((id) => {
+      const s = socketMap.get(id);
+      if (!s) return;
+
+      s.send(stringifiedMessage);
+    });
+  }
+}
+
+type BaseMessageBroadcast = {
+  message: GameMessageRes;
+};
+
+type SingleMessageBroadcast = BaseMessageBroadcast & {
+  type: "single";
+  socket: GameSocket;
+};
+
+type MultipleMessageBroadcast = BaseMessageBroadcast & {
+  roomId: string;
+  type: "multiple";
+  ignoreRecipients?: string[];
+};
+
+type MessageBroadcast = SingleMessageBroadcast | MultipleMessageBroadcast;
 
 export { handleGameAction };

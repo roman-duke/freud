@@ -1,6 +1,6 @@
 import { RawData, WebSocketServer } from "ws";
 import express, { Express, NextFunction, Request, Response } from "express";
-import { GameSocket, socketMessageSchema } from "./schemas/socket";
+import { GameSocket, socketMessageReqSchema } from "./schemas/socket";
 import { handleGameAction } from "./sockets/game-handler";
 import "dotenv/config";
 import { handleChatAction } from "./sockets/chat-handler";
@@ -36,7 +36,7 @@ wss.on("connection", (socket: GameSocket) => {
     // We shall assume the happy path for now, because
     // an error could occur in the incoming message.
     const data = JSON.parse(msg.toString() ?? "");
-    const result = socketMessageSchema.safeParse(data);
+    const result = socketMessageReqSchema.safeParse(data);
 
     if (result.error) {
       socket.send(

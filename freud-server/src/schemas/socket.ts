@@ -1,7 +1,7 @@
 import z from "zod";
-import { createHostSchema, createPlayerSchema } from "./player";
+import { createHostSchema, createPlayerSchema, Player } from "./player";
 import { WebSocket } from "ws";
-import { questionSchema } from "./question";
+import { Question, questionSchema } from "./question";
 
 const gameMessageSchema = z.discriminatedUnion("type", [
   z.object({
@@ -49,7 +49,7 @@ const gameMessageSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
-export type GameMessage = z.infer<typeof gameMessageSchema>;
+export type GameMessageReq = z.infer<typeof gameMessageSchema>;
 
 const baseFields = {
   roomId: z.string(),
@@ -84,7 +84,7 @@ export const chatMessageSchema = z.discriminatedUnion("type", [
 export type ChatMessage = z.infer<typeof chatMessageSchema>;
 
 // The data received by the web socket
-export const socketMessageSchema = z.discriminatedUnion("type", [
+export const socketMessageReqSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("game"),
     body: gameMessageSchema,
@@ -95,8 +95,105 @@ export const socketMessageSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
-export type SocketMessage = z.infer<typeof socketMessageSchema>;
+export type SocketMessageReq = z.infer<typeof socketMessageReqSchema>;
 
 export type GameSocket = WebSocket & {
   playerId?: string;
 };
+
+// Response messages
+export type GameMessageRes =
+  | {
+      type: "chatMessage";
+      payload: ChatMessage;
+    }
+  | {
+      type: "gameSetting";
+      payload: {
+        maxPlayers: number;
+      };
+    }
+  | {
+      type: "roundIntro";
+      payload: {
+        roundEndDelay: number;
+        roundStartDelay: number;
+        round: number;
+      };
+    }
+  | {
+      type: "roundQuestion";
+      payload: QuestionRound;
+    }
+  | {
+      type: "roundOutro";
+      payload: {
+        question: Question;
+        players: Player[];
+      };
+    }
+  | {
+      type: "roomJoin";
+      payload: {
+        host: string;
+        roomCode: string;
+        users: Player[];
+        round: number;
+      };
+    }
+  | {
+      type: "answerGrade";
+      payload: {
+        isCorrect: boolean;
+      };
+    }
+  | {
+      type: "questionsCreated";
+      message: string;
+    }
+  | {
+      type: "gameOver";
+      payload: {
+        players: Player[];
+      };
+    }
+  | {
+      type: "joinRejected";
+      payload: {
+        message: string;
+      };
+    }
+  | {
+      type: "playerLeave";
+      payload: {
+        id: string;
+      };
+    }
+  | {
+      type: "playerJoin";
+      payload: {
+        id: string;
+        avatarId: number;
+        username: string;
+        score: number;
+      };
+    }
+  | {
+      type: "login";
+      payload: {
+        // More to be included here (the default game settings and other stuff)
+        roomCode: string;
+      };
+    };
+
+type QuestionRound = {
+  round: number;
+  roundStartDelay: number;
+  roundEndDelay: number;
+  question: DistributiveOmit<Question, "answer" | "hint">;
+};
+
+// Utility Type
+export type DistributiveOmit<T, K extends PropertyKey> = T extends T
+  ? Omit<T, K>
+  : never;
