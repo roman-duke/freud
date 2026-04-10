@@ -15,8 +15,19 @@ import { useRoomCode } from "../../app/context/room-code-context";
 import { useUsername } from "../../app/context/username-context";
 import { InvalidRoomCodeModal } from "../../components/ui/notification-modal";
 import EnteringRoom from "./components/loading-state";
+import { useHomeMusicTheme } from "./hooks/home-theme";
 
 export default function Home() {
+  const { playAudioLoop } = useHomeMusicTheme();
+
+  useEffect(() => {
+    document.addEventListener("click", playAudioLoop, { once: true });
+
+    return () => {
+      document.removeEventListener("click", playAudioLoop);
+    };
+  }, []);
+
   const randomSprites = Array(6)
     .fill(0)
     .reduce((acc: string[]) => {
@@ -28,6 +39,7 @@ export default function Home() {
       acc.push(imageUrl);
       return acc;
     }, []);
+
   return (
     <div className="flex flex-col w-full h-full items-center text-text-primary text-4xl font-ps2p space-y-6">
       <header className="space-y-6 mt-26 mb-10">
