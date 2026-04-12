@@ -21,7 +21,7 @@ const WebSocketContext = createContext<{
   setShouldConnect: Dispatch<SetStateAction<boolean>>;
   status: SocketConnection | undefined;
   send: (data: AppMessageReq) => void;
-  subscribe: (fn: (arg: AppMessageRes) => void) => void;
+  subscribe: (fn: (arg: AppMessageRes) => void) => () => any;
 } | null>(null);
 
 function WebSocketProvider({

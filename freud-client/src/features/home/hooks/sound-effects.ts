@@ -30,7 +30,7 @@ for (const [key, src] of Object.entries(sfxConfig)) {
     audio.preload = "auto";
 
     // if (key !== "roomLeave") {
-      audio.volume = TARGET_VOLUME;
+    audio.volume = TARGET_VOLUME;
     // }
 
     pool.push(audio);
@@ -60,4 +60,20 @@ const play = (cmd: SfxKey) => {
   });
 };
 
-export { play };
+const stop = (cmd: SfxKey) => {
+  const pool = pools[cmd];
+  const currentIndex = cursors[cmd];
+
+  // Cycle to the previous element in the pool (to get the currently playing sfx)
+  cursors[cmd] =
+    currentIndex - 1 < 0 ? currentIndex - 1 + POOL_SIZE : currentIndex - 1;
+
+  const targetIndex = cursors[cmd];
+  const currPlayingAudio = pool[targetIndex];
+
+  // Stop the sfx and reset it to 0
+  currPlayingAudio.currentTime = 0;
+  currPlayingAudio.pause();
+};
+
+export { play, stop };

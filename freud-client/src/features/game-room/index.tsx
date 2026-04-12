@@ -28,7 +28,7 @@ import { useRoomCode } from "../../app/context/room-code-context";
 import { useUsername } from "../../app/context/username-context";
 import { usePlayers } from "../../app/context/player-context";
 import { clamp, toOrdinal, usernameShortener } from "../../utils";
-import { play } from "../home/hooks/sound-effects";
+import { play, stop } from "../home/hooks/sound-effects";
 import { useMusicTheme } from "../../app/context/home-theme";
 
 export default function GameRoom() {
@@ -88,6 +88,21 @@ function Header() {
 }
 
 function GameStatus() {
+  const { subscribe } = useWS();
+  const [gameStatus, setGameStatus] = useState<"idle" | "active" | "finished">(
+    "idle",
+  );
+
+  useEffect(() => {
+    return subscribe((data) => {
+      if (data.type === "roundIntro") {
+        setGameStatus("active");
+      } else if (data.type === "gameOver") {
+        setGameStatus("finished");
+      }
+    });
+  }, [subscribe]);
+
   return (
     <div className="relative [grid-area:status] flex justify-between items-center bg-surface-2 room-pixelated-border px-2.5">
       <div className="flex flex-col md:flex-row md:gap-2 items-center">
@@ -99,7 +114,7 @@ function GameStatus() {
 
       {/* Room status */}
       <span className="absolute left-1/2 -translate-x-1/2 text-lg md:text-2xl uppercase text-text-secondary">
-        Waiting
+        {gameStatus}
       </span>
 
       {/* Settings (but this is currently dummy for now) */}
@@ -108,12 +123,51 @@ function GameStatus() {
 }
 
 function Timer() {
+  const { subscribe } = useWS();
+  const [timeCount, setTimeCount] = useState(0);
+  const timeoutRef = useRef<number | undefined>(undefined);
+
+  const decreaseTime = () => {
+    setTimeCount((prev) => (prev > 0 ? prev - 1 : 0));
+  };
+
+  useEffect(() => {
+    if (timeCount > 0) {
+      // Play the sound when timer gets to 10
+      if (timeCount === 10) {
+        play("tickTock");
+      }
+
+      timeoutRef.current = setTimeout(decreaseTime, 1000);
+    }
+
+    return () => clearTimeout(timeoutRef.current);
+  }, [timeCount]);
+
+  useEffect(() => {
+    return subscribe((data) => {
+      if (data.type === "roundQuestion") {
+        const maxTime = data.payload.question.timeLimit / 1000;
+        setTimeCount(maxTime);
+      } else if (data.type === "roundOutro") {
+        // Stop the tick tock if the round is over (by natural means or by everyone answering on time)
+        stop("tickTock");
+        clearTimeout(timeoutRef.current);
+      }
+    });
+  }, [subscribe]);
+
+  const pad = useCallback(
+    (n: number): string => String(n).padStart(2, "0"),
+    [],
+  );
+
   return (
     <div className="relative flex justify-center items-center">
       <img src={Clock} className="size-8 md:size-10 animate-jitter" />
 
       <div className="flex items-center justify-center absolute size-5 md:size-6.5 translate-x-px translate-y-px rounded-full bg-white text-sm md:text-base">
-        15
+        {pad(timeCount)}
       </div>
     </div>
   );
@@ -234,7 +288,7 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
 
   return (
     <div className="relative flex flex-col [grid-area:canvas] max-h-100 md:max-h-150 bg-surface-2 pixel-border">
-      {/* {roomState === "idle" && <GameSetup mobileMode={isMobile} />} */}
+      {roomState === "idle" && <GameSetup mobileMode={isMobile} />}
       {roomState === "active" && (
         <GamePlay
           currentRound={round}
@@ -247,7 +301,7 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
           questionSolution={questionSolution}
         />
       )}
-      {roomState === "idle" && <FinalLeaderboard players={roomPlayers} />}
+      {roomState === "finished" && <FinalLeaderboard players={roomPlayers} />}
     </div>
   );
 }
@@ -355,7 +409,11 @@ function GamePlay({
         </div>
       )}
 
-      {playState === "answerReveal" && <div>Currently Reviewing answers</div>}
+      {playState === "answerReveal" && (
+        <div className="flex items-center justify-center h-full text-center">
+          Currently Reviewing answers! (ui to be worked on soon, loll)
+        </div>
+      )}
     </div>
   );
 }
@@ -428,6 +486,9 @@ function FillInBlankQuestion({
   const { playerId } = usePlayers();
   const { roomCode } = useRoomCode();
 
+  // Allow user to submit only once
+  const [hasSubmitted, setHasSubmitted] = useState(false);
+
   return (
     <>
       <h1 className="text-lg text-surface">
@@ -443,7 +504,7 @@ function FillInBlankQuestion({
             e.preventDefault();
 
             // Prevent empty strings from being sent to the server
-            if (!e.currentTarget.value) return;
+            if (!e.currentTarget.value || hasSubmitted) return;
 
             send({
               type: "game",
@@ -457,6 +518,8 @@ function FillInBlankQuestion({
                 },
               },
             });
+
+            setHasSubmitted(true);
           }
         }}
       />
