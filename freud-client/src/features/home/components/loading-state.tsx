@@ -9,7 +9,6 @@ function LoadingStateWrapper({ children }: { children: ReactNode }) {
 }
 
 export default function EnteringRoom({ role }: { role: "host" | "player" }) {
-  console.log("I am actually being rendered");
   return (
     <LoadingStateWrapper>
       <p className="text-2xl text-center text-white">

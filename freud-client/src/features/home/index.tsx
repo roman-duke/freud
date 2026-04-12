@@ -15,16 +15,16 @@ import { useRoomCode } from "../../app/context/room-code-context";
 import { useUsername } from "../../app/context/username-context";
 import { InvalidRoomCodeModal } from "../../components/ui/notification-modal";
 import EnteringRoom from "./components/loading-state";
-import { useHomeMusicTheme } from "./hooks/home-theme";
+import { useMusicTheme } from "../../app/context/home-theme";
 
 export default function Home() {
-  const { playAudioLoop } = useHomeMusicTheme();
+  const { resumeAudioLoop } = useMusicTheme();
 
   useEffect(() => {
-    document.addEventListener("click", playAudioLoop, { once: true });
+    document.addEventListener("click", resumeAudioLoop, { once: true });
 
     return () => {
-      document.removeEventListener("click", playAudioLoop);
+      document.removeEventListener("click", resumeAudioLoop);
     };
   }, []);
 
@@ -158,6 +158,8 @@ function Menu() {
   useEffect(() => {
     if (status !== "connected") return;
 
+    if (!playerRole) return;
+
     createOrJoinGame(playerRole, roomCode);
   }, [status, playerRole]);
 
@@ -194,6 +196,7 @@ function Menu() {
         setMessages((prev) => [...prev, ownerMsg]);
         setRoute("gameRoom");
       } else if (data.type === "invalidCode") {
+        setPlayerRole(null);
         setCreatingOrJoiningRoom(false);
         setShowInvalidCodeModal(true);
       }
@@ -244,7 +247,9 @@ function Menu() {
         />
       )}
 
-      {creatingOrJoiningRoom && <EnteringRoom role={playerRole} />}
+      {creatingOrJoiningRoom && playerRole !== null && (
+        <EnteringRoom role={playerRole} />
+      )}
     </div>
   );
 }

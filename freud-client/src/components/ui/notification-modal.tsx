@@ -79,7 +79,10 @@ function InvalidRoomCodeModal({
         </button>
       </form>
 
-      <button className="text-2xl bg-surface text-surface-2 px-4 py-0.5">
+      <button
+        onClick={() => handleModalVisibility(false)}
+        className="text-2xl bg-surface text-surface-2 px-4 py-0.5"
+      >
         Back
       </button>
     </ModalWrapper>

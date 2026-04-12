@@ -6,6 +6,7 @@ import { PlayersProvider } from "./context/player-context";
 import { ChatProvider } from "./context/chat-context";
 import { RoomCodeProvider } from "./context/room-code-context";
 import { UsernameProvider } from "./context/username-context";
+import { MusicThemeProvider } from "./context/home-theme";
 
 function App() {
   useEffect(() => {
@@ -42,17 +43,19 @@ function App() {
 
   return (
     <WebSocketProvider webSocketPort={import.meta.env.VITE_FREUD_SOCKET_PORT}>
-      <PseudoRouteProvider>
-        <PlayersProvider>
-          <RoomCodeProvider>
-            <UsernameProvider>
-              <ChatProvider>
-                <Route />
-              </ChatProvider>
-            </UsernameProvider>
-          </RoomCodeProvider>
-        </PlayersProvider>
-      </PseudoRouteProvider>
+      <MusicThemeProvider src="/audio/music/home-music.mp3">
+        <PseudoRouteProvider>
+          <PlayersProvider>
+            <RoomCodeProvider>
+              <UsernameProvider>
+                <ChatProvider>
+                  <Route />
+                </ChatProvider>
+              </UsernameProvider>
+            </RoomCodeProvider>
+          </PlayersProvider>
+        </PseudoRouteProvider>
+      </MusicThemeProvider>
     </WebSocketProvider>
   );
 }

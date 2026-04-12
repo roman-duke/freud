@@ -28,11 +28,14 @@ import { useRoomCode } from "../../app/context/room-code-context";
 import { useUsername } from "../../app/context/username-context";
 import { usePlayers } from "../../app/context/player-context";
 import { clamp, toOrdinal, usernameShortener } from "../../utils";
+import { play } from "../home/hooks/sound-effects";
 
 export default function GameRoom() {
   const gameRoomRef = useRef<HTMLDivElement | null>(null);
   const [isPseudoMobile, setIsPseudoMobile] = useState(false);
 
+  // Register resize observer callback and also play the sound effect
+  // for joining a room
   useEffect(() => {
     const gameRoomElem = gameRoomRef.current;
     if (!gameRoomElem) return;
@@ -51,6 +54,9 @@ export default function GameRoom() {
     });
 
     observer.observe(gameRoomElem);
+
+    // Play sound effect
+    play("roomJoin");
 
     return () => {
       observer.disconnect();
@@ -1382,6 +1388,9 @@ function ChatArea() {
         setRoomPlayers((players) =>
           players.filter((player) => player.id !== data.payload.id),
         );
+
+        // Play the player exit sound effect
+        play("roomLeave");
       } else if (data.type === "playerJoin") {
         // Update the room players state
         setRoomPlayers((prev) => [...prev, data.payload]);
@@ -1392,6 +1401,9 @@ function ChatArea() {
           msg: `${usernameShortener(data.payload.username)} joined the room!`,
         } as const;
         setMessages((prev) => [...prev, joinMsg]);
+
+        // Play the join sound effect
+        play("roomJoin");
       }
     });
   }, [subscribe]);

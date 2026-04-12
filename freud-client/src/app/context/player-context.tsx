@@ -15,17 +15,17 @@ const PlayersContext = createContext<{
   setHostId: Dispatch<SetStateAction<string>>;
   playerId: string;
   roomPlayers: Player[];
-  playerRole: PlayerRole;
+  playerRole: PlayerRole | null;
   setPlayerId: Dispatch<SetStateAction<string>>;
   setRoomPlayers: Dispatch<SetStateAction<Player[]>>;
-  setPlayerRole: Dispatch<SetStateAction<PlayerRole>>;
+  setPlayerRole: Dispatch<SetStateAction<PlayerRole | null>>;
 } | null>(null);
 
 function PlayersProvider({ children }: { children: ReactNode }) {
   const [playerId, setPlayerId] = useState("");
   const [hostId, setHostId] = useState("");
   const [roomPlayers, setRoomPlayers] = useState<Player[]>([]);
-  const [playerRole, setPlayerRole] = useState<PlayerRole>("player");
+  const [playerRole, setPlayerRole] = useState<PlayerRole | null>(null);
 
   return (
     <PlayersContext.Provider
