@@ -13,9 +13,13 @@ import { useChat } from "../../app/context/chat-context";
 import type { AppMessageRes } from "../../types/game-actions";
 import { useRoomCode } from "../../app/context/room-code-context";
 import { useUsername } from "../../app/context/username-context";
-import { InvalidRoomCodeModal } from "../../components/ui/notification-modal";
+import {
+  InvalidRoomCodeModal,
+  NotificationModal,
+} from "../../components/ui/notification-modal";
 import EnteringRoom from "./components/loading-state";
 import { useMusicTheme } from "../../app/context/home-theme";
+import { play } from "./hooks/sound-effects";
 
 export default function Home() {
   const { resumeAudioLoop } = useMusicTheme();
@@ -93,7 +97,12 @@ function Menu() {
   }, []);
   const [avatarIdx, setAvatarIdx] = useState(retrieveAvatarId);
   const [showInvalidCodeModal, setShowInvalidCodeModal] = useState(false);
+  const [showNotificationModal, setShowNotificationModal] = useState(false);
   const [creatingOrJoiningRoom, setCreatingOrJoiningRoom] = useState(false);
+  const [notificationMessage, setNotificationMessage] = useState({
+    title: "",
+    message: "",
+  });
 
   const handleRoomJoin = (role: "host" | "player") => {
     // Trigger the connection to the web socket
@@ -160,8 +169,8 @@ function Menu() {
 
     if (!playerRole) return;
 
-    createOrJoinGame(playerRole, roomCode);
-  }, [status, playerRole]);
+    createOrJoinGame(playerRole, roomCode.trim());
+  }, [status, playerRole, playerId]);
 
   useEffect(() => {
     return subscribe((data: AppMessageRes) => {
@@ -196,9 +205,18 @@ function Menu() {
         setMessages((prev) => [...prev, ownerMsg]);
         setRoute("gameRoom");
       } else if (data.type === "invalidCode") {
-        setPlayerRole(null);
         setCreatingOrJoiningRoom(false);
         setShowInvalidCodeModal(true);
+        play("warning");
+      } else if (data.type === "joinRejected") {
+        setCreatingOrJoiningRoom(false);
+        setShowNotificationModal(true);
+
+        setNotificationMessage({
+          title: "Room Full!",
+          message:
+            "Sorry, that room is currently maxed out :(",
+        });
       }
     });
   }, [subscribe]);
@@ -247,9 +265,15 @@ function Menu() {
         />
       )}
 
-      {creatingOrJoiningRoom && playerRole !== null && (
-        <EnteringRoom role={playerRole} />
+      {showNotificationModal && (
+        <NotificationModal
+          title={notificationMessage.title}
+          message={notificationMessage.message}
+          handleModalVisibility={setShowNotificationModal}
+        />
       )}
+
+      {creatingOrJoiningRoom && <EnteringRoom role={playerRole} />}
     </div>
   );
 }

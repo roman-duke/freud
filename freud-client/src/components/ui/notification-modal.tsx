@@ -15,15 +15,20 @@ function ModalWrapper({ children }: { children: ReactNode }) {
 function NotificationModal({
   title,
   message,
+  handleModalVisibility,
 }: {
   title: string;
   message: string;
+  handleModalVisibility: (arg: boolean) => void;
 }) {
   return (
     <ModalWrapper>
       <h1 className="text-3xl mt-1">{title}</h1>
       <p className="text-lg leading-tight">{message}</p>
-      <button className="text-lg bg-surface text-surface-2 px-4 py-1.5">
+      <button
+        onClick={() => handleModalVisibility(false)}
+        className="text-lg bg-surface text-surface-2 px-4 py-1.5"
+      >
         Okay!
       </button>
     </ModalWrapper>
@@ -46,7 +51,7 @@ function InvalidRoomCodeModal({
     const roomCode = data.get("code") as string;
 
     // Extract the game code from the link or regular string
-    const parsedRoomCode = extractGameCode(roomCode);
+    const parsedRoomCode = extractGameCode(roomCode).trim();
 
     // Now make the request to join a room again
     joinRoom("player", parsedRoomCode);

@@ -441,7 +441,7 @@ function handleGameAction(
 }
 
 // Helper function that handles broadcasting messages to the room
-function broadcastMessage(arg: MessageBroadcast) {
+export function broadcastMessage(arg: MessageBroadcast) {
   const stringifiedMessage = JSON.stringify(arg.message);
 
   if (arg.type === "single") {

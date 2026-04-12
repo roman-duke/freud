@@ -29,6 +29,7 @@ import { useUsername } from "../../app/context/username-context";
 import { usePlayers } from "../../app/context/player-context";
 import { clamp, toOrdinal, usernameShortener } from "../../utils";
 import { play } from "../home/hooks/sound-effects";
+import { useMusicTheme } from "../../app/context/home-theme";
 
 export default function GameRoom() {
   const gameRoomRef = useRef<HTMLDivElement | null>(null);
@@ -178,6 +179,7 @@ function Player({
 function MainArea({ isMobile }: { isMobile: boolean }) {
   const { subscribe } = useWS();
   const { roomPlayers, setRoomPlayers } = usePlayers();
+  const { pauseAudio } = useMusicTheme();
   const [roomState, setRooomState] = useState<"idle" | "active" | "finished">(
     "idle",
   );
@@ -201,12 +203,18 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
   useEffect(() => {
     return subscribe((data) => {
       if (data.type === "roundIntro") {
+        // Once the round is about to start, pause the audio of the home theme
+        pauseAudio();
+
         setRooomState("active");
         setRound(data.payload.round + 1);
         setRoundIntroTime(data.payload.roundStartDelay);
         setRoundOutroTime(data.payload.roundEndDelay);
 
         setGameplayState("round");
+
+        // Play the round transition audio
+        play("roundTransition");
       } else if (data.type === "roundQuestion") {
         // Update the round question
         setRoundQuestion(data.payload.question);
@@ -226,7 +234,7 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
 
   return (
     <div className="relative flex flex-col [grid-area:canvas] max-h-100 md:max-h-150 bg-surface-2 pixel-border">
-      {roomState === "idle" && <GameSetup mobileMode={isMobile} />}
+      {/* {roomState === "idle" && <GameSetup mobileMode={isMobile} />} */}
       {roomState === "active" && (
         <GamePlay
           currentRound={round}
@@ -239,7 +247,7 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
           questionSolution={questionSolution}
         />
       )}
-      {roomState === "finished" && <FinalLeaderboard players={roomPlayers} />}
+      {roomState === "idle" && <FinalLeaderboard players={roomPlayers} />}
     </div>
   );
 }
@@ -280,7 +288,15 @@ function GamePlay({
   useEffect(() => {
     return subscribe((data) => {
       if (data.type === "answerGrade") {
-        setCorrectStatus(data.payload.isCorrect);
+        const correctStatus = data.payload.isCorrect;
+        setCorrectStatus(correctStatus);
+
+        // For wrong answers, only the players get the "annoying" sound effect
+        if (correctStatus === false) {
+          play("wrong");
+        } else {
+          play("correct");
+        }
       }
     });
   }, [subscribe]);
@@ -631,9 +647,29 @@ function GameSetup({ mobileMode }: { mobileMode: boolean }) {
 
 function FinalLeaderboard({ players }: { players: Player[] }) {
   const { hostId } = usePlayers();
-  const playersWithoutHost = players.filter(player => player.id !== hostId );
-  const sortedPlayers = [...playersWithoutHost].sort((a, b) => b.score - a.score);
+  const playersWithoutHost = players.filter((player) => player.id !== hostId);
+  const sortedPlayers = [...playersWithoutHost].sort(
+    (a, b) => b.score - a.score,
+  );
   const lastPlace = sortedPlayers[sortedPlayers.length - 1];
+
+  const getAnimationConfig = (index: number, total: number) => {
+    const isWinner = index === 0;
+    const isFraud = index === total - 1;
+
+    // Duration: winner 3s, fraud 2s, everyone else 0.4s
+    const duration = isWinner ? 3 : isFraud ? 2 : 0.4;
+
+    // Calculate delay: sum of all previous durations
+    let delay = 0;
+    for (let i = 0; i < index; i++) {
+      const prevIsWinner = i === 0;
+      delay += prevIsWinner ? 3 : 0.4;
+      // const prevIsFraud = i === total - 1;
+    }
+
+    return { duration, delay };
+  };
 
   return (
     <div className="flex flex-col flex-1 min-h-0 items-center p-3 px-6 overflow-scroll">
@@ -642,43 +678,72 @@ function FinalLeaderboard({ players }: { players: Player[] }) {
         <p className="text-xl">Final standings</p>
       </div>
 
-      <ul className="w-full leaderboard-list space-y-2 text-lg leading-tight">
-        {sortedPlayers.map((player, index) => (
-          <li
-            key={player.id}
-            className={`flex justify-between border px-2 py-0.5 ${player.id === lastPlace.id ? "text-failure" : ""} ${index === 0 ? "text-success" : ""}`}
-          >
-            <div className="flex gap-x-1">
-              <div className="rank-badge w-5">
-                {index === 0 ? (
-                  "★"
-                ) : lastPlace.id !== player.id ? (
-                  `#${index + 1}`
-                ) : (
-                  <div className="h-5 py-2">
-                    <img className="p-2 object-cover skull-filter" />
-                  </div>
-                )}
+      <ul className="w-full space-y-2 text-lg leading-tight">
+        {sortedPlayers.map((player, index) => {
+          const { duration, delay } = getAnimationConfig(
+            index,
+            sortedPlayers.length,
+          );
+
+          return (
+            <li
+              key={player.id}
+              className={`flex justify-between border px-2 py-0.5 ${player.id === lastPlace.id ? "text-failure" : ""} ${index === 0 ? "text-success" : ""}`}
+              style={{
+                animation: `slideUp ${duration}s ease-out ${delay}s both`,
+              }}
+              onAnimationStart={() => {
+                // During the animation, play necessary sound effects
+                if (index === 0) {
+                  play("gameWinner");
+                } else if (index === sortedPlayers.length - 1) {
+                  play("gameLoser");
+                }
+              }}
+              onAnimationEnd={() => {
+                // On animation end, play the fraud reveal sound effect for the loser
+                if (
+                  sortedPlayers.length !== 1 &&
+                  index === sortedPlayers.length - 1
+                ) {
+                  setTimeout(() => {
+                    play("fraudReveal");
+                  }, 500);
+                }
+              }}
+            >
+              <div className="flex gap-x-1">
+                <div className="rank-badge w-5">
+                  {index === 0 ? (
+                    "★"
+                  ) : lastPlace.id !== player.id ? (
+                    `#${index + 1}`
+                  ) : (
+                    <div className="h-5 py-2">
+                      <img className="p-2 object-cover skull-filter" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="">
+                  <p className="">{player.username}</p>
+                  <p className="">
+                    {player.id === lastPlace.id && sortedPlayers.length !== 1
+                      ? "FRAUD DETECTED"
+                      : `${toOrdinal(index + 1)} place`}
+                  </p>
+                </div>
               </div>
 
-              <div className="">
-                <p className="">{player.username}</p>
-                <p className="">
-                  {player.id === lastPlace.id
-                    ? "FRAUD DETECTED"
-                    : `${toOrdinal(index + 1)} place`}
+              <div className="text-right">
+                <p className="">{player.score}</p>
+                <p className="score-label">
+                  {player.id === lastPlace.id ? "oof points" : "points"}
                 </p>
               </div>
-            </div>
-
-            <div className="text-right">
-              <p className="">{player.score}</p>
-              <p className="score-label">
-                {player.id === lastPlace.id ? "oof points" : "points"}
-              </p>
-            </div>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
 
       <div className="mt-4 mb-3 space-x-2">
@@ -1362,6 +1427,7 @@ function ChatArea() {
   // Mirror roomPlayers in a ref so the socket message subscriber can read
   // the latest value without adding it to the effect's dependency array
   const roomPlayersRef = useRef(roomPlayers);
+  const chatAreaRef = useRef<HTMLDivElement | null>(null);
 
   // Side effect for syncing the playersRef to the roomPlayers
   useEffect(() => {
@@ -1370,9 +1436,14 @@ function ChatArea() {
 
   useEffect(() => {
     return subscribe((data: AppMessageRes) => {
-      if (data.type === "chatMessage" && data.payload.type !== "ack")
+      if (data.type === "chatMessage" && data.payload.type !== "ack") {
         setMessages((prev) => [...prev, data.payload]);
-      else if (data.type === "playerLeave") {
+
+        // Play chat notification for only userMessages
+        if (data.payload.type === "userMessage") {
+          play("chatNotification");
+        }
+      } else if (data.type === "playerLeave") {
         // Get the username of the player who left
         const departedPlayer = roomPlayersRef.current.find(
           (player) => player.id === data.payload.id,
@@ -1408,6 +1479,20 @@ function ChatArea() {
     });
   }, [subscribe]);
 
+  useEffect(() => {
+    if (!chatAreaRef.current) return;
+
+    const scrollableHeight =
+      chatAreaRef.current.scrollHeight - chatAreaRef.current.clientHeight;
+
+    if (scrollableHeight > 0) {
+      chatAreaRef.current.scrollTo({
+        top: scrollableHeight,
+        behavior: "smooth",
+      });
+    }
+  }, [messages]);
+
   const textColorPicker = useCallback((type: ChatMessage["type"]) => {
     switch (type) {
       case "joinRoom":
@@ -1429,7 +1514,10 @@ function ChatArea() {
   }, []);
 
   return (
-    <div className="[grid-area:chat] bg-surface-2 chat pixel-border text-[13px] overflow-y-scroll">
+    <div
+      ref={chatAreaRef}
+      className="[grid-area:chat] bg-surface-2 chat pixel-border text-[13px] overflow-y-scroll"
+    >
       {messages.map((message, idx) => (
         <p
           key={idx}

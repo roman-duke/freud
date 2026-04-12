@@ -1,19 +1,26 @@
 import { ChatMessage, GameSocket } from "../schemas/socket";
 import { chatService } from "../services/chat";
-import { socketMap } from "./socket-map";
+import { broadcastMessage } from "./game-handler";
 
 function handleChatAction(data: ChatMessage) {
-  // const { roomId, type } = data;
+  const { message } = chatService.postMessage(data);
 
-  const { playerIds, message } = chatService.postMessage(data);
-
+  //================ TODO: Sort out this code later =-=================//
   // Now broadcast the message to all players in the room
-  playerIds.forEach((id) => {
-    const socket = socketMap.get(id);
-    if (!socket) return;
-
-    socket.send(JSON.stringify({ type: "chatMessage", payload: message }));
+  broadcastMessage({
+    type: "multiple",
+    roomId: data.roomId,
+    message: {
+      type: "chatMessage",
+      payload: {
+        type: "userMessage",
+        msg: message?.msg,
+        author: message.author,
+        // ...data,
+      } as any,
+    },
   });
+  //===================================================================//
 }
 
 export { handleChatAction };

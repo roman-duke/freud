@@ -228,10 +228,21 @@
   }
 
 
-.animate-ellipsis::after {
-  content: "";
-  animation: ellipsis 1.5s steps(1) infinite;
-}
+  .animate-ellipsis::after {
+    content: "";
+    animation: ellipsis 1.5s steps(1) infinite;
+  }
+
+  @keyframes slideUp {
+    from {
+      opacity: 0;
+      transform: translateY(40px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
 }
 
 

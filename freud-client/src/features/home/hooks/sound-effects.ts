@@ -30,7 +30,7 @@ for (const [key, src] of Object.entries(sfxConfig)) {
     audio.preload = "auto";
 
     // if (key !== "roomLeave") {
-    //   audio.volume = TARGET_VOLUME;
+      audio.volume = TARGET_VOLUME;
     // }
 
     pool.push(audio);
