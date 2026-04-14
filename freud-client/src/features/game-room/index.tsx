@@ -297,6 +297,7 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
           introTime={roundIntroTime}
           outroTime={roundOutroTime}
           currentQuestion={roundQuestion!}
+
           // Question solution only exists at the end of each round
           questionSolution={questionSolution}
         />
@@ -310,10 +311,10 @@ function GamePlay({
   playState,
   setPlayState,
   introTime,
-  outroTime,
+  // outroTime,
   currentRound,
   currentQuestion,
-  questionSolution,
+  // questionSolution,
 }: {
   playState: "round" | "question" | "answerReveal";
   setPlayState: Dispatch<SetStateAction<"round" | "question" | "answerReveal">>;
