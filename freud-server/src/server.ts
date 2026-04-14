@@ -14,7 +14,7 @@ import path from "path";
 import { toCyan } from "./utils";
 
 const app: Express = express();
-const port = process.env.EXPRESS_PORT || 3001;
+const port = Number(process.env.EXPRESS_PORT) || 3001;
 
 // Configure express to handle JSON data
 app.use(express.json());
@@ -44,7 +44,7 @@ app.get("/{*splat}", (_req, res) => {
   res.sendFile(path.join(__dirname, "../freud-client/dist/index.html"));
 });
 
-const server = app.listen(port, () => {
+const server = app.listen(port, "0.0.0.0", () => {
   console.log(toCyan(`Express Server running at http://localhost:${port}`));
 });
 
