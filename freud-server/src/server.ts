@@ -33,11 +33,11 @@ app.use(
 );
 
 // Serve built client static files
-app.use(express.static(path.join(__dirname, "../freud-client/dist")));
+app.use(express.static(path.join(__dirname, "../../freud-client/dist")));
 
 // Catch all fallback
 app.get("/{*splat}", (_req, res) => {
-  res.sendFile(path.join(__dirname, "../freud-client/dist/index.html"));
+  res.sendFile(path.join(__dirname, "../../freud-client/dist/index.html"));
 });
 
 const server = app.listen(port, "0.0.0.0", () => {
