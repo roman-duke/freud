@@ -24,13 +24,7 @@ const WebSocketContext = createContext<{
   subscribe: (fn: (arg: AppMessageRes) => void) => () => any;
 } | null>(null);
 
-function WebSocketProvider({
-  webSocketUrl,
-  children,
-}: {
-  webSocketUrl: string;
-  children: ReactNode;
-}) {
+function WebSocketProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<SocketConnection>();
   const [shouldConnect, setShouldConnect] = useState(false);
   // const [messages, setMessages] = useState([]);
@@ -53,6 +47,9 @@ function WebSocketProvider({
   const connect = useCallback(() => {
     cleanup();
     setStatus("connecting");
+
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const webSocketUrl = `${protocol}//${window.location.host}`;
 
     const ws = new WebSocket(webSocketUrl);
     wsRef.current = ws;
@@ -98,7 +95,7 @@ function WebSocketProvider({
       reconnectAttempt.current += 1;
       reconnectTimer.current = setTimeout(connect, delay);
     };
-  }, [webSocketUrl]);
+  }, []);
 
   useEffect(() => {
     if (!shouldConnect) return;
