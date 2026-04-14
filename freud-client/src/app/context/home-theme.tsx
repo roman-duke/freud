@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from "react";
 
-const TARGET_VOLUME = 0.15;
+const TARGET_VOLUME = 0.3;
 const FADE_MS = 800;
 const GAP_MS = 2000;
 
@@ -83,9 +83,9 @@ function MusicThemeProvider({
     );
 
     // Only fade in when the audio volume is 0
-    if (audio.volume === 0) {
-      fade(audio, TARGET_VOLUME);
-    }
+    // if (audio.volume === 0) {
+    fade(audio, TARGET_VOLUME);
+    // }
   };
 
   const pauseAudio = () => {
