@@ -1,0 +1,16 @@
+{
+  "name": "freud",
+  "private": true,
+  "workspaces": [
+    "freud-client",
+    "freud-server"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev -w freud-client\" \"npm run dev -w freud-server\"",
+    "build": "npm run build -w freud-client",
+    "start": "npm run start -w freud-server"
+  },
+  "dependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

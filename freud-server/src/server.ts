@@ -1,9 +1,17 @@
 import { RawData, WebSocketServer } from "ws";
-import express, { Express, NextFunction, Request, Response } from "express";
+import express, {
+  ErrorRequestHandler,
+  Express,
+  NextFunction,
+  Request,
+  Response,
+} from "express";
 import { GameSocket, socketMessageReqSchema } from "./schemas/socket";
 import { handleGameAction } from "./sockets/game-handler";
 import "dotenv/config";
 import { handleChatAction } from "./sockets/chat-handler";
+import path from "path";
+import { toCyan } from "./utils";
 
 const app: Express = express();
 const port = process.env.EXPRESS_PORT || 3001;
@@ -12,17 +20,32 @@ const port = process.env.EXPRESS_PORT || 3001;
 app.use(express.json());
 
 // General error handling for now, to be updated later
-app.use((err, _req: Request, res: Response) => {
-  console.error(err);
-  res.status(500).send("Internal Server Error");
-});
+app.use(
+  (
+    err: ErrorRequestHandler,
+    _req: Request,
+    res: Response,
+    _next: NextFunction,
+  ) => {
+    console.error(err);
+    res.status(500).send("Internal Server Error");
+  },
+);
 
 app.get("/", (_req: Request, res: Response) => {
   res.send("Hello Freudians!");
 });
 
+// Serve built client files
+app.use(express.static(path.join(__dirname, "../freud-client/dist")));
+
+// Catch all fallback
+app.get("/{*splat}", (_req, res) => {
+  res.sendFile(path.join(__dirname, "../freud-client/dist/index.html"));
+});
+
 const server = app.listen(port, () => {
-  console.log(`Server running at http://localhost:${port}`);
+  console.log(toCyan(`Express Server running at http://localhost:${port}`));
 });
 
 // Create a websocket server instance that is attached to the currently

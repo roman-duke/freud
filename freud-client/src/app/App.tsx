@@ -42,7 +42,7 @@ function App() {
   }, []);
 
   return (
-    <WebSocketProvider webSocketPort={import.meta.env.VITE_FREUD_SOCKET_PORT}>
+    <WebSocketProvider webSocketUrl={import.meta.env.VITE_FREUD_SOCKET_URL}>
       <MusicThemeProvider src="/audio/music/home-music.mp3">
       {/* <MusicThemeProvider src="/audio/music/gameplay-music.mp3"> */}
         <PseudoRouteProvider>
