@@ -32,7 +32,7 @@ app.use(
   },
 );
 
-// Serve built client files
+// Serve built client static files
 app.use(express.static(path.join(__dirname, "../freud-client/dist")));
 
 // Catch all fallback
