@@ -32,10 +32,6 @@ app.use(
   },
 );
 
-app.get("/", (_req: Request, res: Response) => {
-  res.send("Hello Freudians!");
-});
-
 // Serve built client files
 app.use(express.static(path.join(__dirname, "../freud-client/dist")));
 
