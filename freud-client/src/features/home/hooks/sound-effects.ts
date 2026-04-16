@@ -1,5 +1,4 @@
-const TARGET_VOLUME = 0.4;
-const POOL_SIZE = 3;
+const TARGET_VOLUME = 0.8;
 
 const sfxConfig = {
   correct: "/audio/sfx/correct-answer.mp3",
@@ -18,93 +17,71 @@ const sfxConfig = {
 
 type SfxKey = keyof typeof sfxConfig;
 
-// Pre-allocate a small pool of Audio elements per sound so concurrent
-// plays reuse existing nodes instead of creating orphaned clones
-const pools: Record<SfxKey, HTMLAudioElement[]> = {} as any;
-const cursors: Record<SfxKey, number> = {} as any;
+const ctx = new AudioContext();
 
-for (const [key, src] of Object.entries(sfxConfig)) {
-  const pool: HTMLAudioElement[] = [];
-  for (let i = 0; i < POOL_SIZE; i++) {
-    const audio = new Audio(src);
-    audio.preload = "auto";
+// Master gain node
+const masterGain = ctx.createGain();
+masterGain.gain.value = TARGET_VOLUME;
+masterGain.connect(ctx.destination);
 
-    // if (key !== "roomLeave") {
-    audio.volume = TARGET_VOLUME;
-    // }
+// Decoded buffers
+const buffers: Partial<Record<SfxKey, AudioBuffer>> = {};
 
-    pool.push(audio);
-  }
+// Track active sources
+const activeSources: Partial<Record<SfxKey, AudioBufferSourceNode>> = {};
 
-  pools[key as SfxKey] = pool;
-  cursors[key as SfxKey] = 0;
+// Fetch and decode all sounds upfront
+async function loadAll() {
+  const entries = Object.entries(sfxConfig) as [SfxKey, string][];
+  await Promise.all(
+    entries.map(async ([key, url]) => {
+      try {
+        const res = await fetch(url);
+        const arrayBuff = await res.arrayBuffer();
+        buffers[key] = await ctx.decodeAudioData(arrayBuff);
+      } catch (err) {
+        console.warn(`[sfx] failed to load "${key}":`, err);
+      }
+    }),
+  );
 }
 
-const play = (cmd: SfxKey) => {
-  const pool = pools[cmd];
-  const index = cursors[cmd];
-  const audio = pool[index];
+loadAll();
 
-  // Cycle to the next element in the pool
-  cursors[cmd] = (index + 1) % POOL_SIZE;
+const play = (
+  cmd: SfxKey,
+  { shouldTrack }: { shouldTrack: boolean } = { shouldTrack: false },
+) => {
+  const buffer = buffers[cmd];
+  if (!buffer) return;
 
-  // Reset if a previous play is still going
-  audio.currentTime = 0;
-
-  audio.play().catch((err) => {
-    // Silently swallow autoplay-policy blocks (apparently, all major browsers require
-    // user interaction before any audio can play), but surface everything else
-    if (err.name !== "NotAllowedError") {
-      console.warn(`[sfx] failed to play "${cmd}":`, err);
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(masterGain);
+  source.onended = () => {
+    if (activeSources[cmd] === source) {
+      delete activeSources[cmd];
     }
-  });
+  };
+
+  source.start(0);
+
+  // Only track the node if it's something you wish to pause later
+  if (shouldTrack) {
+    activeSources[cmd] = source;
+  }
 };
 
 const stop = (cmd: SfxKey) => {
-  const pool = pools[cmd];
-  const currentIndex = cursors[cmd];
-
-  // Cycle to the previous element in the pool (to get the currently playing sfx)
-  cursors[cmd] = (currentIndex - 1 + POOL_SIZE) % POOL_SIZE;
-
-  const targetIndex = cursors[cmd];
-  const currPlayingAudio = pool[targetIndex];
-
-  // Stop the sfx and reset it to 0
-  currPlayingAudio.currentTime = 0;
-  currPlayingAudio.pause();
+  activeSources[cmd]?.stop();
+  delete activeSources[cmd];
 };
 
-// Apparently, on iOS you can't play any audio programmatically
-// without first implicitly granting permission for that audio
-// (by user click). This is different from Chrome where any user
-// click on the page implicitly grants permission for any audio to
-// be played programmatically.
-let unlocked = false;
-
+// Basically make the audio context "active" on gesture
 const unlock = () => {
-  if (unlocked) return;
-  unlocked = true;
-
-  for (const key of Object.keys(pools) as SfxKey[]) {
-    for (const audio of pools[key]) {
-      // Play + immediate pause registers the element as user-approved on iOS
-      const originalVolume = audio.volume;
-
-      audio.volume = 0;
-      audio
-        .play()
-        .then(() => {
-          audio.pause();
-          audio.currentTime = 0;
-          audio.volume = originalVolume;
-        })
-        .catch(() => {
-          // If unlock fails, flip the flag back so we can retry on next gesture
-          unlocked = false;
-        });
-    }
+  if (ctx.state === "suspended") {
+    ctx.resume();
   }
 };
 
-export { unlock, play, stop };
+export { play, stop, unlock };
