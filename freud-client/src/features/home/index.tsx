@@ -19,7 +19,7 @@ import {
 } from "../../components/ui/notification-modal";
 import EnteringRoom from "./components/loading-state";
 import { useMusicTheme } from "../../app/context/home-theme";
-import { play } from "./hooks/sound-effects";
+import { play, unlock } from "./hooks/sound-effects";
 
 export default function Home() {
   const { resumeAudioLoop } = useMusicTheme();
@@ -27,8 +27,12 @@ export default function Home() {
   useEffect(() => {
     document.addEventListener("click", resumeAudioLoop, { once: true });
 
+    // Also, unlock all the sound effects on click
+    document.addEventListener("click", unlock);
+
     return () => {
       document.removeEventListener("click", resumeAudioLoop);
+      document.removeEventListener("click", unlock);
     };
   }, []);
 

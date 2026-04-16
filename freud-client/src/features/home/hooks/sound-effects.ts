@@ -52,9 +52,9 @@ const play = (cmd: SfxKey) => {
   audio.currentTime = 0;
 
   audio.play().catch((err) => {
-    // Silently awallow autoplay-policy blocks (apparently, all major browsers require
+    // Silently swallow autoplay-policy blocks (apparently, all major browsers require
     // user interaction before any audio can play), but surface everything else
-    if (err.name !== "NotAlloowedError") {
+    if (err.name !== "NotAllowedError") {
       console.warn(`[sfx] failed to play "${cmd}":`, err);
     }
   });
@@ -65,8 +65,7 @@ const stop = (cmd: SfxKey) => {
   const currentIndex = cursors[cmd];
 
   // Cycle to the previous element in the pool (to get the currently playing sfx)
-  cursors[cmd] =
-    currentIndex - 1 < 0 ? currentIndex - 1 + POOL_SIZE : currentIndex - 1;
+  cursors[cmd] = (currentIndex - 1 + POOL_SIZE) % POOL_SIZE;
 
   const targetIndex = cursors[cmd];
   const currPlayingAudio = pool[targetIndex];
@@ -76,4 +75,32 @@ const stop = (cmd: SfxKey) => {
   currPlayingAudio.pause();
 };
 
-export { play, stop };
+// Apparently, on iOS you can't play any audio programmatically
+// without first implicitly granting permission for that audio
+// (by user click). This is different from Chrome where any user
+// click on the page implicitly grants permission for any audio to
+// be played programmatically.
+let unlocked = false;
+
+const unlock = () => {
+  if (unlocked) return;
+  unlocked = true;
+
+  for (const key of Object.keys(pools) as SfxKey[]) {
+    for (const audio of pools[key]) {
+      // Play + immediate pause registers the element as user-approved on iOS
+      audio
+        .play()
+        .then(() => {
+          audio.pause();
+          audio.currentTime = 0;
+        })
+        .catch(() => {
+          // If unlock fails, flip the flag back so we can retry on next gesture
+          unlocked = false;
+        });
+    }
+  }
+};
+
+export { unlock, play, stop };
