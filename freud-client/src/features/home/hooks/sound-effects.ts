@@ -89,11 +89,15 @@ const unlock = () => {
   for (const key of Object.keys(pools) as SfxKey[]) {
     for (const audio of pools[key]) {
       // Play + immediate pause registers the element as user-approved on iOS
+      const originalVolume = audio.volume;
+
+      audio.volume = 0;
       audio
         .play()
         .then(() => {
           audio.pause();
           audio.currentTime = 0;
+          audio.volume = originalVolume;
         })
         .catch(() => {
           // If unlock fails, flip the flag back so we can retry on next gesture
