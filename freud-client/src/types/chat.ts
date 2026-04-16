@@ -23,4 +23,6 @@ type ChatMessage = {
     }
 );
 
-export type { ChatMessage };
+type UserChatMessage = Extract<ChatMessage, { type: "userMessage" }>;
+
+export type { ChatMessage, UserChatMessage };

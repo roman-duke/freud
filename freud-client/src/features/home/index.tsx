@@ -50,7 +50,7 @@ export default function Home() {
 
   return (
     <div className="flex flex-col w-full h-full items-center text-text-primary text-4xl font-ps2p space-y-6">
-      <header className="space-y-6 mt-26 mb-10">
+      <header className="space-y-6 mt-20 mb-10">
         <h1 className="text-center animate-jitter">Freud</h1>
 
         <div className="flex items-center gap-3.5">

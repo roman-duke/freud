@@ -49,7 +49,9 @@ function WebSocketProvider({ children }: { children: ReactNode }) {
     setStatus("connecting");
 
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const webSocketUrl = `${protocol}//${window.location.host}`;
+    const webSocketUrl = import.meta.env.DEV
+      ? import.meta.env.VITE_FREUD_SOCKET_URL
+      : `${protocol}//${window.location.host}`;
 
     const ws = new WebSocket(webSocketUrl);
     wsRef.current = ws;
