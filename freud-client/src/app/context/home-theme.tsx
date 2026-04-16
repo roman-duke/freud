@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from "react";
 
-const TARGET_VOLUME = 0.3;
+const TARGET_VOLUME = 0.2;
 const FADE_MS = 800;
 const GAP_MS = 2000;
 
