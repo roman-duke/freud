@@ -11,7 +11,7 @@ import {
 } from "../../utils";
 import { useChat } from "../../app/context/chat-context";
 import type { AppMessageRes } from "../../types/game-actions";
-import { useRoomCode } from "../../app/context/room-code-context";
+import { useRoom } from "../../app/context/room-context";
 import { useUsername } from "../../app/context/username-context";
 import {
   InvalidRoomCodeModal,
@@ -74,7 +74,7 @@ function Menu() {
   const { setMessages } = useChat();
   const { setUsername } = useUsername();
   const { setRoute } = usePesudoRoute();
-  const { roomCode, setRoomCode } = useRoomCode();
+  const { roomCode, setRoomCode } = useRoom();
   const usernameInputRef = useRef<HTMLInputElement>(null);
   const { status, send, subscribe, setShouldConnect } = useWS();
   // Confirm if this playerId bit is meant to be stored in context or just a local state
@@ -218,8 +218,7 @@ function Menu() {
 
         setNotificationMessage({
           title: "Room Full!",
-          message:
-            "Sorry, that room is currently maxed out :(",
+          message: "Sorry, that room is currently maxed out :(",
         });
       }
     });

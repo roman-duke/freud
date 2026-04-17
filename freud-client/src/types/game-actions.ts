@@ -1,3 +1,4 @@
+import type { GameModeType } from "../app/context/room-context";
 import type { Question } from "../features/game-room/lib/schema";
 import type { ChatMessage } from "./chat";
 
@@ -33,6 +34,13 @@ export type GameActions =
       type: "startGame";
       payload: {
         roomId: string;
+      };
+    }
+  | {
+      type: "setGameMode";
+      payload: {
+        roomId: string;
+        gameMode: GameModeType;
       };
     }
   | {

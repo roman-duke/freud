@@ -4,7 +4,7 @@ import { PseudoRouteProvider } from "./context/pseudo-route-context";
 import Route from "./route";
 import { PlayersProvider } from "./context/player-context";
 import { ChatProvider } from "./context/chat-context";
-import { RoomCodeProvider } from "./context/room-code-context";
+import { RoomProvider } from "./context/room-context";
 import { UsernameProvider } from "./context/username-context";
 import { MusicThemeProvider } from "./context/home-theme";
 
@@ -47,13 +47,13 @@ function App() {
       {/* <MusicThemeProvider src="/audio/music/gameplay-music.mp3"> */}
         <PseudoRouteProvider>
           <PlayersProvider>
-            <RoomCodeProvider>
+            <RoomProvider>
               <UsernameProvider>
                 <ChatProvider>
                   <Route />
                 </ChatProvider>
               </UsernameProvider>
-            </RoomCodeProvider>
+            </RoomProvider>
           </PlayersProvider>
         </PseudoRouteProvider>
       </MusicThemeProvider>

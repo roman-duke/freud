@@ -13,6 +13,7 @@ const sfxConfig = {
   gameWinner: "/audio/sfx/game-winner.mp3",
   answerReveal: "/audio/sfx/answer-reveal.mp3",
   gameLoser: "/audio/sfx/game-loser.mp3",
+  optionClick: "/audio/sfx/option-click.mp3",
 } as const;
 
 type SfxKey = keyof typeof sfxConfig;

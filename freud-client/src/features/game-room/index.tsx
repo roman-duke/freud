@@ -24,7 +24,7 @@ import type {
   DistributiveOmit,
   Player,
 } from "../../types/game-actions";
-import { useRoomCode } from "../../app/context/room-code-context";
+import { useRoom } from "../../app/context/room-context";
 import { useUsername } from "../../app/context/username-context";
 import { usePlayers } from "../../app/context/player-context";
 import { clamp, toOrdinal, usernameShortener } from "../../utils";
@@ -231,12 +231,158 @@ function Player({
 }
 
 function MainArea({ isMobile }: { isMobile: boolean }) {
-  const { subscribe } = useWS();
-  const { roomPlayers, setRoomPlayers } = usePlayers();
-  const { pauseAudio } = useMusicTheme();
-  const [roomState, setRooomState] = useState<"idle" | "active" | "finished">(
-    "idle",
+  // const { subscribe } = useWS();
+  const { setMessages } = useChat();
+  const { roomPlayers } = usePlayers();
+  const { roomCode, roomState, gameMode } = useRoom();
+
+  const copyInviteLink = () => {
+    if (!roomCode) return;
+
+    const roomLink = window.origin + "?" + roomCode;
+    navigator.clipboard.writeText(roomLink);
+    const message = {
+      type: "copiedLink",
+      msg: "Room link copied to clipboard!",
+    } as const;
+    setMessages((prev) => [...prev, message]);
+  };
+
+  return (
+    <div className="relative flex flex-col [grid-area:canvas] h-100 md:max-h-150 bg-surface-2 pixel-border">
+      {roomState === "setup" && <GameSetup copyLink={copyInviteLink} />}
+
+      {(roomState === "config" || roomState === "active") &&
+        ((gameMode === "trivia" && <TriviaMode isMobile={isMobile} />) ||
+          (gameMode === "pictionary" && <div>Pictionary Mode</div>) ||
+          (gameMode === "linarov" && <div>Pictionary Mode</div>))}
+
+      {roomState === "finished" && <FinalLeaderboard players={roomPlayers} />}
+      <ChatBubbles />
+    </div>
   );
+}
+
+function GameSetup({ copyLink }: { copyLink: () => void }) {
+  const { gameMode, setGameMode, setRoomState, roomCode } = useRoom();
+  const { send, subscribe } = useWS();
+
+  // Set a minimum of 2 and a maximum of 12 players
+  const [maxPlayers, setMaxPlayers] = useState("4");
+
+  const advanceToConfig = () => {
+    if (!gameMode) return;
+
+    setRoomState("config");
+    send({
+      type: "game",
+      body: {
+        type: "setGameMode",
+        payload: {
+          roomId: roomCode,
+          gameMode,
+        },
+      },
+    });
+  };
+
+  const gameModes = [
+    {
+      value: "trivia",
+      label: "Personal Trivia",
+      description: "",
+    },
+    {
+      value: "pictionary",
+      label: "Draw & Guess",
+      description: "",
+    },
+    {
+      value: "linarov",
+      label: "Linarov (coming soon!)",
+      description: "",
+    },
+  ] as const;
+
+  const getListStyle = (idx: number, isSelected: boolean) => {
+    if (idx === 2) return "italic text-gray-400 shadow-[4px_4px_0px_gray]";
+    if (isSelected) return "border-accent shadow-[4px_4px_0px_#FF6B35]";
+    return "shadow-[4px_4px_0px_black]";
+  };
+
+  useEffect(() => {
+    return subscribe((data) => {
+      if (data.type === "gameSetting") {
+        setMaxPlayers(data.payload.maxPlayers.toString());
+      }
+    });
+  }, [subscribe]);
+
+  return (
+    <div className="flex-1 flex flex-col">
+      <div className="basis-1/5 py-4">
+        <GameSettings players={maxPlayers} setPlayers={setMaxPlayers} />
+      </div>
+
+      <div className="border-dashed border" />
+
+      <div className="py-3 px-4 basis-4/5">
+        <h1 className="text-2xl text-center my-3">Select Game Mode</h1>
+
+        <ul className="flex flex-col gap-y-4">
+          {gameModes.map((mode, idx) => (
+            <li
+              key={idx}
+              className={`text-lg border p-1.5 ${getListStyle(idx, gameMode === mode.value)}`}
+            >
+              <label
+                className={`flex items-center gap-x-3 ${gameMode === mode.value ? "text-accent" : ""}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={gameMode === mode.value}
+                  onChange={() => {
+                    if (mode.value === gameMode) return;
+
+                    setGameMode(mode.value);
+                    play("optionClick");
+                  }}
+                  className={`${gameMode === mode.value ? "accent" : ""} ${idx == 2 ? "border-gray-400" : ""}`}
+                  disabled={idx === 2}
+                />
+
+                {mode.label}
+              </label>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="flex">
+        <button
+          onClick={advanceToConfig}
+          className="py-1 px-3 basis-1/2 surface-pixel-border cursor-pointer bg-accent"
+        >
+          Next
+        </button>
+
+        <button
+          onClick={copyLink}
+          className="flex items-center justify-center gap-1 bg-surface text-surface-2 py-1 px-3 basis-1/2 surface-pixel-border cursor-pointer"
+        >
+          <img src={Link} className="h-6 rotate-30 p-1 link-filter" />
+          Invite Players
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function TriviaMode({ isMobile }: { isMobile: boolean }) {
+  const { send, subscribe } = useWS();
+  const { setRoomPlayers } = usePlayers();
+  const { roomCode, roomState, setRoomState } = useRoom();
+
   const [roundQuestion, setRoundQuestion] =
     useState<DistributiveOmit<Question, "answer" | "hint">>();
   const [questionSolution, setQuestionSolution] = useState<Question | null>(
@@ -257,10 +403,7 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
   useEffect(() => {
     return subscribe((data) => {
       if (data.type === "roundIntro") {
-        // Once the round is about to start, pause the audio of the home theme
-        pauseAudio();
-
-        setRooomState("active");
+        setRoomState("active");
         setRound(data.payload.round + 1);
         setRoundIntroTime(data.payload.roundStartDelay);
         setRoundOutroTime(data.payload.roundEndDelay);
@@ -280,17 +423,17 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
         setQuestionSolution(data.payload.question);
         setGameplayState("answerReveal");
       } else if (data.type === "gameOver") {
-        setRooomState("finished");
+        setRoomState("finished");
         setRoomPlayers([...data.payload.players]);
       }
     });
   }, [subscribe]);
 
   return (
-    <div className="relative flex flex-col [grid-area:canvas] max-h-100 md:max-h-150 bg-surface-2 pixel-border">
-      {roomState === "idle" && <GameSetup mobileMode={isMobile} />}
+    <>
+      {roomState === "config" && <TriviaSetup mobileMode={isMobile} />}
       {roomState === "active" && (
-        <GamePlay
+        <TriviaGameplay
           currentRound={round}
           playState={gameplayState}
           setPlayState={setGameplayState}
@@ -301,14 +444,15 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
           questionSolution={questionSolution}
         />
       )}
-      {roomState === "finished" && <FinalLeaderboard players={roomPlayers} />}
-
-      <ChatBubbles />
-    </div>
+    </>
   );
 }
 
-function GamePlay({
+// function PictionaryMode() {}
+
+// function LinarovMode() {}
+
+function TriviaGameplay({
   playState,
   setPlayState,
   introTime,
@@ -429,7 +573,7 @@ function MultipleChoiceQuestion({
 }) {
   const { send } = useWS();
   const { playerId } = usePlayers();
-  const { roomCode } = useRoomCode();
+  const { roomCode } = useRoom();
   const [selectedOption, setSelectedOption] = useState<number>();
 
   useEffect(() => {
@@ -486,7 +630,7 @@ function FillInBlankQuestion({
 }) {
   const { send } = useWS();
   const { playerId } = usePlayers();
-  const { roomCode } = useRoomCode();
+  const { roomCode } = useRoom();
 
   // Allow user to submit only once
   const [hasSubmitted, setHasSubmitted] = useState(false);
@@ -538,7 +682,7 @@ function TrueFalseQuestion({
 }) {
   const { send } = useWS();
   const { playerId } = usePlayers();
-  const { roomCode } = useRoomCode();
+  const { roomCode } = useRoom();
   const [selectedOption, setSelectedOption] = useState<boolean>();
 
   useEffect(() => {
@@ -601,13 +745,12 @@ function TrueFalseQuestion({
   );
 }
 
-function GameSetup({ mobileMode }: { mobileMode: boolean }) {
+function TriviaSetup({ mobileMode }: { mobileMode: boolean }) {
   const { send, subscribe } = useWS();
-  const { roomCode } = useRoomCode();
+  const { roomCode } = useRoom();
   const { setMessages } = useChat();
+  const { pauseAudio } = useMusicTheme();
   const { playerRole, roomPlayers } = usePlayers();
-  // Set a minimum of 2 and a maximum of 12 players
-  const [maxPlayers, setMaxPlayers] = useState("4");
 
   // State variable to hold the created questions
   const [createdQuestions, setCreatedQuestions] = useState<Question[]>([]);
@@ -655,10 +798,6 @@ function GameSetup({ mobileMode }: { mobileMode: boolean }) {
 
   useEffect(() => {
     return subscribe((data) => {
-      if (data.type === "gameSetting") {
-        setMaxPlayers(data.payload.maxPlayers.toString());
-      }
-
       // For now, rounds are automatic by default
       // Perhaps we should also guard this to prevent non-hosts from
       // triggering a round start. Right now, the guarding is implicit
@@ -674,16 +813,13 @@ function GameSetup({ mobileMode }: { mobileMode: boolean }) {
             },
           },
         });
+        pauseAudio();
       }
     });
   }, [subscribe]);
 
   return (
     <>
-      <GameSettings players={maxPlayers} setPlayers={setMaxPlayers} />
-
-      <div className="border-dashed border my-3" />
-
       {playerRole === "host" ? (
         <QuestionsPanel
           beginGame={startGame}
@@ -827,7 +963,7 @@ function GameSettings({
   setPlayers: Dispatch<SetStateAction<string>>;
 }) {
   const { send } = useWS();
-  const { roomCode } = useRoomCode();
+  const { roomCode } = useRoom();
 
   const triggerSocketSend = (arg: string) => {
     send({
@@ -882,7 +1018,7 @@ function GameSettings({
   };
 
   return (
-    <div className="flex justify-between px-3 pt-2">
+    <div className="flex justify-between items-center px-4 py-2">
       <span className="text-lg">Max Players</span>
 
       <div className="flex items-center gap-x-1 text-lg">
@@ -936,7 +1072,7 @@ function QuestionsPanel({
     useState<PartialQuestionKeys>();
 
   //=============================== TEMPORARY ====================================//
-  const { roomCode } = useRoomCode();
+  const { roomCode } = useRoom();
   const { setMessages } = useChat();
   const copyInviteLink = () => {
     if (!roomCode) return;
@@ -1508,10 +1644,12 @@ function ChatBubbles() {
           setMessageStack((prev) => [...prev, uniqueChat]);
 
           const messageAutoDelete = () => {
-          setMessageStack(prev => prev.filter(msg => msg.id !== currentTimeStamp));
+            setMessageStack((prev) =>
+              prev.filter((msg) => msg.id !== currentTimeStamp),
+            );
           };
 
-          setTimeout(messageAutoDelete, 3000);
+          setTimeout(messageAutoDelete, 1500);
         }
       }
     });
@@ -1654,7 +1792,7 @@ function ChatArea() {
 function ChatInput() {
   const { send } = useWS();
   // const { setMessages } = useChat();
-  const { roomCode } = useRoomCode();
+  const { roomCode } = useRoom();
   const { username } = useUsername();
   const [inputVal, setInputVal] = useState("");
   const inputValLength = inputVal.length;
@@ -1669,7 +1807,7 @@ function ChatInput() {
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === "Enter") {
+    if (e.key === "Enter" && inputVal !== "") {
       // Construct and update the messages state variable accordingly
       const message = {
         type: "userMessage",

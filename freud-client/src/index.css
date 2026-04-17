@@ -84,6 +84,15 @@
     background: #555;
     box-shadow: inset 0 0 0 2px #fff;
   }
+
+  input[type="checkbox"].accent {
+    border: 2px solid #FF6B35;
+  }
+
+  input[type="checkbox"].accent:checked {
+    background: #FF6B35;
+    box-shadow: inset 0 0 0 2px #fff;
+  }
   /****************************************/
 
   .link-filter {
