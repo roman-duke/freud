@@ -66,7 +66,7 @@ export const defaultQuestion = (
 ): Question => {
   const base = {
     description: current?.description ?? "",
-    timeLimit: current?.timeLimit ?? 0,
+    timeLimit: current?.timeLimit ?? 30,
     difficulty: current?.difficulty,
     hint: current?.hint,
   } as const;

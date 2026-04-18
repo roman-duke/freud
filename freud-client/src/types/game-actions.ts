@@ -79,6 +79,7 @@ export type AppMessageRes =
       type: "gameSetting";
       payload: {
         maxPlayers: number;
+        gameMode: GameModeType;
       };
     }
   | {
@@ -107,6 +108,8 @@ export type AppMessageRes =
         roomCode: string;
         users: Player[];
         round: number;
+        gameMode: GameModeType | null;
+        status: "idle" | "active" | "finished";
       };
     }
   | {

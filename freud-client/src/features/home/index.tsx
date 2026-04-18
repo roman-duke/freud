@@ -74,7 +74,7 @@ function Menu() {
   const { setMessages } = useChat();
   const { setUsername } = useUsername();
   const { setRoute } = usePesudoRoute();
-  const { roomCode, setRoomCode } = useRoom();
+  const { roomCode, setRoomCode, setGameMode, setRoomState } = useRoom();
   const usernameInputRef = useRef<HTMLInputElement>(null);
   const { status, send, subscribe, setShouldConnect } = useWS();
   // Confirm if this playerId bit is meant to be stored in context or just a local state
@@ -208,6 +208,17 @@ function Menu() {
 
         setMessages((prev) => [...prev, ownerMsg]);
         setRoute("gameRoom");
+
+        // Update the gameMode and the roomState as received from the server
+        setGameMode(data.payload.gameMode);
+
+        setRoomState(() => {
+          if (data.payload.status === "idle") {
+            return "setup";
+          }
+
+          return data.payload.status;
+        });
       } else if (data.type === "invalidCode") {
         setCreatingOrJoiningRoom(false);
         setShowInvalidCodeModal(true);

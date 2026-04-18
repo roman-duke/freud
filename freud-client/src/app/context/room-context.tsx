@@ -8,7 +8,7 @@ import {
 } from "react";
 
 type RoomCode = string;
-type RoomStateType = "setup" | "config" | "active" | "finished";
+export type RoomStateType = "setup" | "config" | "active" | "finished";
 export type GameModeType = "trivia" | "pictionary" | "linarov";
 
 const RoomContext = createContext<{

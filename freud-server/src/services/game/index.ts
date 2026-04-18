@@ -1,6 +1,7 @@
 import { CreateHost, CreatePlayer } from "../../schemas/player";
 import { Question } from "../../schemas/question";
 import * as GameState from "../../state";
+import { Room } from "../../state";
 import { similarity } from "../../utils";
 import { chatService } from "../chat";
 
@@ -32,21 +33,7 @@ export const gameService = {
     };
     GameState.updateRoom(roomUpdates);
 
-    const newRoomDetails = {
-      host: payload.id,
-      roomCode: roomId,
-      users: [
-        {
-          id: payload.id,
-          avatarId: payload.avatarId,
-          username: payload.username,
-          score: 0,
-        },
-      ],
-      round: 0,
-    };
-
-    return newRoomDetails;
+    return roomId;
   },
   joinGameRoom: (payload: CreatePlayer) => {
     // For now, there isn't actually any room joining going on.
@@ -113,6 +100,8 @@ export const gameService = {
       roomCode: roomId,
       round: room.round,
       users: roomPlayers,
+      gameMode: room.gameMode,
+      status: room.status,
     };
 
     return roomDetails;
@@ -146,8 +135,11 @@ export const gameService = {
       message: newMessage.msg,
     });
   },
-  updateMaxPlayers: (roomId: string, maxPlayers: number) => {
-    GameState.updateRoom({ id: roomId, maxPlayers });
+  updateRoom: (roomId: string, props: Partial<Omit<Room, "id">>) => {
+    GameState.updateRoom({ id: roomId, ...props });
+    const room = GameState.getRoom(roomId);
+
+    return room;
   },
   createQuiz: (roomId: string, questions: Question[]) => {
     GameState.addQuestions(questions, roomId);

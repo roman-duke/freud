@@ -6,6 +6,7 @@
 // currently no need for any form of game history or analytics.
 
 import { Question } from "../schemas/question";
+import { GameMode } from "../schemas/socket";
 import { adjectives, nouns } from "./memorable-words";
 
 // Now we have the room. A room can be viewed like a community that consists of
@@ -36,6 +37,8 @@ const createRoom = () => {
     maxPlayers: 4,
     status: "idle",
     roundAnswers: 0,
+    // Ideally, we should have null as the default state
+    gameMode: null,
   };
 
   rooms.set(roomId, roomDetails);
@@ -190,7 +193,7 @@ export type Player = {
 //   id: string;
 // };
 
-type Room = {
+export type Room = {
   host: string;
   chat: {
     username?: string;
@@ -202,13 +205,12 @@ type Room = {
   startAt: number;
   endAt: number;
   roundAnswers: number;
+  gameMode: GameMode;
 
   // I think the "idle" state should represent the initial case where a host just created a room
-  // The "active" state should represent when questions have been created and the game session
-  // The "reviewing" state is in between rounds (and is self-explanatory)
+  // The "active" state should represent when the game session is currently ongoing
   // The "finished" state is at the end of each round
-  // is curently active
-  status: "idle" | "active" | "reviewing" | "finished";
+  status: "idle" | "active" | "finished";
 };
 //================================================================================//
 

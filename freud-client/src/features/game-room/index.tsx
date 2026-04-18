@@ -264,6 +264,7 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
 }
 
 function GameSetup({ copyLink }: { copyLink: () => void }) {
+  const { playerRole } = usePlayers();
   const { gameMode, setGameMode, setRoomState, roomCode } = useRoom();
   const { send, subscribe } = useWS();
 
@@ -310,78 +311,112 @@ function GameSetup({ copyLink }: { copyLink: () => void }) {
     return "shadow-[4px_4px_0px_black]";
   };
 
+  const gameModeLabels = {
+    trivia: "Personal Trivia",
+    pictionary: "Draw & Guess",
+    linarov: "Linarov",
+  } as const;
+
   useEffect(() => {
     return subscribe((data) => {
       if (data.type === "gameSetting") {
-        setMaxPlayers(data.payload.maxPlayers.toString());
+        const { gameMode, maxPlayers } = data.payload;
+
+        if (maxPlayers) {
+          setMaxPlayers(maxPlayers.toString());
+        }
+
+        if (gameMode) {
+          setGameMode(data.payload.gameMode);
+        }
       }
     });
   }, [subscribe]);
 
   return (
     <div className="flex-1 flex flex-col">
-      <div className="basis-1/5 py-4">
-        <GameSettings players={maxPlayers} setPlayers={setMaxPlayers} />
-      </div>
+      {playerRole === "host" ? (
+        <>
+          <div className="basis-1/5 py-4">
+            <GameSettings players={maxPlayers} setPlayers={setMaxPlayers} />
+          </div>
 
-      <div className="border-dashed border" />
+          <div className="border-dashed border" />
 
-      <div className="py-3 px-4 basis-4/5">
-        <h1 className="text-2xl text-center my-3">Select Game Mode</h1>
+          <div className="py-3 px-4 basis-4/5">
+            <h1 className="text-2xl text-center my-3">Select Game Mode</h1>
 
-        <ul className="flex flex-col gap-y-4">
-          {gameModes.map((mode, idx) => (
-            <li
-              key={idx}
-              className={`text-lg border p-1.5 ${getListStyle(idx, gameMode === mode.value)}`}
+            <ul className="flex flex-col gap-y-4">
+              {gameModes.map((mode, idx) => (
+                <li
+                  key={idx}
+                  className={`text-lg border p-1.5 ${getListStyle(idx, gameMode === mode.value)}`}
+                >
+                  <label
+                    className={`flex items-center gap-x-3 ${gameMode === mode.value ? "text-accent" : ""}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={gameMode === mode.value}
+                      onChange={() => {
+                        if (mode.value === gameMode) return;
+
+                        setGameMode(mode.value);
+                        play("optionClick");
+                      }}
+                      className={`${gameMode === mode.value ? "accent" : ""} ${idx == 2 ? "border-gray-400" : ""}`}
+                      disabled={idx === 2}
+                    />
+
+                    {mode.label}
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="flex">
+            <button
+              onClick={advanceToConfig}
+              className="py-1 px-3 basis-1/2 surface-pixel-border cursor-pointer bg-accent"
             >
-              <label
-                className={`flex items-center gap-x-3 ${gameMode === mode.value ? "text-accent" : ""}`}
-              >
-                <input
-                  type="checkbox"
-                  checked={gameMode === mode.value}
-                  onChange={() => {
-                    if (mode.value === gameMode) return;
+              Next
+            </button>
 
-                    setGameMode(mode.value);
-                    play("optionClick");
-                  }}
-                  className={`${gameMode === mode.value ? "accent" : ""} ${idx == 2 ? "border-gray-400" : ""}`}
-                  disabled={idx === 2}
-                />
+            <button
+              onClick={copyLink}
+              className="flex items-center justify-center gap-1 bg-surface text-surface-2 py-1 px-3 basis-1/2 surface-pixel-border cursor-pointer"
+            >
+              <img src={Link} className="h-6 rotate-30 p-1 link-filter" />
+              Invite Players
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="flex-1 flex flex-col items-center justify-center text-center p-3 py-10 text-amber-400 space-y-1.5">
+          <p className="text-xl">
+            {gameMode
+              ? `Game Mode: ${gameModeLabels[gameMode]}`
+              : "Waiting for Host to set up the game"}
+          </p>
+          <p className="text-xl">
+            {gameMode ? "The host is setting things up" : "Please wait"}
+            <span className="inline-block w-[3ch] text-left animate-ellipsis" />
+          </p>
+        </div>
+      )}
 
-                {mode.label}
-              </label>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="flex">
-        <button
-          onClick={advanceToConfig}
-          className="py-1 px-3 basis-1/2 surface-pixel-border cursor-pointer bg-accent"
-        >
-          Next
-        </button>
-
-        <button
-          onClick={copyLink}
-          className="flex items-center justify-center gap-1 bg-surface text-surface-2 py-1 px-3 basis-1/2 surface-pixel-border cursor-pointer"
-        >
-          <img src={Link} className="h-6 rotate-30 p-1 link-filter" />
-          Invite Players
-        </button>
-      </div>
+      <div
+        className={`${playerRole === "player" ? "absolute z-10 bg-black inset-0 opacity-20" : ""}`}
+      />
     </div>
   );
 }
 
 function TriviaMode({ isMobile }: { isMobile: boolean }) {
-  const { send, subscribe } = useWS();
+  const { subscribe } = useWS();
   const { setRoomPlayers } = usePlayers();
-  const { roomCode, roomState, setRoomState } = useRoom();
+  const { roomState, setRoomState } = useRoom();
 
   const [roundQuestion, setRoundQuestion] =
     useState<DistributiveOmit<Question, "answer" | "hint">>();
@@ -819,30 +854,16 @@ function TriviaSetup({ mobileMode }: { mobileMode: boolean }) {
   }, [subscribe]);
 
   return (
-    <>
-      {playerRole === "host" ? (
-        <QuestionsPanel
-          beginGame={startGame}
-          mobileMode={mobileMode}
-          questionsCreated={createdQuestions}
-          setQuestionsCreated={setCreatedQuestions}
-          isQuestionsWarning={showMinQuestionsWarning}
-          setIsQuestionsWarning={setShowMinQuestionsWarning}
-        />
-      ) : (
-        <div className="text-center p-3 py-10 text-amber-400 space-y-1.5">
-          <p className="text-2xl">Host is Curating Questions</p>
-          <p className="text-xl">
-            Please wait
-            <span className="inline-block w-[3ch] text-left animate-ellipsis" />
-          </p>
-        </div>
-      )}
-
-      <div
-        className={`${playerRole === "player" ? "absolute z-10 bg-black inset-0 opacity-30" : ""}`}
+    playerRole === "host" && (
+      <QuestionsPanel
+        beginGame={startGame}
+        mobileMode={mobileMode}
+        questionsCreated={createdQuestions}
+        setQuestionsCreated={setCreatedQuestions}
+        isQuestionsWarning={showMinQuestionsWarning}
+        setIsQuestionsWarning={setShowMinQuestionsWarning}
       />
-    </>
+    )
   );
 }
 

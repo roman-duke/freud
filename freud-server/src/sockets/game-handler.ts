@@ -189,8 +189,8 @@ function handleGameAction(
 
   switch (type) {
     case "createRoom": {
-      const creationMessage = gameService.createGameRoom(payload);
-      if (!creationMessage) return;
+      const roomCode = gameService.createGameRoom(payload);
+      if (!roomCode) return;
 
       // Update the socket map to link the socket instance to the player Id
       if (!socketMap.has(payload.id)) {
@@ -204,16 +204,18 @@ function handleGameAction(
         JSON.stringify({
           type: "login",
           payload: {
-            roomCode: creationMessage.roomCode,
+            roomCode,
           },
         }),
       );
 
+      // Get the room details and send the the host
+      const roomDetails = gameService.getRoomDetails(roomCode);
       socket.send(
         JSON.stringify({
           type: "roomJoin",
           payload: {
-            ...creationMessage,
+            ...roomDetails,
           },
         }),
       );
@@ -329,7 +331,10 @@ function handleGameAction(
     }
 
     case "updateMaxPlayers": {
-      gameService.updateMaxPlayers(payload.roomId, payload.maxPlayers);
+      const room = gameService.updateRoom(payload.roomId, {
+        maxPlayers: payload.maxPlayers,
+      });
+      if (!room) return;
 
       // Broadcast this update to all memebers except the creator
       broadcastMessage({
@@ -337,7 +342,33 @@ function handleGameAction(
         roomId: payload.roomId,
         message: {
           type: "gameSetting",
-          payload: { maxPlayers: payload.maxPlayers },
+          payload: {
+            maxPlayers: room.maxPlayers,
+            gameMode: room.gameMode,
+          },
+        },
+        ignoreRecipients: [socket.playerId ?? ""],
+      });
+
+      return;
+    }
+
+    case "setGameMode": {
+      const room = gameService.updateRoom(payload.roomId, {
+        gameMode: payload.gameMode,
+      });
+      if (!room) return;
+
+      // Broadcast this update to all members except the creator
+      broadcastMessage({
+        type: "multiple",
+        roomId: payload.roomId,
+        message: {
+          type: "gameSetting",
+          payload: {
+            maxPlayers: room.maxPlayers,
+            gameMode: room.gameMode,
+          },
         },
         ignoreRecipients: [socket.playerId ?? ""],
       });

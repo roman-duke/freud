@@ -44,7 +44,6 @@ function App() {
   return (
     <WebSocketProvider>
       <MusicThemeProvider src="/audio/music/gameplay-music.mp3">
-      {/* <MusicThemeProvider src="/audio/music/gameplay-music.mp3"> */}
         <PseudoRouteProvider>
           <PlayersProvider>
             <RoomProvider>

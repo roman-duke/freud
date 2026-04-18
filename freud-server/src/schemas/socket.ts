@@ -2,6 +2,10 @@ import z from "zod";
 import { createHostSchema, createPlayerSchema, Player } from "./player";
 import { WebSocket } from "ws";
 import { Question, questionSchema } from "./question";
+import { Room } from "../state";
+
+const gameModeSchema = z.enum(["trivia", "pictionary", "linarov"]).nullable();
+export type GameMode = z.infer<typeof gameModeSchema>;
 
 const gameMessageSchema = z.discriminatedUnion("type", [
   z.object({
@@ -36,6 +40,13 @@ const gameMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("startGame"),
     payload: z.object({
       roomId: z.string(),
+    }),
+  }),
+  z.object({
+    type: z.literal("setGameMode"),
+    payload: z.object({
+      roomId: z.string(),
+      gameMode: gameModeSchema,
     }),
   }),
   z.object({
@@ -109,9 +120,7 @@ export type GameMessageRes =
     }
   | {
       type: "gameSetting";
-      payload: {
-        maxPlayers: number;
-      };
+      payload: Partial<Room>;
     }
   | {
       type: "roundIntro";
