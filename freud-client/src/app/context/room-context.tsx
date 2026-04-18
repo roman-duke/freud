@@ -12,12 +12,14 @@ export type RoomStateType = "setup" | "config" | "active" | "finished";
 export type GameModeType = "trivia" | "pictionary" | "linarov";
 
 const RoomContext = createContext<{
-  roomState: RoomStateType;
+  round: number;
   roomCode: RoomCode;
+  roomState: RoomStateType;
   gameMode: GameModeType | null;
-  setGameMode: Dispatch<SetStateAction<GameModeType | null>>;
-  setRoomState: Dispatch<SetStateAction<RoomStateType>>;
+  setRound: Dispatch<SetStateAction<number>>;
   setRoomCode: Dispatch<SetStateAction<RoomCode>>;
+  setRoomState: Dispatch<SetStateAction<RoomStateType>>;
+  setGameMode: Dispatch<SetStateAction<GameModeType | null>>;
 } | null>(null);
 
 function RoomProvider({ children }: { children: ReactNode }) {
@@ -26,10 +28,13 @@ function RoomProvider({ children }: { children: ReactNode }) {
   );
   const [roomState, setRoomState] = useState<RoomStateType>("setup");
   const [gameMode, setGameMode] = useState<GameModeType | null>(null);
+  const [round, setRound] = useState(0);
 
   return (
     <RoomContext.Provider
       value={{
+        round,
+        setRound,
         roomCode,
         setRoomCode,
         roomState,

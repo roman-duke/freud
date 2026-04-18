@@ -139,7 +139,7 @@
     width: 200px;
   }
 
-  @media (max-aspect-ratio: 1.25 / 1) {
+  @media (max-aspect-ratio: 1.18 / 1) {
     .game-room {
       grid-template-areas:
         "status status"
@@ -235,7 +235,6 @@
   .wrong {
     animation: shake 0.3s ease-in-out, incorrect-flash 0.3s steps(3), incorrect-border 0.3s steps(1) 0.2s forwards;
   }
-
 
   .animate-ellipsis::after {
     content: "";

@@ -249,13 +249,13 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
   };
 
   return (
-    <div className="relative flex flex-col [grid-area:canvas] h-100 md:max-h-150 bg-surface-2 pixel-border">
+    <div className="relative flex flex-col [grid-area:canvas] bg-surface-2 pixel-border">
       {roomState === "setup" && <GameSetup copyLink={copyInviteLink} />}
 
       {(roomState === "config" || roomState === "active") &&
         ((gameMode === "trivia" && <TriviaMode isMobile={isMobile} />) ||
-          (gameMode === "pictionary" && <div>Pictionary Mode</div>) ||
-          (gameMode === "linarov" && <div>Pictionary Mode</div>))}
+          (gameMode === "pictionary" && <PictionaryMode />) ||
+          (gameMode === "linarov" && <div>Linarov Mode</div>))}
 
       {roomState === "finished" && <FinalLeaderboard players={roomPlayers} />}
       <ChatBubbles />
@@ -265,7 +265,7 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
 
 function GameSetup({ copyLink }: { copyLink: () => void }) {
   const { playerRole } = usePlayers();
-  const { gameMode, setGameMode, setRoomState, roomCode } = useRoom();
+  const { gameMode, setGameMode, setRoomState, roomCode, setRound } = useRoom();
   const { send, subscribe } = useWS();
 
   // Set a minimum of 2 and a maximum of 12 players
@@ -329,6 +329,12 @@ function GameSetup({ copyLink }: { copyLink: () => void }) {
         if (gameMode) {
           setGameMode(data.payload.gameMode);
         }
+      } else if (data.type === "roundIntro") {
+        setRound(data.payload.round + 1);
+        // Route the user to the active gameplay once the room state changes
+        if (playerRole === "player") {
+          setRoomState("active");
+        }
       }
     });
   }, [subscribe]);
@@ -343,7 +349,7 @@ function GameSetup({ copyLink }: { copyLink: () => void }) {
 
           <div className="border-dashed border" />
 
-          <div className="py-3 px-4 basis-4/5">
+          <div className="pt-2 pb-8 px-4 basis-4/5">
             <h1 className="text-2xl text-center my-3">Select Game Mode</h1>
 
             <ul className="flex flex-col gap-y-4">
@@ -393,7 +399,7 @@ function GameSetup({ copyLink }: { copyLink: () => void }) {
           </div>
         </>
       ) : (
-        <div className="flex-1 flex flex-col items-center justify-center text-center p-3 py-10 text-amber-400 space-y-1.5">
+        <div className="h-72 flex flex-col items-center justify-center text-center p-3 py-10 text-amber-400 space-y-1.5">
           <p className="text-xl">
             {gameMode
               ? `Game Mode: ${gameModeLabels[gameMode]}`
@@ -416,14 +422,13 @@ function GameSetup({ copyLink }: { copyLink: () => void }) {
 function TriviaMode({ isMobile }: { isMobile: boolean }) {
   const { subscribe } = useWS();
   const { setRoomPlayers } = usePlayers();
-  const { roomState, setRoomState } = useRoom();
+  const { roomState, setRoomState, round, setRound } = useRoom();
 
   const [roundQuestion, setRoundQuestion] =
     useState<DistributiveOmit<Question, "answer" | "hint">>();
   const [questionSolution, setQuestionSolution] = useState<Question | null>(
     null,
   );
-  const [round, setRound] = useState(0);
   const [roundIntroTime, setRoundIntroTime] = useState<number>(0);
   const [roundOutroTime, setRoundOutroTime] = useState<number>(0);
 
@@ -465,7 +470,7 @@ function TriviaMode({ isMobile }: { isMobile: boolean }) {
   }, [subscribe]);
 
   return (
-    <>
+    <div className="">
       {roomState === "config" && <TriviaSetup mobileMode={isMobile} />}
       {roomState === "active" && (
         <TriviaGameplay
@@ -479,11 +484,102 @@ function TriviaMode({ isMobile }: { isMobile: boolean }) {
           questionSolution={questionSolution}
         />
       )}
-    </>
+    </div>
   );
 }
 
-// function PictionaryMode() {}
+function PictionaryMode() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvasElem = canvasRef.current;
+    if (!canvasElem) return;
+
+    // Get the canvas 2d context
+    const ctx = canvasElem.getContext("2d");
+    let isDrawing = false;
+
+    function getScaledCoordinates({ x, y }: { x: number; y: number }) {
+      if (!canvasElem) return;
+
+      // Canvas Dimensions
+      const dimensions = canvasElem.getBoundingClientRect();
+      const xPoint = (x / dimensions.width) * canvasElem.width;
+      const yPoint = (y / dimensions.height) * canvasElem.height;
+
+      return {
+        x: xPoint,
+        y: yPoint,
+      };
+    }
+
+    function configurePen() {
+      if (!ctx) return;
+
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 10;
+    }
+
+    function startStroke(e: PointerEvent) {
+      if (!ctx) return;
+
+      // Call the pen configuration function
+      configurePen();
+      isDrawing = true;
+
+      ctx.beginPath();
+
+      const coord = getScaledCoordinates({ x: e.offsetX, y: e.offsetY });
+      if (!coord) return;
+
+      ctx.moveTo(coord.x, coord.y);
+      ctx.lineTo(coord.x, coord.y);
+      ctx.stroke();
+    }
+
+    function interactiveDraw(e: PointerEvent) {
+      if (!ctx) return;
+
+      if (isDrawing) {
+        const coord = getScaledCoordinates({ x: e.offsetX, y: e.offsetY });
+        if (!coord) return;
+
+        ctx.lineTo(coord.x, coord.y);
+        ctx.stroke();
+      }
+    }
+
+    function endDraw() {
+      if (!ctx) return;
+      ctx.closePath();
+      isDrawing = false;
+    }
+
+    canvasElem.addEventListener("pointerdown", startStroke);
+    canvasElem.addEventListener("pointermove", interactiveDraw);
+    canvasElem.addEventListener("pointerup", endDraw);
+    canvasElem.addEventListener("pointerout", endDraw);
+  }, []);
+
+  return (
+    <div className="aspect-[1.5]">
+      <canvas
+        ref={canvasRef}
+        className="w-full h-full touch-none"
+        width={900}
+        height={600}
+      >
+        <div className="flex flex-col gap-y-2 p-3 justify-center">
+          <h1 className="text-xl">Uh oh :(</h1>
+          <p className="text-lg">
+            It seems your browser does not support the canvas element.
+          </p>
+        </div>
+      </canvas>
+    </div>
+  );
+}
 
 // function LinarovMode() {}
 
@@ -547,7 +643,7 @@ function TriviaGameplay({
   }, [roomPlayers]);
 
   return (
-    <div className={`relative h-72 md:h-90 overflow-scroll ${statusClass}`}>
+    <div className={`relative h-72 max-h-90 overflow-scroll ${statusClass}`}>
       {playState === "round" && (
         <div className="flex items-center justify-center absolute inset-0 z-10 bg-surface opacity-90 text-center">
           <div>
@@ -1134,7 +1230,7 @@ function QuestionsPanel({
 
   return (
     <div
-      className={`flex flex-col flex-1 min-h-0 md:space-y-3 ${mobileMode ? "" : "p-5"}`}
+      className={`h-100 md:max-h-150 flex flex-col min-h-0 md:space-y-3 ${mobileMode ? "" : "p-5"}`}
     >
       <div className="px-3 py-2">
         <h2 className="text-2xl leading-4">Create Your Questions</h2>
