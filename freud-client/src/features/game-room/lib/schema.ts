@@ -53,6 +53,11 @@ export const submissionQuestionSchema = questionSchema.superRefine((q, ctx) => {
 });
 
 export type Question = z.infer<typeof questionSchema>;
+export type QuestionAnswer =
+  | { type: "multipleChoice"; answer: number }
+  | { type: "fillInBlank"; answer: string }
+  | { type: "T/F"; answer: boolean };
+
 export type PartialQuestionKeys = Partial<
   Record<AllKeys<Question>, string[] | undefined>
 >;

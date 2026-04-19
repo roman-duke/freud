@@ -122,7 +122,7 @@ export type AppMessageRes =
   | {
       type: "roundOutro";
       payload: {
-        question: Question;
+        question: QuestionWithAnswer;
         players: Player[];
         word: string;
       };
@@ -203,6 +203,8 @@ type QuestionRound = {
   question: DistributiveOmit<Question, "answer" | "hint">;
 };
 
+type QuestionWithAnswer = RemoveNullish<Question>;
+
 type WordRound = {
   drawTime: number;
   wordLength: number;
@@ -212,3 +214,7 @@ type WordRound = {
 export type DistributiveOmit<T, K extends PropertyKey> = T extends T
   ? Omit<T, K>
   : never;
+
+export type RemoveNullish<T> = {
+  [K in keyof T]-?: Exclude<T[K], null | undefined>;
+};
