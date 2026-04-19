@@ -645,7 +645,7 @@ function PictionaryMode() {
 
     function endDraw() {
       if (!ctx) return;
-      ctx.closePath();
+      // ctx.closePath();
       lineSegment = [];
       isDrawing = false;
     }

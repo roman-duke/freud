@@ -53,6 +53,8 @@ function MusicThemeProvider({
     const handleVisibilityChange = () => {
       if (!silentAudioRef.current) return;
 
+      console.log("Hey bro, I am firing here");
+
       if (document.hidden) {
         silentAudioRef.current.pause();
         pauseAudio();
