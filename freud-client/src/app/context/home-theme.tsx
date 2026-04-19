@@ -50,9 +50,26 @@ function MusicThemeProvider({
       .then((decoded) => (bufferRef.current = decoded))
       .catch((err) => console.warn("[theme music] failed to load:", err));
 
+    const handleVisibilityChange = () => {
+      if (!silentAudioRef.current) return;
+
+      if (document.hidden) {
+        silentAudioRef.current.pause();
+        pauseAudio();
+        audioCtx.suspend();
+      } else {
+        silentAudioRef.current.play().catch(() => {});
+        resumeAudioLoop();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
     return () => {
       pauseAudio();
       audioCtx.close();
+
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, []);
 
@@ -99,18 +116,6 @@ function MusicThemeProvider({
     silentAudio.play().catch(() => {});
 
     silentAudioRef.current = silentAudio;
-
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-  };
-
-  const handleVisibilityChange = () => {
-    if (!silentAudioRef.current) return;
-
-    if (document.hidden) {
-      silentAudioRef.current.pause();
-    } else {
-      silentAudioRef.current.play().catch(() => {});
-    }
   };
 
   const playOnce = () => {
