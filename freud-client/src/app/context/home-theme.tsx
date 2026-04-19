@@ -64,6 +64,7 @@ function MusicThemeProvider({
       pauseAudio();
       audioCtx.close();
 
+      silentAudioRef.current = null;
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, []);
@@ -132,9 +133,9 @@ function MusicThemeProvider({
     isPlayingRef.current = false;
     clearTimeout(timeoutRef.current);
 
-    const silentAudio = silentAudioRef.current;
-    silentAudio?.pause();
-    silentAudioRef.current = null;
+    // const silentAudio = silentAudioRef.current;
+    // silentAudio?.pause();
+    // silentAudioRef.current = null;
 
     const audioGain = gainRef.current;
     const audioCtx = ctxRef.current;
