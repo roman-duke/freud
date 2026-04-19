@@ -115,8 +115,9 @@ function MusicThemeProvider({
       // VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQ==`,
     );
     silentAudio.loop = true;
-    silentAudio.play().catch(() => {});
+    silentAudio.play().catch((e) => {console.warn("unable to play audio", e)});
 
+    console.log("Just loaded the silent audio");
     silentAudioRef.current = silentAudio;
   };
 
