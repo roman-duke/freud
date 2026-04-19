@@ -163,6 +163,8 @@ function MusicThemeProvider({
   const resumeAudioLoop = () => {
     if (isPlayingRef.current) return;
     isPlayingRef.current = true;
+
+    console.log("About to play audio for the first time");
     playOnce();
   };
 
