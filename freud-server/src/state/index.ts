@@ -38,9 +38,13 @@ const createRoom = () => {
     maxPlayers: 4,
     status: "idle",
     roundAnswers: 0,
-    strokes: [],
-    // Ideally, we should have null as the default state
     gameMode: null,
+    //================ These three properties should be grouped ==========//
+    //==================== into the "pictionaryConfig" ===================//
+    strokes: [],
+    drawTime: 0,
+    customWords: [],
+    //====================================================================//
   };
 
   rooms.set(roomId, roomDetails);
@@ -55,14 +59,14 @@ const getRoom = (id: string) => {
   return room;
 };
 
-const updateRoom = (room: Partial<Omit<Room, "id">> & { id: string }) => {
+const updateRoom = (roomUpdate: Partial<Omit<Room, "id">> & { id: string }) => {
   // Get the details of the room to be updated
-  const targetRoom = rooms.get(room.id);
+  const targetRoom = rooms.get(roomUpdate.id);
   if (!targetRoom) return;
 
-  const updatedRoom = { ...targetRoom, ...room };
+  const updatedRoom = { ...targetRoom, ...roomUpdate };
   // Now update the room
-  rooms.set(room.id, updatedRoom);
+  rooms.set(roomUpdate.id, updatedRoom);
 };
 
 const deleteRoom = (id: string) => {
@@ -205,6 +209,8 @@ export type Room = {
   roundAnswers: number;
   gameMode: GameMode;
   strokes: StrokeGroup[];
+  customWords: string[];
+  drawTime: number;
 
   // I think the "idle" state should represent the initial case where a host just created a room
   // The "active" state should represent when the game session is currently ongoing

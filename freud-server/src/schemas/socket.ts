@@ -38,6 +38,16 @@ const gameMessageSchema = z.discriminatedUnion("type", [
     }),
   }),
   z.object({
+    type: z.literal("configPictionary"),
+    payload: z.object({
+      roomId: z.string(),
+      drawTime: z.number(),
+      customWords: z.string().array(),
+      // TODO: This is to be updated to be part of the room object
+      // wordSelectTime: z.number()
+    }),
+  }),
+  z.object({
     type: z.literal("startGame"),
     payload: z.object({
       roomId: z.string(),
@@ -170,6 +180,10 @@ export type GameMessageRes =
     }
   | {
       type: "questionsCreated";
+      message: string;
+    }
+  | {
+      type: "pictionarySet";
       message: string;
     }
   | {

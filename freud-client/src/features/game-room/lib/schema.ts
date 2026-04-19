@@ -1,6 +1,7 @@
 import z from "zod";
 
-// This is to be used with react-hook-form for data validation
+// Most of the schemas here are to be used for manual validation
+// in the form components across this project
 const baseQuestionSchema = z.object({
   description: z
     .string()
@@ -52,11 +53,35 @@ export const submissionQuestionSchema = questionSchema.superRefine((q, ctx) => {
 });
 
 export type Question = z.infer<typeof questionSchema>;
-
-type AllKeys<T> = T extends any ? keyof T : never;
 export type PartialQuestionKeys = Partial<
   Record<AllKeys<Question>, string[] | undefined>
 >;
+
+export const pictionaryConfigSchema = z.object({
+  drawTime: z
+    .number()
+    .min(60, { error: "Enter a time limit between 60 and 100" })
+    .max(100, { error: "Enter a time limit between 60 and 100" }),
+  customWords: z
+    .array(
+      z
+        .string()
+        .min(1, { error: "Custom word option can not be empty" })
+        .max(12, { error: "One of the custom words is too long :(" }),
+    )
+    .min(3)
+    .max(6),
+  // TODO: This is to be updated to be part of the room object
+  // wordSelectTime: z.number()
+});
+
+export type PictionaryConfig = z.infer<typeof pictionaryConfigSchema>;
+export type PartialPictonaryConfig = Partial<
+  Record<AllKeys<PictionaryConfig>, string[] | undefined>
+>;
+
+// Utility type (to be extracted from here in due time)
+type AllKeys<T> = T extends any ? keyof T : never;
 
 // This is ideally not meant to be here, but I shall leave it here for now
 // Our utility function for creating a default question

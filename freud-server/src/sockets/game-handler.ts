@@ -1,7 +1,11 @@
 import { GameMessageReq, GameMessageRes, GameSocket } from "../schemas/socket";
 import { gameService } from "../services/game";
 import { timerIdsMap, socketMap } from "./socket-map";
-import { ClientQuestion, clientQuestionSchema } from "../schemas/question";
+import {
+  ClientQuestion,
+  clientQuestionSchema,
+  Question,
+} from "../schemas/question";
 // import { chatService } from "../services/chat";
 
 function handleGameAction(
@@ -18,22 +22,25 @@ function handleGameAction(
   // TODO: Look if this has any business in the "sockets" layer or if it should be
   // extracted to the service layer
   const gameLoop = (roomId: string) => {
+    let pictionaryWord = gameService.getPictionaryWord(roomId);
+    let currRoundQuestion = gameService.getRoundQuestion(roomId);
+    const room = gameService.getRoomDetails(roomId);
+
     // The delay value is used to accommodate for the "transport-time" buffer
     // and then to do whatever the client wishes (for instance, to show an
     // interim screen)
-    const roundStartDelay = 2000;
+    const roundStartDelay = room?.gameMode === "pictionary" ? 4000 : 2000;
     const roundEndDelay = 6000;
     const delay = roundStartDelay + roundEndDelay; // time in ms.
 
-    let currRoundQuestion = gameService.getRoundQuestion(roomId);
-
     const obj = {
+      //================================= MASSIVE REWRITE FOR THIS GAMELOOP LOGIC NEEDED ================================//
       roundIntro: () => {
         const currRound = gameService.getCurrRound(roomId);
         const players = gameService.getPlayers(roomId);
         const playerIds = players.map((player) => player.id);
 
-        if (currRoundQuestion) {
+        if (currRoundQuestion && room?.gameMode === "trivia") {
           // This validates and then transforms the question object to a form that the client
           // expects. It strips out the "answer" and "difficulty" properties
           const parsedClientQuestion =
@@ -69,6 +76,29 @@ function handleGameAction(
           });
 
           return parsedClientQuestion.data;
+        } else if (pictionaryWord?.word && room?.gameMode === "pictionary") {
+          const startTime = Date.now() + roundStartDelay;
+          const endTime = startTime + pictionaryWord.drawTime;
+          gameService.setQuestionWindow(roomId, startTime, endTime);
+
+          playerIds.forEach((playerId) => {
+            const socket = socketMap.get(playerId);
+            if (!socket) return;
+
+            socket.send(
+              JSON.stringify({
+                type: "roundIntro",
+                payload: {
+                  roundEndDelay,
+                  roundStartDelay,
+                  round: currRound,
+                  // question: parsedClientQuestion.data,
+                },
+              }),
+            );
+          });
+
+          return pictionaryWord;
         } else {
           playerIds.forEach((playerId) => {
             const socket = socketMap.get(playerId);
@@ -103,6 +133,26 @@ function handleGameAction(
           );
         });
       },
+      // This is for the pictionary drawing mode
+      roundWord: (pictionaryQuestion: { drawTime: number; word: string }) => {
+        const players = gameService.getPlayers(roomId);
+        const playerIds = players.map((player) => player.id);
+        playerIds.forEach((playerId) => {
+          const socket = socketMap.get(playerId);
+          if (!socket) return;
+
+          // Broadcast the question to clients immediately
+          socket.send(
+            JSON.stringify({
+              type: "roundWord",
+              payload: {
+                drawTime: pictionaryQuestion.drawTime,
+                wordLength: pictionaryQuestion.word.length
+              },
+            }),
+          );
+        });
+      },
       roundOutro: () => {
         const players = gameService.getPlayers(roomId);
         const playerIds = players.map((player) => player.id);
@@ -118,6 +168,7 @@ function handleGameAction(
               payload: {
                 players: updatedPlayers,
                 question: currRoundQuestion,
+                word: pictionaryWord?.word,
               },
             }),
           );
@@ -128,7 +179,11 @@ function handleGameAction(
 
         // I am not too sure about mutating the currRoundQuestion variable from
         // inside here
-        currRoundQuestion = gameService.getRoundQuestion(roomId);
+        if (room?.gameMode === "trivia") {
+          currRoundQuestion = gameService.getRoundQuestion(roomId);
+        } else if (room?.gameMode === "pictionary") {
+          pictionaryWord = gameService.getPictionaryWord(roomId);
+        }
       },
 
       startRound: () => {
@@ -139,29 +194,33 @@ function handleGameAction(
           clearTimeout(roomTimerId.roundEndId);
         }
 
-        console.log(
-          `Current Round for Room with code, ${roomId} ---> ${gameService.getCurrRound(roomId)}`,
-        );
-
         // Run the roundIntro "private" method
-        const questionToSend = obj.roundIntro();
-        if (!questionToSend) return;
+        const entityToSend = obj.roundIntro();
+        if (!entityToSend) return;
 
         // After the roundStartDelay, send the questions
-        const questionTimerId = setTimeout(
-          () => obj.roundQuestion(questionToSend),
-          roundStartDelay,
-        );
+        const questionTimerId = setTimeout(() => {
+          if (room?.gameMode === "trivia") {
+            obj.roundQuestion(entityToSend as Question);
+          } else if (room?.gameMode === "pictionary") {
+            obj.roundWord(entityToSend as { drawTime: number; word: string });
+          }
+        }, roundStartDelay);
+
+        const roundQuestionDuration =
+          room?.gameMode === "trivia"
+            ? currRoundQuestion!.timeLimit
+            : room!.drawTime;
 
         // After the question timeLimit, end the round
         const roundEndTimerId = setTimeout(
           obj.roundOutro,
-          roundStartDelay + currRoundQuestion!.timeLimit,
+          roundStartDelay + roundQuestionDuration,
         );
 
         const nextRoundTimerId = setTimeout(
           obj.startRound,
-          currRoundQuestion!.timeLimit + delay,
+          roundQuestionDuration + delay,
         );
 
         timerIdsMap.set(roomId, {
@@ -182,6 +241,7 @@ function handleGameAction(
         // Continue with the game (this "startGame" serves as a fresh start and a continue)
         setTimeout(obj.startRound, roundEndDelay);
       },
+      //===================================================================================================================//
     };
 
     return obj;
@@ -373,6 +433,23 @@ function handleGameAction(
         ignoreRecipients: [socket.playerId ?? ""],
       });
 
+      return;
+    }
+
+    case "configPictionary": {
+      const { roomId, ...rest } = payload;
+      const room = gameService.updateRoom(roomId, rest);
+
+      if (!room) return;
+
+      broadcastMessage({
+        type: "single",
+        socket,
+        message: {
+          type: "pictionarySet",
+          message: "Pictionary successfully configured",
+        },
+      });
       return;
     }
 

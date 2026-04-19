@@ -40,6 +40,14 @@ export type GameActions =
       };
     }
   | {
+      type: "configPictionary";
+      payload: {
+        roomId: string;
+        drawTime: number;
+        customWords: string[];
+      };
+    }
+  | {
       type: "startGame";
       payload: {
         roomId: string;
@@ -108,10 +116,15 @@ export type AppMessageRes =
       payload: QuestionRound;
     }
   | {
+      type: "roundWord";
+      payload: WordRound;
+    }
+  | {
       type: "roundOutro";
       payload: {
         question: Question;
         players: Player[];
+        word: string;
       };
     }
   | {
@@ -132,7 +145,7 @@ export type AppMessageRes =
       };
     }
   | {
-      type: "questionsCreated";
+      type: "questionsCreated" | "pictionarySet";
       message: string;
     }
   | {
@@ -188,6 +201,11 @@ type QuestionRound = {
   roundStartDelay: number;
   roundEndDelay: number;
   question: DistributiveOmit<Question, "answer" | "hint">;
+};
+
+type WordRound = {
+  drawTime: number;
+  wordLength: number;
 };
 
 // Utility Type

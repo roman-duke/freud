@@ -103,6 +103,7 @@ export const gameService = {
       users: roomPlayers,
       gameMode: room.gameMode,
       status: room.status,
+      drawTime: room.drawTime,
     };
 
     return roomDetails;
@@ -156,6 +157,18 @@ export const gameService = {
     }
 
     return s;
+  },
+  getPictionaryWord: (roomId: string) => {
+    const room = GameState.getRoom(roomId);
+    if (!room) return;
+
+    const currRound = room.round;
+    if (currRound === undefined) return;
+
+    return {
+      word: room.customWords[currRound],
+      drawTime: room.drawTime,
+    };
   },
   createQuiz: (roomId: string, questions: Question[]) => {
     GameState.addQuestions(questions, roomId);

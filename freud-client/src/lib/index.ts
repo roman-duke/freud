@@ -125,3 +125,13 @@ export const USERNAMES = [
   "PaleToucan",
   "RawBison",
 ];
+
+// List of messages that can, at random, be shown to a user if they
+// attempt to start the game with insufficient players
+export const multiPlayerReminderBank = [
+  "You need a friend to play, Invite someone!",
+  "Solo mode unlocked. Loll, invite someone to play!",
+  "Are you lonely? Invite another player!",
+  "You need at least one friend to proceed!",
+  "Clown, you need at least 1 more player to start a game!",
+];

@@ -52,24 +52,31 @@ wss.on("connection", (socket: GameSocket) => {
   socket.on("error", console.error);
 
   socket.on("message", (msg: RawData) => {
-    // We shall assume the happy path for now, because
-    // an error could occur in the incoming message.
-    const data = JSON.parse(msg.toString() ?? "");
-    const result = socketMessageReqSchema.safeParse(data);
+    try {
+      // We shall assume the happy path for now, because
+      // an error could occur in the incoming message.
+      const data = JSON.parse(msg.toString() ?? "");
+      const result = socketMessageReqSchema.safeParse(data);
 
-    if (result.error) {
-      socket.send(
-        JSON.stringify({ type: "Error", message: "Invalid payload received!" }),
-      );
-      return;
-    }
+      if (result.error) {
+        socket.send(
+          JSON.stringify({
+            type: "Error",
+            message: "Invalid payload received!",
+          }),
+        );
+        return;
+      }
 
-    const parsedData = result.data;
+      const parsedData = result.data;
 
-    if (parsedData.type === "game") {
-      handleGameAction(parsedData.body, socket);
-    } else if (parsedData.type === "chat") {
-      handleChatAction(parsedData.body);
+      if (parsedData.type === "game") {
+        handleGameAction(parsedData.body, socket);
+      } else if (parsedData.type === "chat") {
+        handleChatAction(parsedData.body);
+      }
+    } catch (err) {
+      console.error("TODO: Unimplemented error", err);
     }
   });
 

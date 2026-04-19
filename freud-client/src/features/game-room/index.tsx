@@ -11,9 +11,14 @@ import {
 } from "react";
 import Clock from "../../assets/icons/clock.png";
 import Link from "../../assets/icons/link.png";
-import { images } from "../../lib";
+import { images, multiPlayerReminderBank } from "../../lib";
 import type { PartialQuestionKeys, Question } from "./lib/schema";
-import { defaultQuestion, submissionQuestionSchema } from "./lib/schema";
+import {
+  defaultQuestion,
+  type PartialPictonaryConfig,
+  pictionaryConfigSchema,
+  submissionQuestionSchema,
+} from "./lib/schema";
 import DeleteIcon from "../../assets/icons/delete.svg?react";
 import z from "zod";
 import { useWS } from "../../app/context/socket-context";
@@ -233,34 +238,17 @@ function Player({
 
 function MainArea({ isMobile }: { isMobile: boolean }) {
   // const { subscribe } = useWS();
-  const { setMessages } = useChat();
-  const { playerRole, roomPlayers } = usePlayers();
-  const { roomCode, roomState, gameMode } = useRoom();
-
-  const copyInviteLink = () => {
-    if (!roomCode) return;
-
-    const roomLink = window.origin + "?" + roomCode;
-    navigator.clipboard.writeText(roomLink);
-    const message = {
-      type: "copiedLink",
-      msg: "Room link copied to clipboard!",
-    } as const;
-    setMessages((prev) => [...prev, message]);
-  };
+  const { roomPlayers } = usePlayers();
+  const { roomState, gameMode } = useRoom();
 
   return (
     <div className="relative flex flex-col [grid-area:canvas] bg-surface-2 pixel-border">
-      {roomState === "setup" && playerRole === "host" && (
-        <GameSetup copyLink={copyInviteLink} />
-      )}
+      {roomState === "setup" && <GameSetup />}
 
       {(roomState === "config" || roomState === "active") &&
         ((gameMode === "trivia" && <TriviaMode isMobile={isMobile} />) ||
           (gameMode === "pictionary" && <PictionaryMode />) ||
           (gameMode === "linarov" && <div>Linarov Mode</div>))}
-
-      {playerRole === "player" && <PictionaryMode />}
 
       {roomState === "finished" && <FinalLeaderboard players={roomPlayers} />}
       <ChatBubbles />
@@ -268,10 +256,11 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
   );
 }
 
-function GameSetup({ copyLink }: { copyLink: () => void }) {
+function GameSetup() {
   const { playerRole } = usePlayers();
-  const { gameMode, setGameMode, setRoomState, roomCode, setRound } = useRoom();
   const { send, subscribe } = useWS();
+  const { copyRoomLink } = useChat();
+  const { gameMode, setGameMode, setRoomState, roomCode, setRound } = useRoom();
 
   // Set a minimum of 2 and a maximum of 12 players
   const [maxPlayers, setMaxPlayers] = useState("4");
@@ -395,7 +384,7 @@ function GameSetup({ copyLink }: { copyLink: () => void }) {
             </button>
 
             <button
-              onClick={copyLink}
+              onClick={copyRoomLink}
               className="flex items-center justify-center gap-1 bg-surface text-surface-2 py-1 px-3 basis-1/2 surface-pixel-border cursor-pointer"
             >
               <img src={Link} className="h-6 rotate-30 p-1 link-filter" />
@@ -494,13 +483,297 @@ function TriviaMode({ isMobile }: { isMobile: boolean }) {
 }
 
 function PictionaryMode() {
-  const { roomCode, strokesGroups } = useRoom();
+  const { subscribe } = useWS();
+  const { setRoomPlayers } = usePlayers();
+  const { roomState, setRoomState, round, setRound } = useRoom();
+
+  const [roundWordLength, setRoundWordLength] = useState<number>(0);
+  const [roundWord, setRoundWord] = useState<string | null>(null);
+
+  const [roundIntroTime, setRoundIntroTime] = useState<number>(0);
+  const [roundOutroTime, setRoundOutroTime] = useState<number>(0);
+
+  // There are three possible states for the gameplay area. The first
+  // state is the screen that shows the animation for the current round
+  // that the players are on, the second is the actual display of the
+  // questions and the third is the answerReveal.
+  const [gameplayState, setGameplayState] = useState<
+    "round" | "guessWord" | "answerReveal"
+  >("round");
+
+  useEffect(() => {
+    return subscribe((data) => {
+      if (data.type === "roundIntro") {
+        setRoomState("active");
+        setRound(data.payload.round + 1);
+        setRoundIntroTime(data.payload.roundStartDelay);
+        setRoundOutroTime(data.payload.roundEndDelay);
+
+        setGameplayState("round");
+
+        // play the round transition audio
+        play("roundTransition");
+      } else if (data.type === "roundWord") {
+        setRoundWordLength(data.payload.wordLength);
+        setGameplayState("guessWord");
+      } else if (data.type === "roundOutro") {
+        // Update the player list (to reflect the latest scores)
+        // And also reveal the answer at that point
+        setRoomPlayers([...data.payload.players]);
+        setRoundWord(data.payload.word);
+        setGameplayState("answerReveal");
+      } else if (data.type === "gameOver") {
+        setRoomState("finished");
+        setRoomPlayers([...data.payload.players]);
+      }
+    });
+  }, [subscribe]);
+
+  return (
+    <>
+      {roomState === "config" && <PictionarySetup />}
+      {roomState === "active" && (
+        <PictionaryGameplay
+          currentRound={round}
+          playState={gameplayState}
+          setPlayState={setGameplayState}
+          introTime={roundIntroTime}
+          outroTime={roundOutroTime}
+          currentWordLength={roundWordLength}
+          correctWord={roundWord}
+        />
+      )}
+    </>
+  );
+}
+
+// function LinarovMode() {}
+
+function PictionarySetup() {
   const { send, subscribe } = useWS();
+  const { roomCode } = useRoom();
+  const { roomPlayers } = usePlayers();
+  const { copyRoomLink, setMessages } = useChat();
+  const { pauseAudio } = useMusicTheme();
+  const [drawTime, setDrawTime] = useState<number | "">(60);
+  const [customWords, setCustomWords] = useState<string[]>(["", "", ""]);
+
+  const [validationErrors, setValidationErrors] =
+    useState<PartialPictonaryConfig>();
+
+  const configurePictionary = () => {
+    const config = {
+      drawTime,
+      customWords,
+    };
+
+    const parseResult = pictionaryConfigSchema.safeParse(config);
+
+    if (!parseResult.success) {
+      setValidationErrors(z.flattenError(parseResult.error).fieldErrors);
+      return;
+    }
+
+    if (roomPlayers.length < 2) {
+      const message =
+        multiPlayerReminderBank[
+          Math.floor(Math.random() * multiPlayerReminderBank.length)
+        ];
+      setMessages((prev) => {
+        const newMessage = {
+          type: "multiplayerReminder",
+          msg: message,
+        } as const;
+        return [...prev, newMessage];
+      });
+
+      return;
+    }
+
+    send({
+      type: "game",
+      body: {
+        type: "configPictionary",
+        payload: {
+          roomId: roomCode,
+          drawTime: parseResult.data.drawTime * 1000,
+          customWords: parseResult.data.customWords,
+        },
+      },
+    });
+  };
+
+  // TODO: Ideally, we should just start the game at the point of pictionaryConfig
+  // in order to prevent cases where of duplication of actions, having to handle that
+  // and whatnot
+  useEffect(() => {
+    return subscribe((data) => {
+      if (data.type === "pictionarySet") {
+        send({
+          type: "game",
+          body: {
+            type: "startGame",
+            payload: {
+              roomId: roomCode,
+            },
+          },
+        });
+
+        pauseAudio();
+      }
+    });
+  }, [subscribe]);
+
+  return (
+    <div className="h-100 md:max-h-150 flex flex-col min-h-0 md:space-y-3">
+      <div className="pt-4 p-3 pb-0">
+        <h2 className="text-2xl leading-4">Configure Draw & Guess Mode</h2>
+        <span className="text-text-secondary font-bold">
+          Set the draw time and add words for your friends to guess.
+        </span>
+      </div>
+
+      <div className="flex-1 min-h-0 flex flex-col">
+        <div className="h-full overflow-y-auto [scrollbar-width:none] p-3 space-y-3.5">
+          {/* Draw Time */}
+          <div>
+            <div className="flex flex-col">
+              <span className="text-text-secondary-2">
+                Draw Time (60 - 100 seconds)
+              </span>
+              <input
+                min={60}
+                max={100}
+                type="number"
+                placeholder="60"
+                value={drawTime}
+                className="px-3 text-lg border border-text-secondary w-fit outline-0"
+                onChange={(e) => {
+                  const value = parseInt(e.target.value);
+                  if (isNaN(value)) {
+                    setDrawTime("");
+                    return;
+                  }
+                  setDrawTime(value);
+                }}
+                onBlur={() => {
+                  if (drawTime === "") return;
+                  if (drawTime >= 60 && drawTime <= 100) return;
+                  setDrawTime(clamp(drawTime as number, 60, 100));
+                }}
+              />
+            </div>
+            {validationErrors?.drawTime && (
+              <div className="max-h-8">
+                <p className="text-sm text-failure">
+                  {validationErrors.drawTime[0]}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Custom Words */}
+          <div className="space-y-2">
+            <h3 className="text-text-secondary-2">Custom Words</h3>
+
+            {customWords.map((word, idx) => (
+              <div key={`word-${idx}`} className="flex items-center gap-x-2">
+                <div className="flex items-center gap-x-2 w-full">
+                  <label>Word {idx + 1}</label>
+                  <input
+                    key={word}
+                    defaultValue={word}
+                    onBlur={(e) => {
+                      const updated = [...customWords];
+                      updated[idx] = e.target.value;
+                      setCustomWords(updated);
+                    }}
+                    className="flex-1 border border-text-secondary px-2 text-lg outline-0"
+                    placeholder={`Enter word ${idx + 1}...`}
+                  />
+                </div>
+
+                {customWords.length > 3 && (
+                  <DeleteIcon
+                    onClick={() => {
+                      setCustomWords(customWords.filter((_, i) => i !== idx));
+                    }}
+                    className="size-4 animate-jitter cursor-pointer"
+                  />
+                )}
+              </div>
+            ))}
+
+            {validationErrors?.customWords && (
+              <div className="max-h-8">
+                <p className="text-sm text-failure">
+                  {validationErrors.customWords[0]}
+                </p>
+              </div>
+            )}
+
+            {customWords.length < 6 && (
+              <div
+                onClick={() => setCustomWords([...customWords, ""])}
+                className="text-lg cursor-pointer"
+              >
+                [+ Add Word (max of 6)]
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex">
+          <button
+            onClick={configurePictionary}
+            className="py-1 px-3 basis-2/3 surface-pixel-border cursor-pointer bg-accent"
+          >
+            Start Game!
+          </button>
+
+          <button
+            onClick={copyRoomLink}
+            className="flex items-center justify-center gap-1 bg-surface text-surface-2 py-1 px-3 basis-1/3 surface-pixel-border cursor-pointer"
+          >
+            <img src={Link} className="h-6 rotate-30 p-1 link-filter" />
+            Invite
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PictionaryGameplay({
+  playState,
+  setPlayState,
+  introTime,
+  // outroTime,
+  currentRound,
+  currentWordLength,
+  correctWord,
+}: {
+  playState: "round" | "guessWord" | "answerReveal";
+  setPlayState: Dispatch<
+    SetStateAction<"round" | "guessWord" | "answerReveal">
+  >;
+  introTime: number;
+  outroTime: number;
+  currentRound: number;
+  correctWord: string | null;
+  currentWordLength: number;
+}) {
+  const { send, subscribe } = useWS();
+  const { roomCode, strokesGroupsRef } = useRoom();
+  const { playerRole } = usePlayers();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const canvasContextRef = useRef<CanvasRenderingContext2D>(null);
+  const lineSegmentRef = useRef<number[]>([]);
+  const isHost = playerRole === "host";
 
   const automaticDraw = useCallback((s: SingleStroke) => {
     const ctx = canvasContextRef.current;
+    const strokesGroups = strokesGroupsRef.current;
     if (!ctx) return;
 
     const currentStrokeGroup = strokesGroups.at(-1);
@@ -525,15 +798,17 @@ function PictionaryMode() {
     const canvasElem = canvasRef.current;
     // Get the canvas 2d context
     const ctx = canvasElem?.getContext("2d");
+    const strokesGroups = strokesGroupsRef.current;
+
+    let lineSegment = lineSegmentRef.current;
 
     if (!canvasElem || !ctx) return;
+
     canvasContextRef.current = ctx;
     // Set defaults
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
     ctx.lineWidth = 10;
-
-    let lineSegment: number[] = [];
 
     const createNewGroup = () => {
       const newStrokeGroup: StrokeGroup = {
@@ -601,7 +876,7 @@ function PictionaryMode() {
     }
 
     function startStroke(e: PointerEvent) {
-      if (!ctx) return;
+      if (!ctx || !isHost) return;
 
       // Call the pen configuration function
       isDrawing = true;
@@ -624,7 +899,7 @@ function PictionaryMode() {
     }
 
     function interactiveDraw(e: PointerEvent) {
-      if (!ctx) return;
+      if (!ctx || !isHost) return;
 
       if (isThrottled) return;
 
@@ -644,7 +919,7 @@ function PictionaryMode() {
     }
 
     function endDraw() {
-      if (!ctx) return;
+      if (!ctx || !isHost) return;
       // ctx.closePath();
       lineSegment = [];
       isDrawing = false;
@@ -661,7 +936,7 @@ function PictionaryMode() {
       canvasElem.removeEventListener("pointerup", endDraw);
       canvasElem.removeEventListener("pointerout", endDraw);
     };
-  }, []);
+  }, [playState]);
 
   useEffect(() => {
     return subscribe((data) => {
@@ -672,26 +947,79 @@ function PictionaryMode() {
     });
   }, [subscribe]);
 
+  useEffect(() => {
+    // Reset the line segment and the strokeGroup at the end of each round
+    lineSegmentRef.current = [];
+    strokesGroupsRef.current = [];
+  }, [correctWord]);
+
+  useEffect(() => {
+    if (playState !== "round") setPlayState("round");
+  }, [currentRound]);
+
   return (
-    <div className="aspect-[1.5]">
-      <canvas
-        ref={canvasRef}
-        className="w-full h-full touch-none"
-        width={900}
-        height={600}
-      >
-        <div className="flex flex-col gap-y-2 p-3 justify-center">
-          <h1 className="text-xl">Uh oh :(</h1>
-          <p className="text-lg">
-            It seems your browser does not support the canvas element.
-          </p>
+    <div className="relative aspect-[1.5]">
+      {playState === "round" && (
+        <RoundTransition introTime={introTime} currRound={currentRound} />
+      )}
+
+      {playState === "guessWord" && (
+        <canvas
+          ref={canvasRef}
+          className={`w-full h-full touch-none ${playerRole !== "host" ? "pointer-events-none cursor-not-allowed opacity-80" : "cursor-crosshair"}`}
+          width={900}
+          height={600}
+        >
+          <div className="flex flex-col gap-y-2 p-3 justify-center">
+            <h1 className="text-xl">Uh oh :(</h1>
+            <p className="text-lg">
+              It seems your browser does not support the canvas element.
+            </p>
+          </div>
+        </canvas>
+      )}
+
+      {playState === "answerReveal" && (
+        <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
+          <span className="text-text-secondary font-bold">The word was</span>
+          <div className="text-4xl font-bold tracking-widest px-4 py-2 dark-pixel-border">
+            {correctWord ?? "Balablu!"}
+          </div>
         </div>
-      </canvas>
+      )}
+
+      <WordBlanks
+        length={currentWordLength}
+        correctWord={correctWord ?? "Balablu!"}
+        shouldShow={playState === "answerReveal"}
+      />
     </div>
   );
 }
 
-// function LinarovMode() {}
+const WordBlanks = ({
+  length,
+  correctWord,
+  shouldShow,
+}: {
+  length: number;
+  correctWord: string;
+  shouldShow: boolean;
+}) => (
+  <div className="absolute top-2 right-2 flex items-center justify-center gap-x-2">
+    {shouldShow
+      ? correctWord.split("").map((char, i) => (
+          <span key={i} className="text-2xl font-bold leading-tight">
+            {char}
+          </span>
+        ))
+      : Array.from({ length }, (_, i) => (
+          <span key={i} className="text-2xl font-bold">
+            _
+          </span>
+        ))}
+  </div>
+);
 
 function TriviaGameplay({
   playState,
@@ -712,7 +1040,6 @@ function TriviaGameplay({
 }) {
   const { subscribe } = useWS();
   const { playerId, playerRole, roomPlayers } = usePlayers();
-  const currRoundText = `Round ${currentRound}`;
 
   const [correctStatus, setCorrectStatus] = useState<boolean | null>(null);
   const statusClass =
@@ -755,18 +1082,7 @@ function TriviaGameplay({
   return (
     <div className={`relative h-72 max-h-90 overflow-scroll ${statusClass}`}>
       {playState === "round" && (
-        <div className="flex items-center justify-center absolute inset-0 z-10 bg-surface opacity-90 text-center">
-          <div>
-            <span
-              className="inline-block text-5xl text-accent overflow-hidden whitespace-nowrap border-r-4 border-accent mx-auto my-0"
-              style={{
-                animation: `typing ${introTime / 1000 - 0.5}s steps(${currRoundText.length}, end) forwards, blink 0.5s step-end 6`,
-              }}
-            >
-              {currRoundText}
-            </span>
-          </div>
-        </div>
+        <RoundTransition introTime={introTime} currRound={currentRound} />
       )}
 
       {playState === "question" && playerRole === "player" && (
@@ -801,6 +1117,30 @@ function TriviaGameplay({
           Currently Reviewing answers! (ui to be worked on soon, loll)
         </div>
       )}
+    </div>
+  );
+}
+
+function RoundTransition({
+  introTime,
+  currRound,
+}: {
+  introTime: number;
+  currRound: number;
+}) {
+  const currRoundText = `Round ${currRound}`;
+  return (
+    <div className="flex items-center justify-center absolute inset-0 z-10 bg-surface opacity-90 text-center">
+      <div>
+        <span
+          className="inline-block text-5xl text-accent overflow-hidden whitespace-nowrap border-r-4 border-accent mx-auto my-0"
+          style={{
+            animation: `typing ${introTime / 1000 - 0.5}s steps(${currRoundText.length}, end) forwards, blink 0.5s step-end 6`,
+          }}
+        >
+          {currRoundText}
+        </span>
+      </div>
     </div>
   );
 }
@@ -1015,14 +1355,6 @@ function TriviaSetup({ mobileMode }: { mobileMode: boolean }) {
     }
 
     if (roomPlayers.length < 2) {
-      const multiPlayerReminderBank = [
-        "You need a friend to play, Invite someone!",
-        "Solo mode unlocked. Loll, invite someone to play!",
-        "Are you lonely? Invite another player!",
-        "You need at least one friend to proceed!",
-        "Clown, you need at least 1 more player to start a game!",
-      ];
-
       const message =
         multiPlayerReminderBank[
           Math.floor(Math.random() * multiPlayerReminderBank.length)

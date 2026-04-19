@@ -1,16 +1,33 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import type { ChatMessage } from "../../types/chat";
+import { useRoom } from "./room-context";
 
 const ChatContext = createContext<{
   messages: ChatMessage[];
   setMessages: React.Dispatch<React.SetStateAction<ChatMessage[]>>;
+  copyRoomLink: () => void;
 } | null>(null);
 
 function ChatProvider({ children }: { children: ReactNode }) {
+  const { roomCode } = useRoom();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
+  const copyInviteLink = () => {
+    if (!roomCode) return;
+
+    const roomLink = window.origin + "?" + roomCode;
+    navigator.clipboard.writeText(roomLink);
+    const message = {
+      type: "copiedLink",
+      msg: "Room link copied to clipboard!",
+    } as const;
+    setMessages((prev) => [...prev, message]);
+  };
+
   return (
-    <ChatContext.Provider value={{ messages, setMessages }}>
+    <ChatContext.Provider
+      value={{ messages, setMessages, copyRoomLink: copyInviteLink }}
+    >
       {children}
     </ChatContext.Provider>
   );
