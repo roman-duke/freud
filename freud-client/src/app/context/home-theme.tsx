@@ -51,6 +51,7 @@ function MusicThemeProvider({
       .catch((err) => console.warn("[theme music] failed to load:", err));
 
     const handleVisibilityChange = () => {
+      console.log(silentAudioRef.current);
       if (!silentAudioRef.current) return;
 
       if (document.hidden) {
