@@ -55,8 +55,6 @@ function MusicThemeProvider({
         silentAudioRef.current?.pause();
         pauseAudio();
         audioCtx.suspend();
-      } else {
-        resumeAudioLoop();
       }
     };
 

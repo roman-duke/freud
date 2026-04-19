@@ -25,14 +25,15 @@ export default function Home() {
   const { resumeAudioLoop } = useMusicTheme();
 
   useEffect(() => {
-    document.addEventListener("click", resumeAudioLoop, { once: true });
+    // Unlock and start the background music loop on user click
+    document.addEventListener("click", resumeAudioLoop);
 
     // Also, unlock all the sound effects on click
     document.addEventListener("click", unlock);
 
     return () => {
-      document.removeEventListener("click", resumeAudioLoop);
       document.removeEventListener("click", unlock);
+      document.removeEventListener("click", resumeAudioLoop);
     };
   }, []);
 
