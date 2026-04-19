@@ -376,6 +376,30 @@ function handleGameAction(
       return;
     }
 
+    case "updateStrokes": {
+      const stroke = gameService.updateStrokes(payload.roomId, {
+        id: payload.id,
+        line: payload.line,
+      });
+
+      // TODO: Unimplemnted error message
+      if (!stroke) return;
+
+      broadcastMessage({
+        type: "multiple",
+        roomId: payload.roomId,
+        message: {
+          type: "stroke",
+          payload: {
+            ...stroke,
+          },
+        },
+        ignoreRecipients: [socket.playerId ?? ""],
+      });
+
+      return;
+    }
+
     case "createQuestions": {
       const roomId = payload.roomId;
       gameService.createQuiz(roomId, payload.questions);

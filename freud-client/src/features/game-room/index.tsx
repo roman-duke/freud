@@ -30,6 +30,7 @@ import { usePlayers } from "../../app/context/player-context";
 import { clamp, toOrdinal, usernameShortener } from "../../utils";
 import { play, stop } from "../home/hooks/sound-effects";
 import { useMusicTheme } from "../../app/context/home-theme";
+import type { Line, SingleStroke, StrokeGroup } from "../../types/stroke";
 
 export default function GameRoom() {
   const gameRoomRef = useRef<HTMLDivElement | null>(null);
@@ -233,7 +234,7 @@ function Player({
 function MainArea({ isMobile }: { isMobile: boolean }) {
   // const { subscribe } = useWS();
   const { setMessages } = useChat();
-  const { roomPlayers } = usePlayers();
+  const { playerRole, roomPlayers } = usePlayers();
   const { roomCode, roomState, gameMode } = useRoom();
 
   const copyInviteLink = () => {
@@ -250,12 +251,16 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
 
   return (
     <div className="relative flex flex-col [grid-area:canvas] bg-surface-2 pixel-border">
-      {roomState === "setup" && <GameSetup copyLink={copyInviteLink} />}
+      {roomState === "setup" && playerRole === "host" && (
+        <GameSetup copyLink={copyInviteLink} />
+      )}
 
       {(roomState === "config" || roomState === "active") &&
         ((gameMode === "trivia" && <TriviaMode isMobile={isMobile} />) ||
           (gameMode === "pictionary" && <PictionaryMode />) ||
           (gameMode === "linarov" && <div>Linarov Mode</div>))}
+
+      {playerRole === "player" && <PictionaryMode />}
 
       {roomState === "finished" && <FinalLeaderboard players={roomPlayers} />}
       <ChatBubbles />
@@ -489,15 +494,97 @@ function TriviaMode({ isMobile }: { isMobile: boolean }) {
 }
 
 function PictionaryMode() {
+  const { roomCode, strokesGroups } = useRoom();
+  const { send, subscribe } = useWS();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const canvasContextRef = useRef<CanvasRenderingContext2D>(null);
+
+  const automaticDraw = useCallback((s: SingleStroke) => {
+    const ctx = canvasContextRef.current;
+    if (!ctx) return;
+
+    const currentStrokeGroup = strokesGroups.at(-1);
+    if (currentStrokeGroup?.id === s.id) {
+      currentStrokeGroup.lines.push(s.line);
+    } else {
+      ctx.beginPath();
+      // Move to the start point
+      ctx.moveTo(s.line[3], s.line[4]);
+      strokesGroups.push({ id: s.id, lines: [s.line] });
+    }
+
+    // Update the necessary presets
+    ctx.lineWidth = s.line[2];
+
+    ctx.lineTo(s.line[3], s.line[4]);
+    ctx.lineTo(s.line[5], s.line[6]);
+    ctx.stroke();
+  }, []);
 
   useEffect(() => {
     const canvasElem = canvasRef.current;
-    if (!canvasElem) return;
-
     // Get the canvas 2d context
-    const ctx = canvasElem.getContext("2d");
+    const ctx = canvasElem?.getContext("2d");
+
+    if (!canvasElem || !ctx) return;
+    canvasContextRef.current = ctx;
+    // Set defaults
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.lineWidth = 10;
+
+    let lineSegment: number[] = [];
+
+    const createNewGroup = () => {
+      const newStrokeGroup: StrokeGroup = {
+        id: strokesGroups.length,
+        lines: [],
+      };
+
+      strokesGroups.push(newStrokeGroup);
+    };
+
+    //=========== TODO: This whole implementation is messy =========//
+    //=================== To be refactored later ===================//
+    const batchLineSegment = (x: number, y: number) => {
+      lineSegment.push(x, y);
+
+      if (lineSegment.length === 4) {
+        const presets = [0, 0, 10] as const;
+        const completeLineSegment = [
+          ...presets,
+          ...(lineSegment as [number, number, number, number]),
+        ] as Line;
+
+        const currStrokeGroup = strokesGroups.at(-1);
+        if (!currStrokeGroup) return;
+
+        currStrokeGroup.lines.push([...completeLineSegment]);
+
+        // Send the data over network
+        send({
+          type: "game",
+          body: {
+            type: "updateStrokes",
+            payload: {
+              roomId: roomCode,
+              id: currStrokeGroup.id,
+              line: completeLineSegment,
+            },
+          },
+        });
+
+        // Reset the line segments
+        lineSegment = [];
+      }
+    };
+    //==============================================================//
+
+    // Drawing only begins when a stroke has started
     let isDrawing = false;
+
+    // useful for throttling
+    let isThrottled = false;
 
     function getScaledCoordinates({ x, y }: { x: number; y: number }) {
       if (!canvasElem) return;
@@ -513,25 +600,23 @@ function PictionaryMode() {
       };
     }
 
-    function configurePen() {
-      if (!ctx) return;
-
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      ctx.lineWidth = 10;
-    }
-
     function startStroke(e: PointerEvent) {
       if (!ctx) return;
 
       // Call the pen configuration function
-      configurePen();
       isDrawing = true;
 
       ctx.beginPath();
 
+      // Create a new stroke group
+      createNewGroup();
+
       const coord = getScaledCoordinates({ x: e.offsetX, y: e.offsetY });
       if (!coord) return;
+
+      // Batch the line segments immediately
+      batchLineSegment(coord.x, coord.y);
+      batchLineSegment(coord.x, coord.y);
 
       ctx.moveTo(coord.x, coord.y);
       ctx.lineTo(coord.x, coord.y);
@@ -541,18 +626,27 @@ function PictionaryMode() {
     function interactiveDraw(e: PointerEvent) {
       if (!ctx) return;
 
+      if (isThrottled) return;
+
       if (isDrawing) {
         const coord = getScaledCoordinates({ x: e.offsetX, y: e.offsetY });
         if (!coord) return;
 
-        ctx.lineTo(coord.x, coord.y);
-        ctx.stroke();
+        isThrottled = true;
+        requestAnimationFrame(() => {
+          batchLineSegment(coord.x, coord.y);
+          isThrottled = false;
+
+          ctx.lineTo(coord.x, coord.y);
+          ctx.stroke();
+        });
       }
     }
 
     function endDraw() {
       if (!ctx) return;
       ctx.closePath();
+      lineSegment = [];
       isDrawing = false;
     }
 
@@ -560,7 +654,23 @@ function PictionaryMode() {
     canvasElem.addEventListener("pointermove", interactiveDraw);
     canvasElem.addEventListener("pointerup", endDraw);
     canvasElem.addEventListener("pointerout", endDraw);
+
+    return () => {
+      canvasElem.removeEventListener("pointerdown", startStroke);
+      canvasElem.removeEventListener("pointermove", interactiveDraw);
+      canvasElem.removeEventListener("pointerup", endDraw);
+      canvasElem.removeEventListener("pointerout", endDraw);
+    };
   }, []);
+
+  useEffect(() => {
+    return subscribe((data) => {
+      if (data.type === "stroke") {
+        const stroke = data.payload;
+        automaticDraw(stroke);
+      }
+    });
+  }, [subscribe]);
 
   return (
     <div className="aspect-[1.5]">

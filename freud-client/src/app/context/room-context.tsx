@@ -1,17 +1,20 @@
 import {
   createContext,
   useContext,
+  useRef,
   useState,
   type Dispatch,
   type ReactNode,
   type SetStateAction,
 } from "react";
+import type { StrokeGroup } from "../../types/stroke";
 
 type RoomCode = string;
 export type RoomStateType = "setup" | "config" | "active" | "finished";
 export type GameModeType = "trivia" | "pictionary" | "linarov";
 
 const RoomContext = createContext<{
+  strokesGroups: StrokeGroup[];
   round: number;
   roomCode: RoomCode;
   roomState: RoomStateType;
@@ -30,9 +33,12 @@ function RoomProvider({ children }: { children: ReactNode }) {
   const [gameMode, setGameMode] = useState<GameModeType | null>(null);
   const [round, setRound] = useState(0);
 
+  const strokesGroupsRef = useRef<StrokeGroup[]>([]);
+
   return (
     <RoomContext.Provider
       value={{
+        strokesGroups: strokesGroupsRef.current,
         round,
         setRound,
         roomCode,

@@ -1,5 +1,6 @@
 import { CreateHost, CreatePlayer } from "../../schemas/player";
 import { Question } from "../../schemas/question";
+import { SingleStroke } from "../../schemas/stroke";
 import * as GameState from "../../state";
 import { Room } from "../../state";
 import { similarity } from "../../utils";
@@ -140,6 +141,21 @@ export const gameService = {
     const room = GameState.getRoom(roomId);
 
     return room;
+  },
+  updateStrokes: (roomId: string, s: SingleStroke) => {
+    // Add as a new stroke object to the strokes group if id is different
+    const room = GameState.getRoom(roomId);
+    if (!room) return;
+
+    const roomStrokes = room.strokes;
+    if (roomStrokes.at(-1)?.id === s.id) {
+      // Get the last line segment and push the latest line segment
+      roomStrokes.at(-1)?.lines.push(s.line);
+    } else {
+      roomStrokes.push({ id: s.id, lines: [s.line] });
+    }
+
+    return s;
   },
   createQuiz: (roomId: string, questions: Question[]) => {
     GameState.addQuestions(questions, roomId);

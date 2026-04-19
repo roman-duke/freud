@@ -1,6 +1,7 @@
 import type { GameModeType } from "../app/context/room-context";
 import type { Question } from "../features/game-room/lib/schema";
 import type { ChatMessage } from "./chat";
+import type { Line, SingleStroke } from "./stroke";
 
 export type GameActions =
   | {
@@ -21,6 +22,14 @@ export type GameActions =
       payload: {
         roomId: string;
         maxPlayers: number;
+      };
+    }
+  | {
+      type: "updateStrokes";
+      payload: {
+        roomId: string;
+        id: number;
+        line: Line;
       };
     }
   | {
@@ -81,6 +90,10 @@ export type AppMessageRes =
         maxPlayers: number;
         gameMode: GameModeType;
       };
+    }
+  | {
+      type: "stroke";
+      payload: SingleStroke;
     }
   | {
       type: "roundIntro";

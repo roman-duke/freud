@@ -3,6 +3,7 @@ import { createHostSchema, createPlayerSchema, Player } from "./player";
 import { WebSocket } from "ws";
 import { Question, questionSchema } from "./question";
 import { Room } from "../state";
+import { SingleStroke, singleStrokeGroupSchema } from "./stroke";
 
 const gameModeSchema = z.enum(["trivia", "pictionary", "linarov"]).nullable();
 export type GameMode = z.infer<typeof gameModeSchema>;
@@ -47,6 +48,13 @@ const gameMessageSchema = z.discriminatedUnion("type", [
     payload: z.object({
       roomId: z.string(),
       gameMode: gameModeSchema,
+    }),
+  }),
+  z.object({
+    type: z.literal("updateStrokes"),
+    payload: z.object({
+      roomId: z.string(),
+      ...singleStrokeGroupSchema.shape,
     }),
   }),
   z.object({
@@ -117,6 +125,10 @@ export type GameMessageRes =
   | {
       type: "chatMessage";
       payload: ChatMessage;
+    }
+  | {
+      type: "stroke";
+      payload: SingleStroke;
     }
   | {
       type: "gameSetting";

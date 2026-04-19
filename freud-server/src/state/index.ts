@@ -7,6 +7,7 @@
 
 import { Question } from "../schemas/question";
 import { GameMode } from "../schemas/socket";
+import { StrokeGroup } from "../schemas/stroke";
 import { adjectives, nouns } from "./memorable-words";
 
 // Now we have the room. A room can be viewed like a community that consists of
@@ -37,6 +38,7 @@ const createRoom = () => {
     maxPlayers: 4,
     status: "idle",
     roundAnswers: 0,
+    strokes: [],
     // Ideally, we should have null as the default state
     gameMode: null,
   };
@@ -189,10 +191,6 @@ export type Player = {
   role: "host" | "player";
 };
 
-// type QuestionState = Question & {
-//   id: string;
-// };
-
 export type Room = {
   host: string;
   chat: {
@@ -206,6 +204,7 @@ export type Room = {
   endAt: number;
   roundAnswers: number;
   gameMode: GameMode;
+  strokes: StrokeGroup[];
 
   // I think the "idle" state should represent the initial case where a host just created a room
   // The "active" state should represent when the game session is currently ongoing
