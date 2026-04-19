@@ -1244,6 +1244,7 @@ function FillInBlankQuestion({
 
       <input
         autoFocus
+        enterKeyHint="send"
         className="mt-5 border-b text-center w-full outline-0"
         placeholder="Enter answer here..."
         onKeyDown={(e) => {
@@ -2530,6 +2531,7 @@ function ChatInput() {
   return (
     <div className="bg-surface-2 relative [grid-area:chatInput] chat-input pl-1 pr-5">
       <input
+        enterKeyHint="send"
         value={inputVal}
         onChange={handleInputChange}
         onKeyDown={handleKeyDown}
