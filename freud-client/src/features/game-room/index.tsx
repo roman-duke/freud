@@ -2506,11 +2506,8 @@ function ChatInput() {
       // Construct and update the messages state variable accordingly
       const message = {
         type: "userMessage",
-        author: "Eren Jaeger",
         msg: inputVal,
       } as const;
-
-      // setMessages((prev) => [...prev, message]);
 
       // Clear the inputVal
       setInputVal("");
