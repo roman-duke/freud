@@ -989,8 +989,8 @@ function PictionaryGameplay({
         <canvas
           ref={canvasRef}
           className={`w-full h-full touch-none ${playerRole !== "host" ? "pointer-events-none cursor-not-allowed opacity-80" : "cursor-crosshair"}`}
-          width={900}
-          height={600}
+          width={1800}
+          height={1200}
         >
           <div className="flex flex-col gap-y-2 p-3 justify-center">
             <h1 className="text-xl">Uh oh :(</h1>
