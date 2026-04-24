@@ -247,12 +247,14 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
 
   return (
     <div className="relative flex flex-col [grid-area:canvas] bg-surface-2 pixel-border">
-      {roomState === "setup" && <GameSetup />}
+      {/* {roomState === "setup" && <GameSetup />}
 
       {(roomState === "config" || roomState === "active") &&
         ((gameMode === "trivia" && <TriviaMode isMobile={isMobile} />) ||
           (gameMode === "pictionary" && <PictionaryMode />) ||
-          (gameMode === "linarov" && <div>Linarov Mode</div>))}
+          (gameMode === "linarov" && <div>Linarov Mode</div>))} */}
+
+      <PictionaryGameplay />
 
       {roomState === "finished" && <FinalLeaderboard players={roomPlayers} />}
       <ChatBubbles />
@@ -806,10 +808,9 @@ function PictionaryGameplay({
       // Move to the start point
       ctx.moveTo(s.line[3], s.line[4]);
       strokesGroups.push({ id: s.id, lines: [s.line] });
+      // Update the necessary presets
+      ctx.lineWidth = s.line[2];
     }
-
-    // Update the necessary presets
-    ctx.lineWidth = s.line[2];
 
     ctx.lineTo(s.line[3], s.line[4]);
     ctx.lineTo(s.line[5], s.line[6]);
@@ -879,6 +880,7 @@ function PictionaryGameplay({
 
     // Drawing only begins when a stroke has started
     let isDrawing = false;
+    let isPenLifted = true;
 
     // useful for throttling
     let isThrottled = false;
@@ -902,6 +904,9 @@ function PictionaryGameplay({
 
       // Call the pen configuration function
       isDrawing = true;
+      isPenLifted = false;
+
+      canvasElem?.setPointerCapture(e.pointerId);
 
       ctx.beginPath();
 
@@ -926,16 +931,34 @@ function PictionaryGameplay({
       if (isThrottled) return;
 
       if (isDrawing) {
+        const rect = canvasElem?.getBoundingClientRect();
+        if (!rect) return;
+
+        const isOutsideCanvas =
+          e.clientX + 50 < rect.left ||
+          e.clientX - 50 > rect.right ||
+          e.clientY + 50 < rect.top ||
+          e.clientY - 50 > rect.bottom;
+
         const coord = getScaledCoordinates({ x: e.offsetX, y: e.offsetY });
         if (!coord) return;
 
         isThrottled = true;
         requestAnimationFrame(() => {
-          batchLineSegment(coord.x, coord.y);
           isThrottled = false;
 
-          ctx.lineTo(coord.x, coord.y);
-          ctx.stroke();
+          if (isPenLifted) {
+            isPenLifted = false;
+            ctx.moveTo(coord.x, coord.y);
+          } else {
+            batchLineSegment(coord.x, coord.y);
+            ctx.lineTo(coord.x, coord.y);
+            ctx.stroke();
+          }
+
+          if (isOutsideCanvas) {
+            isPenLifted = true;
+          }
         });
       }
     }
@@ -945,18 +968,19 @@ function PictionaryGameplay({
       // ctx.closePath();
       lineSegment = [];
       isDrawing = false;
+      isPenLifted = true;
     }
 
     canvasElem.addEventListener("pointerdown", startStroke);
     canvasElem.addEventListener("pointermove", interactiveDraw);
     canvasElem.addEventListener("pointerup", endDraw);
-    canvasElem.addEventListener("pointerout", endDraw);
+    // canvasElem.addEventListener("pointerout", endDraw);
 
     return () => {
       canvasElem.removeEventListener("pointerdown", startStroke);
       canvasElem.removeEventListener("pointermove", interactiveDraw);
       canvasElem.removeEventListener("pointerup", endDraw);
-      canvasElem.removeEventListener("pointerout", endDraw);
+      // canvasElem.removeEventListener("pointerout", endDraw);
     };
   }, [playState]);
 
@@ -975,9 +999,9 @@ function PictionaryGameplay({
     strokesGroupsRef.current = [];
   }, [correctWord]);
 
-  useEffect(() => {
-    if (playState !== "round") setPlayState("round");
-  }, [currentRound]);
+  // useEffect(() => {
+  //   if (playState !== "round") setPlayState("round");
+  // }, [currentRound]);
 
   return (
     <div className="relative aspect-[1.5]">
@@ -985,21 +1009,21 @@ function PictionaryGameplay({
         <RoundTransition introTime={introTime} currRound={currentRound} />
       )}
 
-      {playState === "guessWord" && (
-        <canvas
-          ref={canvasRef}
-          className={`w-full h-full touch-none ${playerRole !== "host" ? "pointer-events-none cursor-not-allowed opacity-80" : "cursor-crosshair"}`}
-          width={1800}
-          height={1200}
-        >
-          <div className="flex flex-col gap-y-2 p-3 justify-center">
-            <h1 className="text-xl">Uh oh :(</h1>
-            <p className="text-lg">
-              It seems your browser does not support the canvas element.
-            </p>
-          </div>
-        </canvas>
-      )}
+      {/* {playState === "guessWord" && ( */}
+      <canvas
+        ref={canvasRef}
+        className={`w-full h-full touch-none ${playerRole !== "host" ? "pointer-events-none cursor-not-allowed opacity-80" : "cursor-crosshair"}`}
+        width={1800}
+        height={1200}
+      >
+        <div className="flex flex-col gap-y-2 p-3 justify-center">
+          <h1 className="text-xl">Uh oh :(</h1>
+          <p className="text-lg">
+            It seems your browser does not support the canvas element.
+          </p>
+        </div>
+      </canvas>
+      {/* )} */}
 
       {playState === "answerReveal" && (
         <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
@@ -1443,7 +1467,9 @@ function AnswerReveal({
     <div className="flex flex-col md:flex-row gap-4 p-5 h-full">
       {/* Question with correct answer highlighted (Stacked on mobile and on the left column on desktop) */}
       <div className="flex-1 flex flex-col space-y-1">
-        <h1 className="py-3 text-success text-center font-bold text-xl">Correct Answer:</h1>
+        <h1 className="py-3 text-success text-center font-bold text-xl">
+          Correct Answer:
+        </h1>
 
         {question.type === "multipleChoice" &&
           answer.type === "multipleChoice" && (

@@ -127,6 +127,10 @@
     grid-template-rows: min-content min-content auto;
   }
 
+  canvas {
+    image-rendering: pixelated;
+  }
+
   .chat {
     width: 300px;
   }
