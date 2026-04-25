@@ -844,36 +844,44 @@ function PictionaryGameplay({
 
     //=========== TODO: This whole implementation is messy =========//
     //=================== To be refactored later ===================//
-    const batchLineSegment = (x: number, y: number) => {
+    const updateAndSendSegment = () => {
+      const presets = [0, 0, 10] as const;
+
+      // If the startPoint does not have a corresponding endPoint, then
+      // complete it by duplicating
+      const points =
+        lineSegment.length === 2
+          ? [...lineSegment, ...lineSegment]
+          : lineSegment;
+      const completeLineSegment = [...presets, ...points] as Line;
+
+      const currStrokeGroup = strokesGroups.at(-1);
+      if (!currStrokeGroup) return;
+
+      currStrokeGroup.lines.push([...completeLineSegment]);
+
+      // Send the line segment over network
+      send({
+        type: "game",
+        body: {
+          type: "updateStrokes",
+          payload: {
+            roomId: roomCode,
+            id: currStrokeGroup.id,
+            line: completeLineSegment,
+          },
+        },
+      });
+
+      // Reset the line segments
+      lineSegment = [];
+    };
+
+    const batchPointsToSegment = (x: number, y: number) => {
       lineSegment.push(x, y);
 
       if (lineSegment.length === 4) {
-        const presets = [0, 0, 10] as const;
-        const completeLineSegment = [
-          ...presets,
-          ...(lineSegment as [number, number, number, number]),
-        ] as Line;
-
-        const currStrokeGroup = strokesGroups.at(-1);
-        if (!currStrokeGroup) return;
-
-        currStrokeGroup.lines.push([...completeLineSegment]);
-
-        // Send the data over network
-        send({
-          type: "game",
-          body: {
-            type: "updateStrokes",
-            payload: {
-              roomId: roomCode,
-              id: currStrokeGroup.id,
-              line: completeLineSegment,
-            },
-          },
-        });
-
-        // Reset the line segments
-        lineSegment = [];
+        updateAndSendSegment();
       }
     };
     //==============================================================//
@@ -917,8 +925,8 @@ function PictionaryGameplay({
       if (!coord) return;
 
       // Batch the line segments immediately
-      batchLineSegment(coord.x, coord.y);
-      batchLineSegment(coord.x, coord.y);
+      batchPointsToSegment(coord.x, coord.y);
+      batchPointsToSegment(coord.x, coord.y);
 
       ctx.moveTo(coord.x, coord.y);
       ctx.lineTo(coord.x, coord.y);
@@ -951,7 +959,7 @@ function PictionaryGameplay({
             isPenLifted = false;
             ctx.moveTo(coord.x, coord.y);
           } else {
-            batchLineSegment(coord.x, coord.y);
+            batchPointsToSegment(coord.x, coord.y);
             ctx.lineTo(coord.x, coord.y);
             ctx.stroke();
           }
@@ -965,8 +973,9 @@ function PictionaryGameplay({
 
     function endDraw() {
       if (!ctx || !isHost) return;
-      // ctx.closePath();
-      lineSegment = [];
+
+      // Send over the lingering "line segment" (close it to form a point)
+      updateAndSendSegment();
       isDrawing = false;
       isPenLifted = true;
     }
