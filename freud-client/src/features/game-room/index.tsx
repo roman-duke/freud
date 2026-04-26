@@ -969,16 +969,15 @@ function PictionaryGameplay({
     function configurePen(ctx: CanvasRenderingContext2D) {
       const config = canvasConfRef.current;
       ctx.lineWidth = config.lineWidth;
-      console.log("Selected line weight", config.lineWidth);
       const selectedColor = PAINT_COLORS[config.color];
       ctx.strokeStyle = `rgba(${selectedColor[0]}, ${selectedColor[1]}, ${selectedColor[2]}, ${selectedColor[3]})`;
     }
 
     function startStroke(e: PointerEvent) {
-      if (!ctx || !isHost) return;
+      if (!ctx || !isHost || !canvasElem) return;
 
       if (canvasConfRef.current.drawingMode === "brush") {
-        canvasElem?.setPointerCapture(e.pointerId);
+        canvasElem.setPointerCapture(e.pointerId);
         isDrawing = true;
         isPenLifted = false;
 
@@ -1000,12 +999,17 @@ function PictionaryGameplay({
         ctx.lineTo(coord.x, coord.y);
         ctx.stroke();
       } else {
-        // This is where the flood fill function would be called
+        // If in fill mode, then apply a fill to the enclosed area
+        const coord = getScaledCoordinates({ x: e.offsetX, y: e.offsetY });
+        if (!coord) return;
+
+        floodFill(canvasElem, canvasConfRef.current.color, [coord.x, coord.y]);
       }
     }
 
     function interactiveDraw(e: PointerEvent) {
-      if (!ctx || !isHost || canvasConfRef.current.drawingMode === "fill") return;
+      if (!ctx || !isHost || canvasConfRef.current.drawingMode === "fill")
+        return;
 
       if (isThrottled) return;
 
@@ -1271,20 +1275,45 @@ function PictionaryGameplay({
         />
       </div>
 
-      <SketchTools configRef={canvasConfRef} />
+      <SketchTools configRef={canvasConfRef} cRef={canvasRef} />
     </>
   );
 }
 
 const STROKE_WEIGHTS = [5, 8, 12, 18, 25] as const;
 
-function SketchTools({ configRef }: { configRef: RefObject<StrokeConfig> }) {
+function SketchTools({
+  configRef,
+  cRef,
+}: {
+  configRef: RefObject<StrokeConfig>;
+  cRef: RefObject<HTMLCanvasElement | null>;
+}) {
   const [showPalette, setShowPalette] = useState(false);
   const [showWeights, setShowWeights] = useState(false);
+  const [drawMode, setDrawMode] =
+    useState<StrokeConfig["drawingMode"]>("brush");
   const config = configRef.current;
 
   const selectedRgba = PAINT_COLORS[config.color];
   const selectedCss = `rgb(${selectedRgba[0]}, ${selectedRgba[1]}, ${selectedRgba[2]})`;
+
+  const updateDrawMode = (mode: "brush" | "fill") => {
+    configRef.current = {
+      ...config,
+      drawingMode: mode,
+    };
+    setDrawMode(mode);
+  };
+
+  const clearCanvas = () => {
+    const canvasElem = cRef.current;
+    const ctx = canvasElem?.getContext("2d");
+
+    if (!ctx || !canvasElem) return;
+
+    ctx.clearRect(0, 0, canvasElem.width, canvasElem.height);
+  };
 
   return (
     <div className="relative">
@@ -1299,7 +1328,7 @@ function SketchTools({ configRef }: { configRef: RefObject<StrokeConfig> }) {
                   color: idx,
                 };
 
-                console.log(configRef.current)
+                console.log(configRef.current);
                 setShowPalette(false);
               }}
               className={`h-7 cursor-pointer ${idx === config.color ? "border-2 border-white" : ""}`}
@@ -1357,21 +1386,30 @@ function SketchTools({ configRef }: { configRef: RefObject<StrokeConfig> }) {
             <img
               src={StrokeRadius}
               className="animate-jitter"
-              style={{ width: config.lineWidth + 4, height: config.lineWidth + 4 }}
+              style={{
+                width: config.lineWidth + 4,
+                height: config.lineWidth + 4,
+              }}
             />
           </div>
         </div>
 
         {/* Pencil and Bucket Fill tool */}
         <div className="absolute left-1/2 -translate-x-1/2 flex">
-          <div className="bg-cyan-400 border-r-2">
+          <div
+            onClick={() => updateDrawMode("brush")}
+            className={`border-r-2 ${drawMode === "brush" ? "bg-accent" : "bg-surface-2"}`}
+          >
             <img
               src={Pencil}
               className="p-1 size-9 -rotate-10 animate-jitter"
             />
           </div>
 
-          <div className="bg-surface-2">
+          <div
+            onClick={() => updateDrawMode("fill")}
+            className={`${drawMode === "fill" ? "bg-accent" : "bg-surface-2"}`}
+          >
             <img
               src={Fill}
               className="p-1.5 size-9 w-10 object-cover animate-jitter"
@@ -1385,7 +1423,7 @@ function SketchTools({ configRef }: { configRef: RefObject<StrokeConfig> }) {
             <UndoIcon className="size-9 stroke-gray-50 animate-jitter" />
           </div>
 
-          <div className="bg-surface-2">
+          <div onClick={clearCanvas} className="bg-surface-2">
             <img src={Trash} className="size-9 animate-jitter" />
           </div>
         </div>
