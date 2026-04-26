@@ -55,6 +55,10 @@ function MusicThemeProvider({
         silentAudioRef.current?.pause();
         pauseAudio();
         audioCtx.suspend();
+      } else if (isPlayingRef.current === false && sourceRef.current === null) {
+        // Tab became visible again — resume the loop
+        resumeAudioLoop();
+        silentAudioRef.current?.play().catch(() => {});
       }
     };
 
@@ -83,7 +87,7 @@ function MusicThemeProvider({
     silentAudioRef.current = silentAudio;
   };
 
-  const playOnce = () => {
+  const playOnce = async () => {
     //========== This is particularly for just iOS audio ============//
     unlockIOSAudio();
     //===============================================================//
@@ -96,8 +100,11 @@ function MusicThemeProvider({
 
     // Resume context if browser suspended it (most browsers require user interaction)
     if (audioCtx.state === "suspended") {
-      audioCtx.resume();
+      await audioCtx.resume();
     }
+
+    // Re-check after async resume — user may have paused in the meantime
+    if (!isPlayingRef.current) return;
 
     const source = audioCtx.createBufferSource();
     source.buffer = buffer;
