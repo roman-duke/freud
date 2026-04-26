@@ -46,7 +46,7 @@ import { clamp, toOrdinal, usernameShortener } from "../../utils";
 import { play, stop } from "../home/hooks/sound-effects";
 import { useMusicTheme } from "../../app/context/home-theme";
 import type {
-  Line,
+  Command,
   SingleStroke,
   StrokeConfig,
   StrokeGroup,
@@ -854,215 +854,13 @@ function PictionaryGameplay({
     drawingMode: "brush",
   });
 
-  const automaticDraw = useCallback((s: SingleStroke) => {
-    const ctx = canvasContextRef.current;
-    const strokesGroups = strokesGroupsRef.current;
-    if (!ctx) return;
-
-    const currentStrokeGroup = strokesGroups.at(-1);
-    if (currentStrokeGroup?.id === s.id) {
-      currentStrokeGroup.lines.push(s.line);
-    } else {
-      ctx.beginPath();
-      // Move to the start point
-      ctx.moveTo(s.line[3], s.line[4]);
-      strokesGroups.push({ id: s.id, lines: [s.line] });
-      // Update the necessary presets
-      ctx.lineWidth = s.line[2];
-    }
-
-    ctx.lineTo(s.line[3], s.line[4]);
-    ctx.lineTo(s.line[5], s.line[6]);
-    ctx.stroke();
-  }, []);
-
-  useEffect(() => {
-    const canvasElem = canvasRef.current;
-    // Get the canvas 2d context
-    const ctx = canvasElem?.getContext("2d");
-    const strokesGroups = strokesGroupsRef.current;
-
-    let lineSegment = lineSegmentRef.current;
-
-    if (!canvasElem || !ctx) return;
-
-    canvasContextRef.current = ctx;
-    // Set defaults
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
-    ctx.lineWidth = canvasConfRef.current.lineWidth;
-
-    const createNewGroup = () => {
-      const newStrokeGroup: StrokeGroup = {
-        id: strokesGroups.length,
-        lines: [],
-      };
-
-      strokesGroups.push(newStrokeGroup);
-    };
-
-    //=========== TODO: This whole implementation is messy =========//
-    //=================== To be refactored later ===================//
-    const updateAndSendSegment = () => {
-      const presets = [0, 0, 10] as const;
-
-      // If the startPoint does not have a corresponding endPoint, then
-      // complete it by duplicating
-      const points =
-        lineSegment.length === 2
-          ? [...lineSegment, ...lineSegment]
-          : lineSegment;
-      const completeLineSegment = [...presets, ...points] as Line;
-
-      const currStrokeGroup = strokesGroups.at(-1);
-      if (!currStrokeGroup) return;
-
-      currStrokeGroup.lines.push([...completeLineSegment]);
-
-      // Send the line segment over network
-      send({
-        type: "game",
-        body: {
-          type: "updateStrokes",
-          payload: {
-            roomId: roomCode,
-            id: currStrokeGroup.id,
-            line: completeLineSegment,
-          },
-        },
-      });
-
-      // Reset the line segments
-      lineSegment = [];
-    };
-
-    const batchPointsToSegment = (x: number, y: number) => {
-      lineSegment.push(x, y);
-
-      if (lineSegment.length === 4) {
-        updateAndSendSegment();
-      }
-    };
-    //==============================================================//
-
-    // Drawing only begins when a stroke has started
-    let isDrawing = false;
-    let isPenLifted = true;
-
-    // useful for throttling
-    let isThrottled = false;
-
-    function getScaledCoordinates({ x, y }: { x: number; y: number }) {
-      if (!canvasElem) return;
-
-      // Canvas Dimensions
-      const dimensions = canvasElem.getBoundingClientRect();
-      const xPoint = (x / dimensions.width) * canvasElem.width;
-      const yPoint = (y / dimensions.height) * canvasElem.height;
-
-      return {
-        x: xPoint,
-        y: yPoint,
-      };
-    }
-
-    function configurePen(ctx: CanvasRenderingContext2D) {
-      const config = canvasConfRef.current;
-      ctx.lineWidth = config.lineWidth;
-      const selectedColor = PAINT_COLORS[config.color];
-      ctx.strokeStyle = `rgba(${selectedColor[0]}, ${selectedColor[1]}, ${selectedColor[2]}, ${selectedColor[3]})`;
-    }
-
-    function startStroke(e: PointerEvent) {
-      if (!ctx || !isHost || !canvasElem) return;
-
-      if (canvasConfRef.current.drawingMode === "brush") {
-        canvasElem.setPointerCapture(e.pointerId);
-        isDrawing = true;
-        isPenLifted = false;
-
-        // Call the pen configuration function
-        configurePen(ctx);
-
-        // Create a new stroke group
-        ctx.beginPath();
-        createNewGroup();
-
-        const coord = getScaledCoordinates({ x: e.offsetX, y: e.offsetY });
-        if (!coord) return;
-
-        // Batch the line segments immediately
-        batchPointsToSegment(coord.x, coord.y);
-        batchPointsToSegment(coord.x, coord.y);
-
-        ctx.moveTo(coord.x, coord.y);
-        ctx.lineTo(coord.x, coord.y);
-        ctx.stroke();
-      } else {
-        // If in fill mode, then apply a fill to the enclosed area
-        const coord = getScaledCoordinates({ x: e.offsetX, y: e.offsetY });
-        if (!coord) return;
-
-        floodFill(canvasElem, canvasConfRef.current.color, [coord.x, coord.y]);
-      }
-    }
-
-    function interactiveDraw(e: PointerEvent) {
-      if (!ctx || !isHost || canvasConfRef.current.drawingMode === "fill")
-        return;
-
-      if (isThrottled) return;
-
-      if (isDrawing) {
-        const rect = canvasElem?.getBoundingClientRect();
-        if (!rect) return;
-
-        const isOutsideCanvas =
-          e.clientX + 50 < rect.left ||
-          e.clientX - 50 > rect.right ||
-          e.clientY + 50 < rect.top ||
-          e.clientY - 50 > rect.bottom;
-
-        const coord = getScaledCoordinates({ x: e.offsetX, y: e.offsetY });
-        if (!coord) return;
-
-        isThrottled = true;
-        requestAnimationFrame(() => {
-          isThrottled = false;
-
-          if (isPenLifted) {
-            isPenLifted = false;
-            ctx.moveTo(coord.x, coord.y);
-          } else {
-            batchPointsToSegment(coord.x, coord.y);
-            ctx.lineTo(coord.x, coord.y);
-            ctx.stroke();
-          }
-
-          if (isOutsideCanvas) {
-            isPenLifted = true;
-          }
-        });
-      }
-    }
-
-    function endDraw() {
-      if (!ctx || !isHost) return;
-
-      // Send over the lingering "line segment" (close it to form a point)
-      updateAndSendSegment();
-      isDrawing = false;
-      isPenLifted = true;
-    }
-
-    const COLOR_PRESETS = PAINT_COLORS;
-
-    // Application of the BFS algorithm to find the areas to fill
-    function floodFill(
+  // Application of the BFS algorithm to find the areas to fill
+  const floodFill = useCallback(
+    (
       canvasElem: HTMLCanvasElement,
       targetFill: number,
       startNode: [number, number],
-    ) {
+    ) => {
       const canvasCtx = canvasContextRef.current;
       if (!canvasCtx) return;
 
@@ -1101,7 +899,7 @@ function PictionaryGameplay({
 
         if (!markedNodes.has(nodePixelIdx)) {
           // Visit the node and mark it, updating the color in the process
-          setPixelColor(...currNode, ...COLOR_PRESETS[targetFill]);
+          setPixelColor(...currNode, ...PAINT_COLORS[targetFill]);
           markedNodes.add(nodePixelIdx);
 
           for (const node of findUnmarkedNeighbours(currNode)) {
@@ -1202,6 +1000,234 @@ function PictionaryGameplay({
         data[i + 3] = a;
       }
       //==============================================================================================//
+    },
+    [],
+  );
+
+  const automaticDraw = useCallback((s: SingleStroke) => {
+    const ctx = canvasContextRef.current;
+    const strokesGroups = strokesGroupsRef.current;
+    const canvasElem = canvasRef.current;
+    if (!ctx || !canvasElem) return;
+
+    const currentStrokeGroup = strokesGroups.at(-1);
+    if (s.command[0] === "brush") {
+      if (currentStrokeGroup?.id === s.id) {
+        currentStrokeGroup.commands.push(s.command);
+      } else {
+        ctx.beginPath();
+        // Move to the start point
+        ctx.moveTo(s.command[3], s.command[4]);
+        strokesGroups.push({ id: s.id, commands: [s.command] });
+        // Update the necessary presets
+        ctx.lineWidth = s.command[2];
+        const color = PAINT_COLORS[s.command[1]];
+        ctx.strokeStyle = `rgba(${color[0]}, ${color[1]}, ${color[2]}, ${color[3]})`;
+      }
+      ctx.lineTo(s.command[3], s.command[4]);
+      ctx.lineTo(s.command[5], s.command[6]);
+      ctx.stroke();
+    } else {
+      floodFill(canvasElem, s.command[1], [s.command[2], s.command[3]]);
+    }
+  }, []);
+
+  useEffect(() => {
+    const canvasElem = canvasRef.current;
+    // Get the canvas 2d context
+    const ctx = canvasElem?.getContext("2d");
+    const strokesGroups = strokesGroupsRef.current;
+
+    let lineSegment = lineSegmentRef.current;
+
+    if (!canvasElem || !ctx) return;
+
+    canvasContextRef.current = ctx;
+    // Set defaults
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.lineWidth = canvasConfRef.current.lineWidth;
+
+    const createNewGroup = () => {
+      const newStrokeGroup: StrokeGroup = {
+        id: strokesGroups.length,
+        commands: [],
+      };
+
+      strokesGroups.push(newStrokeGroup);
+    };
+
+    //=========== TODO: This whole implementation is messy =========//
+    //=================== To be refactored later ===================//
+    const updateAndSendCommand = (
+      opts: { type: "brush" } | { type: "fill"; x: number; y: number } = {
+        type: "brush",
+      },
+    ) => {
+      // Update the necessary presets
+      const config = canvasConfRef.current;
+
+      const currStrokeGroup = strokesGroups.at(-1);
+      if (!currStrokeGroup) return;
+
+      let command: Command;
+
+      if (opts.type === "brush") {
+        // If the startPoint does not have a corresponding endPoint, then
+        // complete it by duplicating
+        const points =
+          lineSegment.length === 2
+            ? [...lineSegment, ...lineSegment]
+            : lineSegment;
+        command = [
+          "brush",
+          config.color,
+          config.lineWidth,
+          ...points,
+        ] as Command;
+      } else {
+        command = ["fill", config.color, opts.x, opts.y];
+      }
+
+      // Update the command and then send it over network
+      currStrokeGroup.commands.push([...command]);
+      send({
+        type: "game",
+        body: {
+          type: "updateStrokes",
+          payload: {
+            roomId: roomCode,
+            id: currStrokeGroup.id,
+            command,
+          },
+        },
+      });
+
+      // Reset the line segments
+      lineSegment = [];
+    };
+
+    const batchPointsToSegment = (x: number, y: number) => {
+      lineSegment.push(x, y);
+
+      if (lineSegment.length === 4) {
+        updateAndSendCommand();
+      }
+    };
+    //==============================================================//
+
+    // Drawing only begins when a stroke has started
+    let isDrawing = false;
+    let isPenLifted = true;
+
+    // useful for throttling
+    let isThrottled = false;
+
+    function getScaledCoordinates({ x, y }: { x: number; y: number }) {
+      if (!canvasElem) return;
+
+      // Canvas Dimensions
+      const dimensions = canvasElem.getBoundingClientRect();
+      const xPoint = (x / dimensions.width) * canvasElem.width;
+      const yPoint = (y / dimensions.height) * canvasElem.height;
+
+      return {
+        x: xPoint,
+        y: yPoint,
+      };
+    }
+
+    function configurePen(ctx: CanvasRenderingContext2D) {
+      const config = canvasConfRef.current;
+      ctx.lineWidth = config.lineWidth;
+      const selectedColor = PAINT_COLORS[config.color];
+      ctx.strokeStyle = `rgba(${selectedColor[0]}, ${selectedColor[1]}, ${selectedColor[2]}, ${selectedColor[3]})`;
+    }
+
+    function startStroke(e: PointerEvent) {
+      if (!ctx || !isHost || !canvasElem) return;
+
+      if (canvasConfRef.current.drawingMode === "brush") {
+        canvasElem.setPointerCapture(e.pointerId);
+        isDrawing = true;
+        isPenLifted = false;
+
+        // Call the pen configuration function
+        configurePen(ctx);
+
+        // Create a new stroke group
+        ctx.beginPath();
+        createNewGroup();
+
+        const coord = getScaledCoordinates({ x: e.offsetX, y: e.offsetY });
+        if (!coord) return;
+
+        // Batch the line segments immediately
+        batchPointsToSegment(coord.x, coord.y);
+        batchPointsToSegment(coord.x, coord.y);
+
+        ctx.moveTo(coord.x, coord.y);
+        ctx.lineTo(coord.x, coord.y);
+        ctx.stroke();
+      } else {
+        // If in fill mode, then apply a fill to the enclosed area
+        const coord = getScaledCoordinates({ x: e.offsetX, y: e.offsetY });
+        if (!coord) return;
+
+        floodFill(canvasElem, canvasConfRef.current.color, [coord.x, coord.y]);
+        updateAndSendCommand({ type: "fill", x: coord.x, y: coord.y });
+      }
+    }
+
+    function interactiveDraw(e: PointerEvent) {
+      if (!ctx || !isHost || canvasConfRef.current.drawingMode === "fill")
+        return;
+
+      if (isThrottled) return;
+
+      if (isDrawing) {
+        const rect = canvasElem?.getBoundingClientRect();
+        if (!rect) return;
+
+        const isOutsideCanvas =
+          e.clientX + 50 < rect.left ||
+          e.clientX - 50 > rect.right ||
+          e.clientY + 50 < rect.top ||
+          e.clientY - 50 > rect.bottom;
+
+        const coord = getScaledCoordinates({ x: e.offsetX, y: e.offsetY });
+        if (!coord) return;
+
+        isThrottled = true;
+        requestAnimationFrame(() => {
+          isThrottled = false;
+
+          if (isPenLifted) {
+            isPenLifted = false;
+            ctx.moveTo(coord.x, coord.y);
+          } else {
+            batchPointsToSegment(coord.x, coord.y);
+            ctx.lineTo(coord.x, coord.y);
+            ctx.stroke();
+          }
+
+          if (isOutsideCanvas) {
+            isPenLifted = true;
+          }
+        });
+      }
+    }
+
+    function endDraw() {
+      if (!ctx || !isHost) return;
+
+      // Send over the lingering "line segment" (close it to form a point)
+      if (canvasConfRef.current.drawingMode === "brush") {
+        updateAndSendCommand();
+      }
+
+      isDrawing = false;
+      isPenLifted = true;
     }
 
     canvasElem.addEventListener("pointerdown", startStroke);
@@ -1275,7 +1301,7 @@ function PictionaryGameplay({
         />
       </div>
 
-      <SketchTools configRef={canvasConfRef} cRef={canvasRef} />
+      {isHost && <SketchTools configRef={canvasConfRef} cRef={canvasRef} />}
     </>
   );
 }
@@ -1327,8 +1353,6 @@ function SketchTools({
                   ...config,
                   color: idx,
                 };
-
-                console.log(configRef.current);
                 setShowPalette(false);
               }}
               className={`h-7 cursor-pointer ${idx === config.color ? "border-2 border-white" : ""}`}

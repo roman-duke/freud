@@ -1,26 +1,28 @@
 import z from "zod";
 
-export const singleStrokeGroupSchema = z.object({
+export const singleDrawGroupSchema = z.object({
   // This is the stroke id, to aid with the undo/redo functionality
   id: z.number(),
 
   // A line segment takes the following form:
-  // ["drawing mode", "color index", "line width", "startPointX", "startPointY", "endPointX", "endPointY"]
-  line: z.tuple([
-    z.number(),
-    z.number(),
-    z.number(),
-    z.number(),
-    z.number(),
-    z.number(),
-    z.number(),
+  // ["drawing mode", "color index", ["line width"], "startPointX", "startPointY", ["endPointX"], ["endPointY"]]
+  command: z.union([
+    z.tuple([
+      z.literal("brush"),
+      z.number(),
+      z.number(),
+      z.number(),
+      z.number(),
+      z.number(),
+      z.number(),
+    ]),
+    z.tuple([z.literal("fill"), z.number(), z.number(), z.number()]),
   ]),
 });
 
-export type SingleStroke = z.infer<typeof singleStrokeGroupSchema>;
+export type SingleDrawGroup = z.infer<typeof singleDrawGroupSchema>;
 
-// TODO: Update this bit to use proper mapped types
-export type StrokeGroup = {
-  id: SingleStroke["id"];
-  lines: SingleStroke["line"][];
+export type DrawGroup = {
+  id: SingleDrawGroup["id"];
+  commands: SingleDrawGroup["command"][];
 };

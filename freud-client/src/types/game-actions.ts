@@ -1,7 +1,7 @@
 import type { GameModeType } from "../app/context/room-context";
 import type { Question } from "../features/game-room/lib/schema";
 import type { ChatMessage } from "./chat";
-import type { Line, SingleStroke } from "./stroke";
+import type { Command, SingleStroke } from "./stroke";
 
 export type GameActions =
   | {
@@ -29,7 +29,7 @@ export type GameActions =
       payload: {
         roomId: string;
         id: number;
-        line: Line;
+        command: Command;
       };
     }
   | {

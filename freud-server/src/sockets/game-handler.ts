@@ -147,7 +147,7 @@ function handleGameAction(
               type: "roundWord",
               payload: {
                 drawTime: pictionaryQuestion.drawTime,
-                wordLength: pictionaryQuestion.word.length
+                wordLength: pictionaryQuestion.word.length,
               },
             }),
           );
@@ -454,13 +454,13 @@ function handleGameAction(
     }
 
     case "updateStrokes": {
-      const stroke = gameService.updateStrokes(payload.roomId, {
+      const c = gameService.updateStrokes(payload.roomId, {
         id: payload.id,
-        line: payload.line,
+        command: payload.command,
       });
 
       // TODO: Unimplemnted error message
-      if (!stroke) return;
+      if (!c) return;
 
       broadcastMessage({
         type: "multiple",
@@ -468,7 +468,7 @@ function handleGameAction(
         message: {
           type: "stroke",
           payload: {
-            ...stroke,
+            ...c,
           },
         },
         ignoreRecipients: [socket.playerId ?? ""],

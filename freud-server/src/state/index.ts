@@ -7,7 +7,7 @@
 
 import { Question } from "../schemas/question";
 import { GameMode } from "../schemas/socket";
-import { StrokeGroup } from "../schemas/stroke";
+import { DrawGroup } from "../schemas/stroke";
 import { adjectives, nouns } from "./memorable-words";
 
 // Now we have the room. A room can be viewed like a community that consists of
@@ -41,7 +41,7 @@ const createRoom = () => {
     gameMode: null,
     //================ These three properties should be grouped ==========//
     //==================== into the "pictionaryConfig" ===================//
-    strokes: [],
+    commandGroups: [],
     drawTime: 0,
     customWords: [],
     //====================================================================//
@@ -208,7 +208,7 @@ export type Room = {
   endAt: number;
   roundAnswers: number;
   gameMode: GameMode;
-  strokes: StrokeGroup[];
+  commandGroups: DrawGroup[];
   customWords: string[];
   drawTime: number;
 

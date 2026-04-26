@@ -1,6 +1,6 @@
 import { CreateHost, CreatePlayer } from "../../schemas/player";
 import { Question } from "../../schemas/question";
-import { SingleStroke } from "../../schemas/stroke";
+import { SingleDrawGroup } from "../../schemas/stroke";
 import * as GameState from "../../state";
 import { Room } from "../../state";
 import { similarity } from "../../utils";
@@ -143,17 +143,18 @@ export const gameService = {
 
     return room;
   },
-  updateStrokes: (roomId: string, s: SingleStroke) => {
+  updateStrokes: (roomId: string, s: SingleDrawGroup) => {
     // Add as a new stroke object to the strokes group if id is different
     const room = GameState.getRoom(roomId);
     if (!room) return;
 
-    const roomStrokes = room.strokes;
-    if (roomStrokes.at(-1)?.id === s.id) {
+    const roomCommandGroups = room.commandGroups;
+
+    if (s.command[0] === "brush" && roomCommandGroups.at(-1)?.id === s.id) {
       // Get the last line segment and push the latest line segment
-      roomStrokes.at(-1)?.lines.push(s.line);
+      roomCommandGroups.at(-1)?.commands.push(s.command);
     } else {
-      roomStrokes.push({ id: s.id, lines: [s.line] });
+      roomCommandGroups.push({ id: s.id, commands: [s.command] });
     }
 
     return s;
