@@ -16,3 +16,7 @@ export const timerIdsMap = new Map<
     roundEndId?: NodeJS.Timeout;
   }
 >();
+
+// Grace period timers for disconnected players. If the player reconnects
+// before the timer elapses, they are restored. Otherwise they are evicted.
+export const disconnectTimerMap = new Map<string, NodeJS.Timeout>();

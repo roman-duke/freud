@@ -300,14 +300,14 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
 
   return (
     <div className="relative flex flex-col [grid-area:canvas] bg-surface-2 pixel-border">
-      {/* {roomState === "setup" && <GameSetup />}
+      {roomState === "setup" && <GameSetup />}
 
       {(roomState === "config" || roomState === "active") &&
         ((gameMode === "trivia" && <TriviaMode isMobile={isMobile} />) ||
           (gameMode === "pictionary" && <PictionaryMode />) ||
-          (gameMode === "linarov" && <div>Linarov Mode</div>))} */}
+          (gameMode === "linarov" && <div>Linarov Mode</div>))}
 
-      <PictionaryGameplay />
+      {/* <PictionaryGameplay /> */}
 
       {roomState === "finished" && <FinalLeaderboard players={roomPlayers} />}
       <ChatBubbles />
@@ -1248,6 +1248,14 @@ function PictionaryGameplay({
       if (data.type === "stroke") {
         const stroke = data.payload;
         automaticDraw(stroke);
+      } else if (data.type === "clearCanvas") {
+        // Clear the canvas here
+        const canvasElem = canvasRef.current;
+        const ctx = canvasElem?.getContext("2d");
+
+        if (!ctx || !canvasElem) return;
+
+        ctx.clearRect(0, 0, canvasElem.width, canvasElem.height);
       }
     });
   }, [subscribe]);
@@ -1258,9 +1266,9 @@ function PictionaryGameplay({
     strokesGroupsRef.current = [];
   }, [correctWord]);
 
-  // useEffect(() => {
-  //   if (playState !== "round") setPlayState("round");
-  // }, [currentRound]);
+  useEffect(() => {
+    if (playState !== "round") setPlayState("round");
+  }, [currentRound]);
 
   return (
     <>
@@ -1269,21 +1277,21 @@ function PictionaryGameplay({
           <RoundTransition introTime={introTime} currRound={currentRound} />
         )}
 
-        {/* {playState === "guessWord" && ( */}
-        <canvas
-          ref={canvasRef}
-          className={`w-full h-full touch-none ${playerRole !== "host" ? "pointer-events-none cursor-not-allowed opacity-80" : "cursor-crosshair"}`}
-          width={900}
-          height={600}
-        >
-          <div className="flex flex-col gap-y-2 p-3 justify-center">
-            <h1 className="text-xl">Uh oh :(</h1>
-            <p className="text-lg">
-              It seems your browser does not support the canvas element.
-            </p>
-          </div>
-        </canvas>
-        {/* )} */}
+        {playState === "guessWord" && (
+          <canvas
+            ref={canvasRef}
+            className={`w-full h-full touch-none ${playerRole !== "host" ? "pointer-events-none cursor-not-allowed opacity-80" : "cursor-crosshair"}`}
+            width={900}
+            height={600}
+          >
+            <div className="flex flex-col gap-y-2 p-3 justify-center">
+              <h1 className="text-xl">Uh oh :(</h1>
+              <p className="text-lg">
+                It seems your browser does not support the canvas element.
+              </p>
+            </div>
+          </canvas>
+        )}
 
         {playState === "answerReveal" && (
           <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
@@ -1315,6 +1323,8 @@ function SketchTools({
   configRef: RefObject<StrokeConfig>;
   cRef: RefObject<HTMLCanvasElement | null>;
 }) {
+  const { send } = useWS();
+  const { roomCode } = useRoom();
   const [showPalette, setShowPalette] = useState(false);
   const [showWeights, setShowWeights] = useState(false);
   const [drawMode, setDrawMode] =
@@ -1339,6 +1349,17 @@ function SketchTools({
     if (!ctx || !canvasElem) return;
 
     ctx.clearRect(0, 0, canvasElem.width, canvasElem.height);
+
+    // Send request to the server
+    send({
+      type: "game",
+      body: {
+        type: "clearCanvas",
+        payload: {
+          roomId: roomCode,
+        },
+      },
+    });
   };
 
   return (
@@ -2928,6 +2949,7 @@ function ChatInput() {
   // const { setMessages } = useChat();
   const { roomCode } = useRoom();
   const { username } = useUsername();
+  const { playerId } = usePlayers();
   const [inputVal, setInputVal] = useState("");
   const inputValLength = inputVal.length;
 
@@ -2957,6 +2979,7 @@ function ChatInput() {
         body: {
           type: "userMessage",
           username,
+          playerId,
           roomId: roomCode,
           message: message.msg,
         },

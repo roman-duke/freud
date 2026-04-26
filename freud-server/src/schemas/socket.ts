@@ -18,6 +18,12 @@ const gameMessageSchema = z.discriminatedUnion("type", [
     payload: createPlayerSchema,
   }),
   z.object({
+    type: z.literal("rejoinRoom"),
+    payload: z.object({
+      playerId: z.uuidv4(),
+    }),
+  }),
+  z.object({
     type: z.literal("leaveRoom"),
     payload: z.object({
       playerId: z.uuidv4(),
@@ -68,6 +74,12 @@ const gameMessageSchema = z.discriminatedUnion("type", [
     }),
   }),
   z.object({
+    type: z.literal("clearCanvas"),
+    payload: z.object({
+      roomId: z.string(),
+    }),
+  }),
+  z.object({
     type: z.literal("submitAnswer"),
     payload: z.object({
       round: z.number(),
@@ -100,6 +112,7 @@ export const chatMessageSchema = z.discriminatedUnion("type", [
   z.object({
     ...baseFields,
     type: z.literal("userMessage"),
+    playerId: z.uuidv4(),
     username: z.string(),
   }),
   ...systemMessageSchema.options.map((type) =>
@@ -224,6 +237,12 @@ export type GameMessageRes =
       payload: {
         // More to be included here (the default game settings and other stuff)
         roomCode: string;
+      };
+    }
+  | {
+      type: "clearCanvas";
+      payload: {
+        roomId: string;
       };
     };
 

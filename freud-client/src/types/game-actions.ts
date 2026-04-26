@@ -68,6 +68,18 @@ export type GameActions =
         playerId: string;
         answer: string | number | boolean;
       };
+    }
+  | {
+      type: "rejoinRoom";
+      payload: {
+        playerId: string;
+      };
+    }
+  | {
+      type: "clearCanvas";
+      payload: {
+        roomId: string;
+      };
     };
 
 // Message requests via the web socket
@@ -81,8 +93,9 @@ export type AppMessageReq =
       body: {
         type: "userMessage";
         roomId: string;
-        username: string;
         message: string;
+        username: string;
+        playerId: string;
       };
     };
 
@@ -186,6 +199,12 @@ export type AppMessageRes =
       payload: {
         // More to be included here (the default game settings and other stuff)
         roomCode: string;
+      };
+    }
+  | {
+      type: "clearCanvas";
+      payload: {
+        roomId: string;
       };
     };
 

@@ -1,6 +1,6 @@
 import { GameMessageReq, GameMessageRes, GameSocket } from "../schemas/socket";
 import { gameService } from "../services/game";
-import { timerIdsMap, socketMap } from "./socket-map";
+import { timerIdsMap, socketMap, disconnectTimerMap } from "./socket-map";
 import {
   ClientQuestion,
   clientQuestionSchema,
@@ -283,6 +283,46 @@ function handleGameAction(
       return;
     }
 
+    case "rejoinRoom": {
+      const pendingDisconnect = disconnectTimerMap.get(payload.playerId);
+      if (!pendingDisconnect) return;
+
+      // Cancel the eviction timer
+      clearTimeout(pendingDisconnect);
+      disconnectTimerMap.delete(payload.playerId);
+
+      // Remap the new socket to this player
+      socket["playerId"] = payload.playerId;
+      socketMap.set(payload.playerId, socket);
+
+      // Look up the player's room and send the state back
+      const player = gameService.getPlayer(payload.playerId);
+      if (!player) return;
+
+      const roomDetails = gameService.getRoomDetails(player.roomId);
+      if (!roomDetails) return;
+
+      socket.send(
+        JSON.stringify({
+          type: "login",
+          payload: {
+            roomCode: player.roomId,
+          },
+        }),
+      );
+
+      socket.send(
+        JSON.stringify({
+          type: "roomJoin",
+          payload: {
+            ...roomDetails,
+          },
+        }),
+      );
+
+      return;
+    }
+
     case "joinRoom": {
       const res = gameService.joinGameRoom(payload);
       const roomDetails = gameService.getRoomDetails(payload.roomId);
@@ -469,6 +509,25 @@ function handleGameAction(
           type: "stroke",
           payload: {
             ...c,
+          },
+        },
+        ignoreRecipients: [socket.playerId ?? ""],
+      });
+
+      return;
+    }
+
+    case "clearCanvas": {
+      const room = gameService.updateRoom(payload.roomId, { commandGroups: [] });
+      if (!room) return;
+
+      broadcastMessage({
+        type: "multiple",
+        roomId: payload.roomId,
+        message: {
+          type: "clearCanvas",
+          payload: {
+            roomId: payload.roomId,
           },
         },
         ignoreRecipients: [socket.playerId ?? ""],

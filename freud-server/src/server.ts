@@ -10,8 +10,11 @@ import { GameSocket, socketMessageReqSchema } from "./schemas/socket";
 import { handleGameAction } from "./sockets/game-handler";
 import "dotenv/config";
 import { handleChatAction } from "./sockets/chat-handler";
+import { disconnectTimerMap, socketMap } from "./sockets/socket-map";
 import path from "path";
 import { toCyan } from "./utils";
+
+const DISCONNECT_GRACE_PERIOD = 15_000;
 
 const app: Express = express();
 const port = Number(process.env.EXPRESS_PORT) || 3001;
@@ -81,15 +84,26 @@ wss.on("connection", (socket: GameSocket) => {
   });
 
   socket.on("close", () => {
-    if (!socket.playerId) return;
-    const action = {
-      type: "leaveRoom",
-      payload: {
-        playerId: socket.playerId,
-      },
-    } as const;
+    const playerId = socket.playerId;
+    if (!playerId) return;
 
-    handleGameAction(action, socket);
+    // Remove the stale socket mapping immediately so broadcasts
+    // don't try to send to a dead connection
+    socketMap.delete(playerId);
+
+    // Start a grace period — only evict if the player doesn't reconnect in time
+    const timerId = setTimeout(() => {
+      disconnectTimerMap.delete(playerId);
+
+      const action = {
+        type: "leaveRoom",
+        payload: { playerId },
+      } as const;
+
+      handleGameAction(action, socket);
+    }, DISCONNECT_GRACE_PERIOD);
+
+    disconnectTimerMap.set(playerId, timerId);
   });
 
   // on initial connection, just send a greeting

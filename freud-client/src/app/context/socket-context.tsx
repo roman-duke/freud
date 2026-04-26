@@ -41,6 +41,7 @@ function WebSocketProvider({ children }: { children: ReactNode }) {
       wsRef.current.onclose = null;
       wsRef.current.onerror = null;
       wsRef.current.onmessage = null;
+      wsRef.current.close();
     }
   }, []);
 
