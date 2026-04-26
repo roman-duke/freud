@@ -55,10 +55,6 @@ function MusicThemeProvider({
         silentAudioRef.current?.pause();
         pauseAudio();
         audioCtx.suspend();
-      } else if (isPlayingRef.current === false && sourceRef.current === null) {
-        // Tab became visible again — resume the loop
-        resumeAudioLoop();
-        silentAudioRef.current?.play().catch(() => {});
       }
     };
 
@@ -102,9 +98,6 @@ function MusicThemeProvider({
     if (audioCtx.state === "suspended") {
       await audioCtx.resume();
     }
-
-    // Re-check after async resume — user may have paused in the meantime
-    if (!isPlayingRef.current) return;
 
     const source = audioCtx.createBufferSource();
     source.buffer = buffer;
