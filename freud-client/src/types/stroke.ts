@@ -7,9 +7,15 @@ export type StrokeGroup = {
   // A line segment takes the following form:
   // ["drawing mode", "color index", "line width", "startPointX", "startPointY", "endPointX", "endPointY"]
   lines: Line[];
-}
+};
 
 export type SingleStroke = {
-  id: number,
-  line: StrokeGroup["lines"][number],
-}
+  id: number;
+  line: StrokeGroup["lines"][number];
+};
+
+export type StrokeConfig = {
+  color: number;
+  lineWidth: number;
+  drawingMode: "brush" | "fill";
+};

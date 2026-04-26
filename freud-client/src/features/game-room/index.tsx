@@ -7,6 +7,7 @@ import {
   type ChangeEvent,
   type Dispatch,
   type KeyboardEvent,
+  type RefObject,
   type SetStateAction,
 } from "react";
 import Clock from "../../assets/icons/clock.png";
@@ -14,6 +15,7 @@ import Link from "../../assets/icons/link.png";
 import Pencil from "../../assets/icons/pencil-tool.png";
 import Fill from "../../assets/icons/fill-tool.png";
 import Trash from "../../assets/icons/trash.png";
+import StrokeRadius from "../../assets/icons/stroke-radius.png";
 import { images, multiPlayerReminderBank } from "../../lib";
 import type {
   PartialQuestionKeys,
@@ -43,7 +45,54 @@ import { usePlayers } from "../../app/context/player-context";
 import { clamp, toOrdinal, usernameShortener } from "../../utils";
 import { play, stop } from "../home/hooks/sound-effects";
 import { useMusicTheme } from "../../app/context/home-theme";
-import type { Line, SingleStroke, StrokeGroup } from "../../types/stroke";
+import type {
+  Line,
+  SingleStroke,
+  StrokeConfig,
+  StrokeGroup,
+} from "../../types/stroke";
+
+const PAINT_COLORS: [number, number, number, number][] = [
+  // Basics
+  [0, 0, 0, 255], // Black
+  [255, 255, 255, 255], // White
+  [128, 128, 128, 255], // Gray
+  [192, 192, 192, 255], // Silver
+
+  // Reds / Pinks
+  [255, 0, 0, 255], // Red
+  [220, 50, 80, 255], // Crimson
+  [255, 105, 180, 255], // Hot Pink
+  [178, 34, 34, 255], // Firebrick
+
+  // Oranges / Yellows
+  [255, 140, 0, 255], // Dark Orange
+  [255, 200, 0, 255], // Golden Yellow
+  [255, 255, 0, 255], // Yellow
+  [255, 165, 80, 255], // Coral
+
+  // Greens
+  [0, 180, 0, 255], // Green
+  [34, 139, 34, 255], // Forest Green
+  [0, 210, 140, 255], // Mint
+  [144, 238, 144, 255], // Light Green
+
+  // Blues
+  [0, 120, 255, 255], // Blue
+  [0, 50, 180, 255], // Navy
+  [0, 200, 255, 255], // Cyan
+  [70, 130, 180, 255], // Steel Blue
+
+  // Purples
+  [128, 0, 255, 255], // Purple
+  [180, 60, 220, 255], // Violet
+
+  // Browns / Earth
+  [139, 90, 43, 255], // Brown
+  [210, 180, 140, 255], // Tan
+  [245, 220, 180, 255], // Peach
+  [100, 65, 30, 255], // Dark Brown
+];
 
 export default function GameRoom() {
   const gameRoomRef = useRef<HTMLDivElement | null>(null);
@@ -799,6 +848,12 @@ function PictionaryGameplay({
   const lineSegmentRef = useRef<number[]>([]);
   const isHost = playerRole === "host";
 
+  const canvasConfRef = useRef<StrokeConfig>({
+    color: 0,
+    lineWidth: 12,
+    drawingMode: "brush",
+  });
+
   const automaticDraw = useCallback((s: SingleStroke) => {
     const ctx = canvasContextRef.current;
     const strokesGroups = strokesGroupsRef.current;
@@ -835,7 +890,7 @@ function PictionaryGameplay({
     // Set defaults
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
-    ctx.lineWidth = 10;
+    ctx.lineWidth = canvasConfRef.current.lineWidth;
 
     const createNewGroup = () => {
       const newStrokeGroup: StrokeGroup = {
@@ -911,39 +966,46 @@ function PictionaryGameplay({
       };
     }
 
+    function configurePen(ctx: CanvasRenderingContext2D) {
+      const config = canvasConfRef.current;
+      ctx.lineWidth = config.lineWidth;
+      console.log("Selected line weight", config.lineWidth);
+      const selectedColor = PAINT_COLORS[config.color];
+      ctx.strokeStyle = `rgba(${selectedColor[0]}, ${selectedColor[1]}, ${selectedColor[2]}, ${selectedColor[3]})`;
+    }
+
     function startStroke(e: PointerEvent) {
       if (!ctx || !isHost) return;
 
-      // Call the pen configuration function
-      isDrawing = true;
-      isPenLifted = false;
+      if (canvasConfRef.current.drawingMode === "brush") {
+        canvasElem?.setPointerCapture(e.pointerId);
+        isDrawing = true;
+        isPenLifted = false;
 
-      canvasElem?.setPointerCapture(e.pointerId);
-      // Basic test of the flood fill implementation
-      floodFill(canvasElem, Math.floor(Math.random() * 20), [
-        e.offsetX,
-        e.offsetY,
-      ]);
+        // Call the pen configuration function
+        configurePen(ctx);
 
-      ctx.beginPath();
+        // Create a new stroke group
+        ctx.beginPath();
+        createNewGroup();
 
-      // Create a new stroke group
-      createNewGroup();
+        const coord = getScaledCoordinates({ x: e.offsetX, y: e.offsetY });
+        if (!coord) return;
 
-      const coord = getScaledCoordinates({ x: e.offsetX, y: e.offsetY });
-      if (!coord) return;
+        // Batch the line segments immediately
+        batchPointsToSegment(coord.x, coord.y);
+        batchPointsToSegment(coord.x, coord.y);
 
-      // Batch the line segments immediately
-      batchPointsToSegment(coord.x, coord.y);
-      batchPointsToSegment(coord.x, coord.y);
-
-      ctx.moveTo(coord.x, coord.y);
-      ctx.lineTo(coord.x, coord.y);
-      ctx.stroke();
+        ctx.moveTo(coord.x, coord.y);
+        ctx.lineTo(coord.x, coord.y);
+        ctx.stroke();
+      } else {
+        // This is where the flood fill function would be called
+      }
     }
 
     function interactiveDraw(e: PointerEvent) {
-      if (!ctx || !isHost) return;
+      if (!ctx || !isHost || canvasConfRef.current.drawingMode === "fill") return;
 
       if (isThrottled) return;
 
@@ -989,41 +1051,7 @@ function PictionaryGameplay({
       isPenLifted = true;
     }
 
-    const COLOR_PRESETS = [
-      // Basics
-      [0, 0, 0, 255], // Black
-      [255, 255, 255, 255], // White
-      [128, 128, 128, 255], // Gray
-
-      // Reds / Pinks
-      [255, 0, 0, 255], // Red
-      [220, 50, 80, 255], // Crimson
-      [255, 105, 180, 255], // Hot Pink
-
-      // Oranges / Yellows
-      [255, 140, 0, 255], // Dark Orange
-      [255, 200, 0, 255], // Golden Yellow
-      [255, 255, 0, 255], // Yellow
-
-      // Greens
-      [0, 180, 0, 255], // Green
-      [34, 139, 34, 255], // Forest Green
-      [0, 210, 140, 255], // Mint
-
-      // Blues
-      [0, 120, 255, 255], // Blue
-      [0, 50, 180, 255], // Navy
-      [0, 200, 255, 255], // Cyan
-
-      // Purples
-      [128, 0, 255, 255], // Purple
-      [180, 60, 220, 255], // Violet
-
-      // Browns / Earth
-      [139, 90, 43, 255], // Brown
-      [210, 180, 140, 255], // Tan
-      [245, 220, 180, 255], // Peach
-    ] as [number, number, number, number][];
+    const COLOR_PRESETS = PAINT_COLORS;
 
     // Application of the BFS algorithm to find the areas to fill
     function floodFill(
@@ -1243,39 +1271,123 @@ function PictionaryGameplay({
         />
       </div>
 
-      <SketchTools />
+      <SketchTools configRef={canvasConfRef} />
     </>
   );
 }
 
-function SketchTools() {
+const STROKE_WEIGHTS = [5, 8, 12, 18, 25] as const;
+
+function SketchTools({ configRef }: { configRef: RefObject<StrokeConfig> }) {
+  const [showPalette, setShowPalette] = useState(false);
+  const [showWeights, setShowWeights] = useState(false);
+  const config = configRef.current;
+
+  const selectedRgba = PAINT_COLORS[config.color];
+  const selectedCss = `rgb(${selectedRgba[0]}, ${selectedRgba[1]}, ${selectedRgba[2]})`;
+
   return (
-    <div className="relative flex justify-between bg-surface">
-      {/* Color and line width tool */}
-      <div className="flex">
-        <div className="size-9 bg-cyan-400 border-r-2 border-r-background" />
-        <div className="size-9 bg-surface-2"></div>
-      </div>
+    <div className="relative">
+      {showPalette && (
+        <div className="absolute bottom-full left-0 right-0 grid grid-cols-13 w-full">
+          {PAINT_COLORS.map((color, idx) => (
+            <div
+              key={idx}
+              onClick={() => {
+                configRef.current = {
+                  ...config,
+                  color: idx,
+                };
 
-      {/* Pencil and Bucket Fill tool */}
-      <div className="absolute left-1/2 -translate-x-1/2 flex">
-        <div className="bg-cyan-400 border-r-2">
-          <img src={Pencil} className="p-1 size-9 -rotate-10 animate-jitter" />
+                console.log(configRef.current)
+                setShowPalette(false);
+              }}
+              className={`h-7 cursor-pointer ${idx === config.color ? "border-2 border-white" : ""}`}
+              style={{
+                backgroundColor: `rgb(${color[0]}, ${color[1]}, ${color[2]})`,
+              }}
+            />
+          ))}
+        </div>
+      )}
+
+      {showWeights && (
+        <div className="absolute bottom-full left-9 flex bg-surface-2">
+          {STROKE_WEIGHTS.map((weight) => (
+            <div
+              key={weight}
+              onClick={() => {
+                configRef.current = {
+                  ...config,
+                  lineWidth: weight,
+                };
+                setShowWeights(false);
+              }}
+              className={`flex items-center justify-center size-9 cursor-pointer ${weight === config.lineWidth ? "bg-accent" : ""}`}
+            >
+              <img
+                src={StrokeRadius}
+                className="animate-jitter"
+                style={{ width: weight + 4, height: weight + 4 }}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="flex justify-between bg-surface">
+        {/* Color and line width tool */}
+        <div className="flex">
+          <div
+            onClick={() => {
+              setShowPalette(!showPalette);
+              setShowWeights(false);
+            }}
+            className="size-9 cursor-pointer border-r-2 border-r-background"
+            style={{ backgroundColor: selectedCss }}
+          />
+
+          <div
+            onClick={() => {
+              setShowWeights(!showWeights);
+              setShowPalette(false);
+            }}
+            className="size-9 bg-surface-2 flex items-center justify-center cursor-pointer"
+          >
+            <img
+              src={StrokeRadius}
+              className="animate-jitter"
+              style={{ width: config.lineWidth + 4, height: config.lineWidth + 4 }}
+            />
+          </div>
         </div>
 
-        <div className="bg-surface-2">
-          <img src={Fill} className="p-1.5 size-9 w-10 object-cover animate-jitter" />
-        </div>
-      </div>
+        {/* Pencil and Bucket Fill tool */}
+        <div className="absolute left-1/2 -translate-x-1/2 flex">
+          <div className="bg-cyan-400 border-r-2">
+            <img
+              src={Pencil}
+              className="p-1 size-9 -rotate-10 animate-jitter"
+            />
+          </div>
 
-      {/* Undo and Trash tool */}
-      <div className="flex items-center">
-        <div className="bg-surface-2 border-r-2 border-r-background">
-          <UndoIcon className="size-9 stroke-gray-50 animate-jitter" />
+          <div className="bg-surface-2">
+            <img
+              src={Fill}
+              className="p-1.5 size-9 w-10 object-cover animate-jitter"
+            />
+          </div>
         </div>
 
-        <div className="bg-surface-2">
-          <img src={Trash} className="size-9 animate-jitter" />
+        {/* Undo and Trash tool */}
+        <div className="flex items-center">
+          <div className="bg-surface-2 border-r-2 border-r-background">
+            <UndoIcon className="size-9 stroke-gray-50 animate-jitter" />
+          </div>
+
+          <div className="bg-surface-2">
+            <img src={Trash} className="size-9 animate-jitter" />
+          </div>
         </div>
       </div>
     </div>
