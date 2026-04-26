@@ -915,6 +915,8 @@ function PictionaryGameplay({
       isPenLifted = false;
 
       canvasElem?.setPointerCapture(e.pointerId);
+      // Basic test of the flood fill implementation
+      floodFill(canvasElem, 12, [e.offsetX, e.offsetY]);
 
       ctx.beginPath();
 
@@ -980,6 +982,189 @@ function PictionaryGameplay({
       isPenLifted = true;
     }
 
+    const COLOR_PRESETS = [
+      // Basics
+      [0, 0, 0, 255], // Black
+      [255, 255, 255, 255], // White
+      [128, 128, 128, 255], // Gray
+
+      // Reds / Pinks
+      [255, 0, 0, 255], // Red
+      [220, 50, 80, 255], // Crimson
+      [255, 105, 180, 255], // Hot Pink
+
+      // Oranges / Yellows
+      [255, 140, 0, 255], // Dark Orange
+      [255, 200, 0, 255], // Golden Yellow
+      [255, 255, 0, 255], // Yellow
+
+      // Greens
+      [0, 180, 0, 255], // Green
+      [34, 139, 34, 255], // Forest Green
+      [0, 210, 140, 255], // Mint
+
+      // Blues
+      [0, 120, 255, 255], // Blue
+      [0, 50, 180, 255], // Navy
+      [0, 200, 255, 255], // Cyan
+
+      // Purples
+      [128, 0, 255, 255], // Purple
+      [180, 60, 220, 255], // Violet
+
+      // Browns / Earth
+      [139, 90, 43, 255], // Brown
+      [210, 180, 140, 255], // Tan
+      [245, 220, 180, 255], // Peach
+    ] as [number, number, number, number][];
+
+    // Application of the BFS algorithm to find the areas to fill
+    function floodFill(
+      canvasElem: HTMLCanvasElement,
+      targetFill: number,
+      startNode: [number, number],
+    ) {
+      const canvasCtx = canvasContextRef.current;
+      if (!canvasCtx) return;
+
+      const imageData = canvasCtx.getImageData(
+        0,
+        0,
+        canvasElem.width,
+        canvasElem.height,
+      );
+      const data = imageData?.data!;
+
+      if (!data) return;
+
+      // Get the pixel idx (in rgba) of the startNode pixel value
+      // As we use this internally to get the fill color and compare
+      // with any node we visit
+      const intStartNode = [
+        Math.trunc(startNode[0]),
+        Math.trunc(startNode[1]),
+      ] as [number, number];
+
+      const startNodeColor = getPixelColor(...intStartNode);
+
+      const markedNodes: Set<number> = new Set();
+      let queue: [number, number][] = [intStartNode];
+
+      let front = 0;
+
+      while (front < queue.length) {
+        // First, remove the first item from the queue
+        const currNode = queue[front];
+        front++;
+
+        // This is necessary because lookups happen by referential equality
+        const nodePixelIdx = getPixelIdx(...currNode);
+
+        if (!markedNodes.has(nodePixelIdx)) {
+          // Visit the node and mark it, updating the color in the process
+          setPixelColor(...currNode, ...COLOR_PRESETS[targetFill]);
+          markedNodes.add(nodePixelIdx);
+
+          for (const node of findUnmarkedNeighbours(currNode)) {
+            queue.push(node);
+          }
+        }
+      }
+
+      // At this point, we shall apply all the changes to the canvas in one fell swoop
+      canvasCtx.putImageData(imageData, 0, 0);
+
+      // Neighbours are determined by actual neighbours that have the same fill
+      // color as currFill
+      function findUnmarkedNeighbours(
+        // canvasElem: HTMLCanvasElement,
+        node: [number, number],
+      ) {
+        // We find neighbours by looking in the four cardinal directions
+        // from the current point, if they exist (there could be the case
+        // where we are at the edge points)
+        const neighbours = [] as [number, number][];
+        // This is actually the naive way of getting the cardinal points.
+        // Is there a faster way to do this?
+        for (let i = 0; i < 4; i++) {
+          const unitCardinals = [
+            [0, -1],
+            [1, 0],
+            [0, 1],
+            [-1, 0],
+          ];
+
+          const newXCoord = node[0] + unitCardinals[i][0];
+          const newYCoord = node[1] + unitCardinals[i][1];
+
+          if (
+            newXCoord < 0 ||
+            newXCoord >= canvasElem.width ||
+            newYCoord < 0 ||
+            newYCoord >= canvasElem.height
+          ) {
+            continue;
+          }
+
+          const newNode = [newXCoord, newYCoord] as [number, number];
+          const newNodePixelIdx = getPixelIdx(...newNode);
+
+          // Check if the neighbour is marked already and has the same fill as currFill;
+          // if so, just continue the search for unmarked neighbours
+          const currPixelIdx = getPixelIdx(...newNode);
+
+          if (
+            markedNodes.has(newNodePixelIdx) ||
+            !isSameColor(startNodeColor, currPixelIdx)
+          ) {
+            continue;
+          }
+
+          neighbours.push(newNode);
+        }
+
+        return neighbours;
+      }
+
+      //================================= Canvas Helper functions ===================================//
+      function getPixelIdx(x: number, y: number) {
+        // Each pixel has 4 values (each representing the r, g, b channels and then the alpha value)
+        return (y * canvasElem.width + x) * 4;
+      }
+
+      function isSameColor(c: number[], j: number) {
+        return (
+          c[0] === data[j] &&
+          c[1] === data[j + 1] &&
+          c[2] === data[j + 2] &&
+          c[3] === data[j + 3]
+        );
+      }
+
+      // // Helper function to get pixel current fill color
+      function getPixelColor(x: number, y: number) {
+        const i = getPixelIdx(x, y);
+        return [data[i], data[i + 1], data[i + 2], data[i + 3]];
+      }
+
+      // Helper function to set pixel current fill color
+      function setPixelColor(
+        x: number,
+        y: number,
+        r: number,
+        g: number,
+        b: number,
+        a = 255,
+      ) {
+        const i = getPixelIdx(x, y);
+        data[i] = r;
+        data[i + 1] = g;
+        data[i + 2] = b;
+        data[i + 3] = a;
+      }
+      //==============================================================================================//
+    }
+
     canvasElem.addEventListener("pointerdown", startStroke);
     canvasElem.addEventListener("pointermove", interactiveDraw);
     canvasElem.addEventListener("pointerup", endDraw);
@@ -1022,8 +1207,8 @@ function PictionaryGameplay({
       <canvas
         ref={canvasRef}
         className={`w-full h-full touch-none ${playerRole !== "host" ? "pointer-events-none cursor-not-allowed opacity-80" : "cursor-crosshair"}`}
-        width={1800}
-        height={1200}
+        width={450}
+        height={300}
       >
         <div className="flex flex-col gap-y-2 p-3 justify-center">
           <h1 className="text-xl">Uh oh :(</h1>
