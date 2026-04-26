@@ -11,6 +11,9 @@ import {
 } from "react";
 import Clock from "../../assets/icons/clock.png";
 import Link from "../../assets/icons/link.png";
+import Pencil from "../../assets/icons/pencil-tool.png";
+import Fill from "../../assets/icons/fill-tool.png";
+import Trash from "../../assets/icons/trash.png";
 import { images, multiPlayerReminderBank } from "../../lib";
 import type {
   PartialQuestionKeys,
@@ -24,6 +27,7 @@ import {
   submissionQuestionSchema,
 } from "./lib/schema";
 import DeleteIcon from "../../assets/icons/delete.svg?react";
+import UndoIcon from "../../assets/icons/undo.svg?react";
 import z from "zod";
 import { useWS } from "../../app/context/socket-context";
 import type { ChatMessage, UserChatMessage } from "../../types/chat";
@@ -916,7 +920,10 @@ function PictionaryGameplay({
 
       canvasElem?.setPointerCapture(e.pointerId);
       // Basic test of the flood fill implementation
-      floodFill(canvasElem, 12, [e.offsetX, e.offsetY]);
+      floodFill(canvasElem, Math.floor(Math.random() * 20), [
+        e.offsetX,
+        e.offsetY,
+      ]);
 
       ctx.beginPath();
 
@@ -1198,41 +1205,79 @@ function PictionaryGameplay({
   // }, [currentRound]);
 
   return (
-    <div className="relative aspect-[1.5]">
-      {playState === "round" && (
-        <RoundTransition introTime={introTime} currRound={currentRound} />
-      )}
+    <>
+      <div className="relative aspect-[1.5]">
+        {playState === "round" && (
+          <RoundTransition introTime={introTime} currRound={currentRound} />
+        )}
 
-      {/* {playState === "guessWord" && ( */}
-      <canvas
-        ref={canvasRef}
-        className={`w-full h-full touch-none ${playerRole !== "host" ? "pointer-events-none cursor-not-allowed opacity-80" : "cursor-crosshair"}`}
-        width={450}
-        height={300}
-      >
-        <div className="flex flex-col gap-y-2 p-3 justify-center">
-          <h1 className="text-xl">Uh oh :(</h1>
-          <p className="text-lg">
-            It seems your browser does not support the canvas element.
-          </p>
-        </div>
-      </canvas>
-      {/* )} */}
-
-      {playState === "answerReveal" && (
-        <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
-          <span className="text-text-secondary font-bold">The word was</span>
-          <div className="text-4xl font-bold tracking-widest px-4 py-2 dark-pixel-border">
-            {correctWord ?? "Balablu!"}
+        {/* {playState === "guessWord" && ( */}
+        <canvas
+          ref={canvasRef}
+          className={`w-full h-full touch-none ${playerRole !== "host" ? "pointer-events-none cursor-not-allowed opacity-80" : "cursor-crosshair"}`}
+          width={900}
+          height={600}
+        >
+          <div className="flex flex-col gap-y-2 p-3 justify-center">
+            <h1 className="text-xl">Uh oh :(</h1>
+            <p className="text-lg">
+              It seems your browser does not support the canvas element.
+            </p>
           </div>
-        </div>
-      )}
+        </canvas>
+        {/* )} */}
 
-      <WordBlanks
-        length={currentWordLength}
-        correctWord={correctWord ?? "Balablu!"}
-        shouldShow={playState === "answerReveal"}
-      />
+        {playState === "answerReveal" && (
+          <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
+            <span className="text-text-secondary font-bold">The word was</span>
+            <div className="text-4xl font-bold tracking-widest px-4 py-2 dark-pixel-border">
+              {correctWord ?? "Balablu!"}
+            </div>
+          </div>
+        )}
+
+        <WordBlanks
+          length={currentWordLength}
+          correctWord={correctWord ?? "Balablu!"}
+          shouldShow={playState === "answerReveal"}
+        />
+      </div>
+
+      <SketchTools />
+    </>
+  );
+}
+
+function SketchTools() {
+  return (
+    <div className="relative flex justify-between bg-surface">
+      {/* Color and line width tool */}
+      <div className="flex">
+        <div className="size-9 bg-cyan-400 border-r-2 border-r-background" />
+        <div className="size-9 bg-surface-2"></div>
+      </div>
+
+      {/* Pencil and Bucket Fill tool */}
+      <div className="absolute left-1/2 -translate-x-1/2 flex">
+        <div className="bg-cyan-400 border-r-2">
+          <img src={Pencil} className="p-1 size-9 -rotate-10 animate-jitter" />
+        </div>
+
+        <div className="bg-surface-2">
+          <img src={Fill} className="p-1.5 size-9 w-10 object-cover animate-jitter" />
+        </div>
+      </div>
+
+      {/* Undo and Trash tool */}
+      <div className="flex items-center">
+        <div className="bg-surface-2 border-r-2 border-r-background">
+          <UndoIcon className="size-9 stroke-gray-50 animate-jitter" />
+        </div>
+
+        <div className="bg-surface-2">
+          <img src={Trash} className="size-9 animate-jitter" />
+        </div>
+      </div>
     </div>
   );
 }
