@@ -26,6 +26,7 @@ function Route() {
         setRoute("home");
         setShowDisconnectModal(true);
       }, DISCONNECT_GRACE_PERIOD);
+      // This is to ensure that this is not the first time connection
     } else if (status === "connected" && wasDisconnectedRef.current) {
       clearTimeout(disconnectTimerRef.current);
       wasDisconnectedRef.current = false;

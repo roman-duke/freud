@@ -771,12 +771,14 @@ function PictionarySetup() {
                 </div>
 
                 {customWords.length > 3 && (
-                  <DeleteIcon
+                  <div
                     onClick={() => {
                       setCustomWords(customWords.filter((_, i) => i !== idx));
                     }}
-                    className="size-4 animate-jitter cursor-pointer"
-                  />
+                    className="animate-jitter cursor-pointer"
+                  >
+                    <DeleteIcon className="size-4" />
+                  </div>
                 )}
               </div>
             ))}
@@ -1465,7 +1467,9 @@ function SketchTools({
         {/* Undo and Trash tool */}
         <div className="flex items-center">
           <div className="bg-surface-2 border-r-2 border-r-background">
-            <UndoIcon className="size-9 stroke-gray-50 animate-jitter" />
+            <div className="animate-jitter">
+              <UndoIcon className="size-9 stroke-gray-50" />
+            </div>
           </div>
 
           <div onClick={clearCanvas} className="bg-surface-2">
@@ -2526,7 +2530,7 @@ function QuestionsPanel({
                           </div>
 
                           {dynamicQuestionOptions.length !== 2 && (
-                            <DeleteIcon
+                            <div
                               onClick={() => {
                                 if (dynamicQuestionOptions.length === 2) return;
                                 // Show the delete icons and allow for delete functionality otherwise
@@ -2537,8 +2541,10 @@ function QuestionsPanel({
                                   ),
                                 );
                               }}
-                              className="size-4 animate-jitter cursor-pointer"
-                            />
+                              className="animate-jitter cursor-pointer"
+                            >
+                              <DeleteIcon className="size-4" />
+                            </div>
                           )}
                         </div>
                       ))}
@@ -2753,7 +2759,9 @@ function QuestionsPanel({
                       }}
                       className="cursor-pointer"
                     >
-                      <DeleteIcon className="size-4 animate-jitter" />
+                      <div className="animate-jitter">
+                        <DeleteIcon className="size-4" />
+                      </div>
                     </div>
                   </div>
                 ))}
