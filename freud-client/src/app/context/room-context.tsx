@@ -8,7 +8,7 @@ import {
   type RefObject,
   type SetStateAction,
 } from "react";
-import type { StrokeGroup } from "../../types/stroke";
+import type { StrokeGroup } from "@/types/stroke";
 
 type RoomCode = string;
 export type RoomStateType = "setup" | "config" | "active" | "finished";

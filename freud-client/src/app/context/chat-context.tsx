@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
-import type { ChatMessage } from "../../types/chat";
+import type { ChatMessage } from "@/types/chat";
 import { useRoom } from "./room-context";
 
 const ChatContext = createContext<{

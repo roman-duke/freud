@@ -1,5 +1,5 @@
 import type { ReactNode, SubmitEvent } from "react";
-import { extractGameCode } from "../../utils";
+import { extractGameCode } from "@/utils";
 
 // Modals
 function ModalWrapper({ children }: { children: ReactNode }) {

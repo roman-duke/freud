@@ -6,7 +6,7 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
-import type { Player } from "../../types/game-actions";
+import type { Player } from "@/types/game-actions";
 
 type PlayerRole = "host" | "player";
 

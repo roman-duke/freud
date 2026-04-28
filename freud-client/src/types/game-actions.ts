@@ -1,5 +1,5 @@
-import type { GameModeType } from "../app/context/room-context";
-import type { Question } from "../features/game-room/lib/schema";
+import type { GameModeType } from "@/app/context/room-context";
+import type { Question } from "@/features/game-room/lib/schema";
 import type { ChatMessage } from "./chat";
 import type { Command, SingleStroke } from "./stroke";
 

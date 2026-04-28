@@ -1,24 +1,24 @@
 import AvatarPicker from "./components/avatar-picker";
-import { images as sprites, USERNAMES } from "../../lib";
-import { useWS } from "../../app/context/socket-context";
+import { images as sprites, USERNAMES } from "@/lib";
+import { useWS } from "@/app/context/socket-context";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { usePlayers } from "../../app/context/player-context";
-import { usePesudoRoute } from "../../app/context/pseudo-route-context";
+import { usePlayers } from "@/app/context/player-context";
+import { usePesudoRoute } from "@/app/context/pseudo-route-context";
 import {
   getRandomUsername,
   usernameShortener,
   uuid as uuidv4,
-} from "../../utils";
-import { useChat } from "../../app/context/chat-context";
-import type { AppMessageRes } from "../../types/game-actions";
-import { useRoom } from "../../app/context/room-context";
-import { useUsername } from "../../app/context/username-context";
+} from "@/utils";
+import { useChat } from "@/app/context/chat-context";
+import type { AppMessageRes } from "@/types/game-actions";
+import { useRoom } from "@/app/context/room-context";
+import { useUsername } from "@/app/context/username-context";
 import {
   InvalidRoomCodeModal,
   NotificationModal,
-} from "../../components/ui/notification-modal";
+} from "@/components/ui/notification-modal";
 import EnteringRoom from "./components/loading-state";
-import { useMusicTheme } from "../../app/context/home-theme";
+import { useMusicTheme } from "@/app/context/home-theme";
 import { play, unlock } from "./hooks/sound-effects";
 
 export default function Home() {

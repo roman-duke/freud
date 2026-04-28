@@ -9,7 +9,7 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
-import type { AppMessageReq, AppMessageRes } from "../../types/game-actions";
+import type { AppMessageReq, AppMessageRes } from "@/types/game-actions";
 
 const RECONNECT_BASE_DELAY = 1000;
 const MAX_RECONNECT_DELAY = 30000;

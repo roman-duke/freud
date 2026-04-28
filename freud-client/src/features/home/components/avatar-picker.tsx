@@ -1,7 +1,7 @@
 import { useEffect, type Dispatch, type SetStateAction } from "react";
-import RightArrow from "../../../assets/icons/next.png";
-import FairDie from "../../../assets/icons/fair-die.png";
-import { images } from "../../../lib";
+import RightArrow from "@/assets/icons/next.png";
+import FairDie from "@/assets/icons/fair-die.png";
+import { images } from "@/lib";
 
 export default function AvatarPicker({
   currAvatarIdx,

@@ -10,13 +10,13 @@ import {
   type RefObject,
   type SetStateAction,
 } from "react";
-import Clock from "../../assets/icons/clock.png";
-import Link from "../../assets/icons/link.png";
-import Pencil from "../../assets/icons/pencil-tool.png";
-import Fill from "../../assets/icons/fill-tool.png";
-import Trash from "../../assets/icons/trash.png";
-import StrokeRadius from "../../assets/icons/stroke-radius.png";
-import { images, multiPlayerReminderBank } from "../../lib";
+import Clock from "@/assets/icons/clock.png";
+import Link from "@/assets/icons/link.png";
+import Pencil from "@/assets/icons/pencil-tool.png";
+import Fill from "@/assets/icons/fill-tool.png";
+import Trash from "@/assets/icons/trash.png";
+import StrokeRadius from "@/assets/icons/stroke-radius.png";
+import { images, multiPlayerReminderBank } from "@/lib";
 import type {
   PartialQuestionKeys,
   Question,
@@ -28,29 +28,29 @@ import {
   pictionaryConfigSchema,
   submissionQuestionSchema,
 } from "./lib/schema";
-import DeleteIcon from "../../assets/icons/delete.svg?react";
-import UndoIcon from "../../assets/icons/undo.svg?react";
+import DeleteIcon from "@/assets/icons/delete.svg?react";
+import UndoIcon from "@/assets/icons/undo.svg?react";
 import z from "zod";
-import { useWS } from "../../app/context/socket-context";
-import type { ChatMessage, UserChatMessage } from "../../types/chat";
-import { useChat } from "../../app/context/chat-context";
+import { useWS } from "@/app/context/socket-context";
+import type { ChatMessage, UserChatMessage } from "@/types/chat";
+import { useChat } from "@/app/context/chat-context";
 import type {
   AppMessageRes,
   DistributiveOmit,
   Player,
-} from "../../types/game-actions";
-import { useRoom } from "../../app/context/room-context";
-import { useUsername } from "../../app/context/username-context";
-import { usePlayers } from "../../app/context/player-context";
-import { clamp, toOrdinal, usernameShortener } from "../../utils";
-import { play, stop } from "../home/hooks/sound-effects";
-import { useMusicTheme } from "../../app/context/home-theme";
+} from "@/types/game-actions";
+import { useRoom } from "@/app/context/room-context";
+import { useUsername } from "@/app/context/username-context";
+import { usePlayers } from "@/app/context/player-context";
+import { clamp, toOrdinal, usernameShortener } from "@/utils";
+import { play, stop } from "@/features/home/hooks/sound-effects";
+import { useMusicTheme } from "@/app/context/home-theme";
 import type {
   Command,
   SingleStroke,
   StrokeConfig,
   StrokeGroup,
-} from "../../types/stroke";
+} from "@/types/stroke";
 
 const PAINT_COLORS: [number, number, number, number][] = [
   // Basics

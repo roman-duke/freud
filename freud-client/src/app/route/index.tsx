@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import Home from "../../features/home";
-import GameRoom from "../../features/game-room";
-import { usePesudoRoute } from "../context/pseudo-route-context";
-import { useWS } from "../context/socket-context";
-import { usePlayers } from "../context/player-context";
-import { NotificationModal } from "../../components/ui/notification-modal";
+import Home from "@/features/home";
+import GameRoom from "@/features/game-room";
+import { usePesudoRoute } from "@/app/context/pseudo-route-context";
+import { useWS } from "@/app/context/socket-context";
+import { usePlayers } from "@/app/context/player-context";
+import { NotificationModal } from "@/components/ui/notification-modal";
 
 const DISCONNECT_GRACE_PERIOD = 15_000;
 
