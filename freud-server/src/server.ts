@@ -13,6 +13,7 @@ import { handleChatAction } from "./sockets/chat-handler";
 import { disconnectTimerMap, socketMap } from "./sockets/socket-map";
 import path from "path";
 import { toCyan } from "./utils";
+import routes from "./routes";
 
 const DISCONNECT_GRACE_PERIOD = 15_000;
 
@@ -34,6 +35,9 @@ app.use(
     res.status(500).send("Internal Server Error");
   },
 );
+
+// API routes
+app.use("/api", routes);
 
 // Serve built client static files
 app.use(express.static(path.join(__dirname, "../../freud-client/dist")));
