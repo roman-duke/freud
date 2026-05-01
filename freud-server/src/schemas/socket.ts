@@ -141,6 +141,8 @@ export type SocketMessageReq = z.infer<typeof socketMessageReqSchema>;
 
 export type GameSocket = WebSocket & {
   playerId?: string;
+  roomId?: string;
+  isAlive?: boolean;
 };
 
 // Response messages

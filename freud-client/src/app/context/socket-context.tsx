@@ -13,8 +13,13 @@ import type { AppMessageReq, AppMessageRes } from "@/types/game-actions";
 
 const RECONNECT_BASE_DELAY = 1000;
 const MAX_RECONNECT_DELAY = 30000;
+const HEARTBEAT_TIMEOUT = 10_000;
 
-type SocketConnection = "disconnected" | "connected" | "connecting";
+type SocketConnection =
+  | "disconnected"
+  | "connected"
+  | "connecting"
+  | "cleanDisconnect";
 type Listener = (arg: any) => void;
 
 const WebSocketContext = createContext<{
@@ -32,9 +37,11 @@ function WebSocketProvider({ children }: { children: ReactNode }) {
   const reconnectAttempt = useRef(0);
   const reconnectTimer = useRef<number | undefined>(undefined);
   const listenersRef = useRef(new Set<Listener>());
+  const heartbeatTimer = useRef<number | undefined>(undefined);
 
   const cleanup = useCallback(() => {
     clearTimeout(reconnectTimer.current);
+    clearTimeout(heartbeatTimer.current);
 
     if (wsRef.current) {
       wsRef.current.onopen = null;
@@ -66,12 +73,21 @@ function WebSocketProvider({ children }: { children: ReactNode }) {
       console.error("Websocket error:", error);
     };
 
+    const resetHeartbeat = () => {
+      clearTimeout(heartbeatTimer.current);
+      heartbeatTimer.current = setTimeout(() => {
+        ws.close();
+      }, HEARTBEAT_TIMEOUT);
+    };
+
     ws.onmessage = (msg) => {
       try {
         const data = JSON.parse(msg.data);
-        if (data.type === "WELCOME") return; // Ignore the Welcome message
-        // if (data.type === "pong") return; // Ignore heartbeat responses
-        // Fan out to all subscribers
+        if (data.type === "WELCOME") return;
+        if (data.type === "ping") {
+          resetHeartbeat();
+          return;
+        }
         listenersRef.current.forEach((fn) => fn(data));
       } catch {
         console.warn("Non-JSON message received:", msg.data);
@@ -79,9 +95,14 @@ function WebSocketProvider({ children }: { children: ReactNode }) {
     };
 
     ws.onclose = (msg) => {
+      clearTimeout(heartbeatTimer.current);
+
       // if the code is a 1000, then it means a clean close happened
       // in that case, we are not meant to attempt to reconnect
-      if (msg.code === 1000) return;
+      if (msg.code === 1000) {
+        setStatus("cleanDisconnect");
+        return;
+      }
 
       setStatus("disconnected");
 

@@ -15,7 +15,8 @@ import path from "path";
 import { toCyan } from "./utils";
 import routes from "./routes";
 
-const DISCONNECT_GRACE_PERIOD = 15_000;
+const DISCONNECT_GRACE_PERIOD = 10_000;
+const HEARTBEAT_INTERVAL = 5_000;
 
 const app: Express = express();
 const port = Number(process.env.EXPRESS_PORT) || 3001;
@@ -55,7 +56,26 @@ const server = app.listen(port, "0.0.0.0", () => {
 // running HTTP server
 const wss = new WebSocketServer({ server });
 
+const heartbeat = setInterval(() => {
+  wss.clients.forEach((ws) => {
+    const socket = ws as GameSocket;
+
+    if (!socket.isAlive) {
+      socket.terminate();
+      return;
+    }
+
+    socket.isAlive = false;
+    socket.ping();
+    socket.send(JSON.stringify({ type: "ping" }));
+  });
+}, HEARTBEAT_INTERVAL);
+
+wss.on("close", () => clearInterval(heartbeat));
+
 wss.on("connection", (socket: GameSocket) => {
+  socket.isAlive = true;
+  socket.on("pong", () => (socket.isAlive = true));
   socket.on("error", console.error);
 
   socket.on("message", (msg: RawData) => {

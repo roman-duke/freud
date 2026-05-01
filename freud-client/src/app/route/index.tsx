@@ -18,12 +18,13 @@ function Route() {
 
   useEffect(() => {
     // Only run the grace period logic when the user is in the game room
-    console.log("[Route] status:", status, "wasDisconnected:", wasDisconnectedRef.current);
     if (route !== "gameRoom") return;
 
-    if (status === "disconnected") {
+    if (status === "cleanDisconnect") {
+      setRoute("home");
+      setShowDisconnectModal(true);
+    } else if (status === "disconnected") {
       wasDisconnectedRef.current = true;
-      console.log("I have been set to true bro!");
       disconnectTimerRef.current = setTimeout(() => {
         setRoute("home");
         setShowDisconnectModal(true);
