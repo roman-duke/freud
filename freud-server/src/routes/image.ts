@@ -26,7 +26,7 @@ imageRouter.post(
       return;
     }
 
-    const processedImg = await processImage(uploadedFile.buffer, req.body);
+    const result = await processImage(uploadedFile, req.body);
   },
 );
 

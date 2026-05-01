@@ -1,17 +1,26 @@
-import { ImageProcessReq } from "../../schemas/image";
+import { Multer } from "multer";
+import {
+  ImageProcessReq,
+  ImageProcessRes,
+  imageProcessResSchema,
+} from "../../schemas/image";
+import sharp from "sharp";
 
-const PYTHON_SERVICE_URL =
-  process.env.PYTHON_SERVICE_URL || "http://localhost:5000";
+const CONTOUR_SERVICE_URL =
+  process.env.CONTOUR_SERVICE_URL || "http://localhost:5000";
 
 export async function processImage(
-  imageBuffer: Buffer,
+  imageFile: Express.Multer.File,
   payload: ImageProcessReq["body"],
-): Promise<unknown> {
-  // TODO: any preprocessing before forwarding to python service
+): Promise<ImageProcessRes> {
+  // Use sharp for quick pre-processing before encoding and sending to the
+  // contour service
+  const imageBuffer = imageFile.buffer;
+  const compressedImage = await imagePreProcess(imageBuffer);
 
   let endPoint: string;
   let body: BodyInit;
-  const image_data = Buffer.from(imageBuffer).toString("base64");
+  const image_data = Buffer.from(compressedImage).toString("base64");
 
   if (payload.mode === "linarov") {
     endPoint = "/detect-edges";
@@ -26,7 +35,7 @@ export async function processImage(
     });
   }
 
-  const response = await fetch(`${PYTHON_SERVICE_URL}${endPoint}`, {
+  const response = await fetch(`${CONTOUR_SERVICE_URL}${endPoint}`, {
     method: "POST",
     body,
   });
@@ -35,5 +44,27 @@ export async function processImage(
     throw new Error(`Python service error: ${response.status}`);
   }
 
-  return response.json();
+  const res = await response.json();
+  const parsedBody = imageProcessResSchema.safeParse(res);
+
+  if (parsedBody.error) {
+    throw new Error(`Internal Server Error`);
+  }
+
+  return parsedBody.data;
+}
+
+/**
+ * The only pre-processing that is currently happening is just the
+ * compression of the images
+ */
+async function imagePreProcess(imgBuffer: Buffer) {
+  const compressed = await sharp(imgBuffer)
+    .resize({
+      width: 1024,
+      withoutEnlargement: true,
+    })
+    .toBuffer();
+
+  return compressed;
 }
