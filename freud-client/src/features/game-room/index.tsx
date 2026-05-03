@@ -39,6 +39,7 @@ import type {
   AppMessageRes,
   DistributiveOmit,
   Player,
+  ProcessedImage,
 } from "@/types/game-actions";
 import { useRoom } from "@/app/context/room-context";
 import { useUsername } from "@/app/context/username-context";
@@ -851,6 +852,7 @@ function PictionaryGameplay({
   const canvasContextRef = useRef<CanvasRenderingContext2D>(null);
   const lineSegmentRef = useRef<number[]>([]);
   const isHost = playerRole === "host";
+  const [processedImage, setProcessedImage] = useState<ProcessedImage>();
 
   const canvasConfRef = useRef<StrokeConfig>({
     color: 0,
@@ -860,7 +862,7 @@ function PictionaryGameplay({
 
   // Linarov state management
   const [linarovState, setLinarovState] = useState<
-    "idle" | "processing" | "ready"
+    "idle" | "processing" | "ready" | "tracing"
   >("idle");
   const [linarovActive, setLinarovActive] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -951,6 +953,21 @@ function PictionaryGameplay({
     } finally {
       abortControllerRef.current = null;
     }
+  };
+
+  const handleEdgeReveal = () => {
+    // Trigger the broadcast of the edge reveal here
+    send({
+      type: "game",
+      body: {
+        type: "startImageReveal",
+        payload: {
+          roomId: roomCode,
+        },
+      },
+    });
+
+    setLinarovState("tracing");
   };
 
   // Application of the BFS algorithm to find the areas to fill
@@ -1130,6 +1147,75 @@ function PictionaryGameplay({
       floodFill(canvasElem, s.command[1], [s.command[2], s.command[3]]);
     }
   }, []);
+
+  const automaticTrace = (pImage: ProcessedImage) => {
+    // For now, this just works for canny and is pretty ishy
+    if (pImage.mode === "sobel") return;
+
+    const ctx = canvasContextRef.current;
+    const canvasElem = canvasRef.current;
+    if (!ctx || !canvasElem) return;
+
+    const duration = 10_000;
+
+    // Configs to test
+    ctx.strokeStyle = "black";
+    ctx.lineWidth = 2;
+
+    const contours = pImage.contours;
+    const [imWidth, imHeight] = [pImage.width, pImage.height];
+    const totalSegments = contours.reduce((sum, c) => sum + c.length, 0);
+    const msPerSegment = duration / totalSegments;
+    const segmentsPerTick = Math.max(1, Math.round(16 / msPerSegment));
+
+    // Function to get the scaled points (so that we can render it like the
+    // way css would render object-fit: contain)
+    const scaleX = canvasElem.width / imWidth;
+    const scaleY = canvasElem.height / imHeight;
+    const scale = Math.min(scaleX, scaleY);
+
+    // Calculate the offset
+    const offsetX = (canvasElem.width - imWidth * scale) / 2;
+    const offsetY = (canvasElem.height - imHeight * scale) / 2;
+
+    const transformPoint = (x: number, y: number) => ({
+      x: x * scale + offsetX,
+      y: y * scale + offsetY,
+    });
+
+    // This points to the particular point in the contour sequences to look into
+    // The first point indicates the row and the second indicates the column We
+    // use it to know when to move to another row and reset the column irrespective
+    // of segments left to render
+    let [cRow, cCol] = [0, 0];
+
+    const timerId = setInterval(() => {
+      ctx.beginPath();
+      for (let i = 0; i < segmentsPerTick; i++) {
+        const point = contours[cRow][cCol];
+        const { x, y } = transformPoint(point[0], point[1]);
+
+        // At the start of each row, basically call the moveTo method to that point
+        if (cCol === 0) {
+          ctx.moveTo(x, y);
+        }
+
+        ctx.lineTo(x, y);
+        // Increment the col idx, else move to a new row and reset the col idx if
+        // we have reached the end of this particular row
+        if (cCol < contours[cRow].length - 1) {
+          cCol += 1;
+        } else if (cRow < contours.length - 1) {
+          ((cRow += 1), (cCol = 0));
+        } else {
+          clearInterval(timerId);
+          break;
+        }
+      }
+      // Apply the stroke for this batch of segments
+      ctx.stroke();
+    }, 16);
+  };
 
   useEffect(() => {
     const canvasElem = canvasRef.current;
@@ -1340,7 +1426,7 @@ function PictionaryGameplay({
       canvasElem.removeEventListener("pointerup", endDraw);
       // canvasElem.removeEventListener("pointerout", endDraw);
     };
-  }, [playState, linarovActive]);
+  }, [playState, linarovActive, linarovState]);
 
   useEffect(() => {
     return subscribe((data) => {
@@ -1355,6 +1441,9 @@ function PictionaryGameplay({
         if (!ctx || !canvasElem) return;
 
         ctx.clearRect(0, 0, canvasElem.width, canvasElem.height);
+      } else if (data.type === "imageReveal") {
+        const pImage = data.payload.data;
+        automaticTrace(pImage);
       }
     });
   }, [subscribe]);
@@ -1379,7 +1468,7 @@ function PictionaryGameplay({
         {/* {playState === "guessWord" && (
         )} */}
         <>
-          {linarovActive && isHost ? (
+          {linarovActive && isHost && linarovState !== "tracing" ? (
             <LinarovUpload
               linarovState={linarovState}
               fileInputRef={fileInputRef}
@@ -1389,7 +1478,7 @@ function PictionaryGameplay({
             <>
               <canvas
                 ref={canvasRef}
-                className={`w-full h-full touch-none ${playerRole !== "host" ? "pointer-events-none cursor-not-allowed" : "cursor-crosshair"}`}
+                className={`w-full h-full touch-none ${playerRole !== "host" || linarovActive ? "pointer-events-none cursor-not-allowed" : "cursor-crosshair"}`}
                 width={900}
                 height={600}
               >
@@ -1429,12 +1518,13 @@ function PictionaryGameplay({
         />
       )}
 
-      {isHost && linarovActive && (
+      {isHost && linarovActive && linarovState !== "tracing" && (
         <LinarovControls
           linarovState={linarovState}
           fileInputRef={fileInputRef}
           onImageSelect={handleImageSelect}
           onBackToManual={handleLinarovToggle}
+          onImageProcessed={handleEdgeReveal}
         />
       )}
     </>
@@ -1634,7 +1724,7 @@ function LinarovUpload({
   fileInputRef,
   imagePreview,
 }: {
-  linarovState: "idle" | "processing" | "ready";
+  linarovState: "idle" | "processing" | "ready" | "tracing";
   fileInputRef: RefObject<HTMLInputElement | null>;
   imagePreview: string | null;
 }) {
@@ -1687,28 +1777,14 @@ function LinarovControls({
   fileInputRef,
   onImageSelect,
   onBackToManual,
+  onImageProcessed,
 }: {
-  linarovState: "idle" | "processing" | "ready";
+  linarovState: "idle" | "processing" | "ready" | "tracing";
   fileInputRef: RefObject<HTMLInputElement | null>;
   onImageSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onBackToManual: () => void;
+  onImageProcessed: () => void;
 }) {
-  const { send } = useWS();
-  const { roomCode } = useRoom();
-
-  const startEdgeReveal = () => {
-    // Trigger the broadcast of the edge reveal here
-    send({
-      type: "game",
-      body: {
-        type: "startImageReveal",
-        payload: {
-          roomId: roomCode,
-        },
-      },
-    });
-  };
-
   return (
     <div className="flex">
       <div className="border basis-1/2 px-5 py-2 gap-x-2 flex items-center">
@@ -1736,7 +1812,7 @@ function LinarovControls({
             ? "bg-[#1D9E75] text-white cursor-pointer"
             : "bg-gray-600 text-gray-400 cursor-not-allowed"
         }`}
-        onClick={startEdgeReveal}
+        onClick={onImageProcessed}
       >
         {linarovState === "processing"
           ? "Processing..."

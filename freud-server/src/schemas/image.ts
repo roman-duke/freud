@@ -21,6 +21,8 @@ const CannyResponse = z.object({
   mode: z.literal("canny"),
   num_contours: z.number(),
   contours: z.array(z.array(z.tuple([z.number(), z.number()]))),
+  width: z.number(),
+  height: z.number(),
 });
 
 const SobelResponse = z.object({

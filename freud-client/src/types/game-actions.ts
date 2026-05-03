@@ -212,6 +212,26 @@ export type AppMessageRes =
       payload: {
         roomId: string;
       };
+    }
+  | {
+      type: "imageReveal";
+      payload: {
+        data: ProcessedImage;
+      };
+    };
+
+export type ProcessedImage =
+  | {
+      mode: "canny";
+      num_contours: number;
+      contours: [number, number][][];
+      width: number;
+      height: number;
+    }
+  | {
+      num_stages: number;
+      mode: "sobel";
+      stages: string[];
     };
 
 export type Player = {
