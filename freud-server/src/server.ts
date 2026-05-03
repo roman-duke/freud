@@ -13,6 +13,7 @@ import { handleChatAction } from "./sockets/chat-handler";
 import { disconnectTimerMap, socketMap } from "./sockets/socket-map";
 import path from "path";
 import { toCyan } from "./utils";
+import cors from "cors";
 import routes from "./routes";
 
 const DISCONNECT_GRACE_PERIOD = 10_000;
@@ -23,6 +24,8 @@ const port = Number(process.env.EXPRESS_PORT) || 3001;
 
 // Configure express to handle JSON data
 app.use(express.json());
+
+app.use(cors()); // allow all origins
 
 // General error handling for now, to be updated later
 app.use(
