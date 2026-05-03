@@ -80,6 +80,12 @@ export type GameActions =
       payload: {
         roomId: string;
       };
+    }
+  | {
+      type: "startImageReveal";
+      payload: {
+        roomId: string;
+      };
     };
 
 // Message requests via the web socket

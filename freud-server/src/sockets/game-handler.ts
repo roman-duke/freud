@@ -1,4 +1,4 @@
-import { GameMessageReq, GameMessageRes, GameSocket } from "../schemas/socket";
+import { DistributiveOmit, GameMessageReq, GameMessageRes, GameSocket } from "../schemas/socket";
 import { gameService } from "../services/game";
 import { timerIdsMap, socketMap, disconnectTimerMap } from "./socket-map";
 import {
@@ -6,6 +6,7 @@ import {
   clientQuestionSchema,
   Question,
 } from "../schemas/question";
+import { ImageProcessRes } from "../schemas/image";
 // import { chatService } from "../services/chat";
 
 function handleGameAction(
@@ -252,8 +253,10 @@ function handleGameAction(
       const roomCode = gameService.createGameRoom(payload);
       if (!roomCode) return;
 
-      // Update the socket map to link the socket instance to the player Id
+      // Update the socket map to link the socket instance to both
+      // the player Id and the roomId
       if (!socketMap.has(payload.id)) {
+        socket["roomId"] = roomCode;
         socket["playerId"] = payload.id;
         socketMap.set(payload.id, socket);
       }
@@ -518,7 +521,9 @@ function handleGameAction(
     }
 
     case "clearCanvas": {
-      const room = gameService.updateRoom(payload.roomId, { commandGroups: [] });
+      const room = gameService.updateRoom(payload.roomId, {
+        commandGroups: [],
+      });
       if (!room) return;
 
       broadcastMessage({
@@ -612,15 +617,27 @@ function handleGameAction(
       }
 
       if (gameService.allRoomPlayersAnswered(roomId)) {
-        // const roomTimerId = roomTimerIdMap.get(roomId);
-        // if (!roomTimerId) {
-        //   // TODO: throw an error if the roomTimerId does not exist
-        //   return;
-        // }
-
         gameLoop(roomId).endRoundNow();
       }
 
+      return;
+    }
+
+    case "startImageReveal": {
+      const revealCallback = (data: DistributiveOmit<ImageProcessRes, "status">) => {
+        broadcastMessage({
+          type: "multiple",
+          roomId: payload.roomId,
+          message: {
+            type: "imageReveal",
+            payload: {
+              data,
+            },
+          },
+        });
+      };
+
+      gameService.getProcessedImage(payload.roomId, revealCallback);
       return;
     }
 

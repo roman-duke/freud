@@ -1,5 +1,7 @@
+import { ImageProcessRes } from "../../schemas/image";
 import { CreateHost, CreatePlayer } from "../../schemas/player";
 import { Question } from "../../schemas/question";
+import { DistributiveOmit } from "../../schemas/socket";
 import { SingleDrawGroup } from "../../schemas/stroke";
 import * as GameState from "../../state";
 import { Room } from "../../state";
@@ -207,6 +209,7 @@ export const gameService = {
   getPlayer: (playerId: string) => {
     return GameState.getPlayer(playerId);
   },
+  //============================= This needs massive rewrite ===========================//
   gradeAnswer: ({
     roomId,
     answer,
@@ -229,7 +232,7 @@ export const gameService = {
     if (!currentRoundQuestion) return;
     if (!room) return;
 
-    // Send an error message in the even that the role of this player is the host
+    // Send an error message in the event that the role of this player is the host
     if (room.host === playerId) {
       // TODO: Update this error message accordingly
       console.error("Hosts cannot submit answers!");
@@ -334,4 +337,29 @@ export const gameService = {
 
     return room.roundAnswers === roomPlayers.length ? true : false;
   },
+
+  //===================== Image Reveal service actions ====================//
+  storeProcessedImage: (roomId: string, p: Processed) => {
+    const room = GameState.getRoom(roomId);
+    if (!room) return;
+
+    GameState.updateRoom({ id: roomId, processedImage: p });
+  },
+  // TODO: contemplate if this bit should be part of the actual game review instead
+  getProcessedImage: (
+    roomId: string,
+    roundImage: (data: Processed) => void,
+  ) => {
+    const room = GameState.getRoom(roomId);
+    if (!room) return;
+
+    const pImg = room.processedImage;
+    if (!pImg) return;
+
+    // Call the callback to handle the broadcast of the image to the clients
+    roundImage(pImg);
+  },
+  //===================== Image Reveal service actions ====================//
 };
+
+type Processed = DistributiveOmit<ImageProcessRes, "status">;

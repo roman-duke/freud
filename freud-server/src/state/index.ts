@@ -5,8 +5,9 @@
 // point given that all games for now are just throwaway games and there's
 // currently no need for any form of game history or analytics.
 
+import { ImageProcessRes } from "../schemas/image";
 import { Question } from "../schemas/question";
-import { GameMode } from "../schemas/socket";
+import { DistributiveOmit, GameMode } from "../schemas/socket";
 import { DrawGroup } from "../schemas/stroke";
 import { adjectives, nouns } from "./memorable-words";
 
@@ -195,6 +196,8 @@ export type Player = {
   role: "host" | "player";
 };
 
+type ProcessedImage = DistributiveOmit<ImageProcessRes, "status">;
+
 export type Room = {
   host: string;
   chat: {
@@ -211,6 +214,7 @@ export type Room = {
   commandGroups: DrawGroup[];
   customWords: string[];
   drawTime: number;
+  processedImage?: ProcessedImage;
 
   // I think the "idle" state should represent the initial case where a host just created a room
   // The "active" state should represent when the game session is currently ongoing

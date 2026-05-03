@@ -4,6 +4,7 @@ import { WebSocket } from "ws";
 import { Question, questionSchema } from "./question";
 import { Room } from "../state";
 import { SingleDrawGroup, singleDrawGroupSchema } from "./stroke";
+import { ImageProcessRes } from "./image";
 
 const gameModeSchema = z.enum(["trivia", "pictionary", "linarov"]).nullable();
 export type GameMode = z.infer<typeof gameModeSchema>;
@@ -86,6 +87,12 @@ const gameMessageSchema = z.discriminatedUnion("type", [
       roomId: z.string(),
       playerId: z.string(),
       answer: z.union([z.number(), z.string(), z.boolean()]),
+    }),
+  }),
+  z.object({
+    type: z.literal("startImageReveal"),
+    payload: z.object({
+      roomId: z.string(),
     }),
   }),
 ]);
@@ -245,6 +252,12 @@ export type GameMessageRes =
       type: "clearCanvas";
       payload: {
         roomId: string;
+      };
+    }
+  | {
+      type: "imageReveal";
+      payload: {
+        data: DistributiveOmit<ImageProcessRes, "status">;
       };
     };
 

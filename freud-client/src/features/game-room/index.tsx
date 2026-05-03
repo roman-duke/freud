@@ -844,6 +844,7 @@ function PictionaryGameplay({
   currentWordLength: number;
 }) {
   const { send, subscribe } = useWS();
+  const { setMessages } = useChat();
   const { roomCode, strokesGroupsRef } = useRoom();
   const { playerRole } = usePlayers();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -881,11 +882,11 @@ function PictionaryGameplay({
       setLinarovActive(false);
     } else {
       setLinarovActive(true);
-      fileInputRef.current?.click();
+      // fileInputRef.current?.click();
     }
   };
 
-  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) {
       setLinarovActive(false);
@@ -895,12 +896,61 @@ function PictionaryGameplay({
     // Create a preview URL for the selected image
     const previewUrl = URL.createObjectURL(file);
     setImagePreview(previewUrl);
-
-    // TODO: Wire up the actual upload + processing API call here
     setLinarovState("processing");
 
     // Reset the input so the same file can be re-selected
     e.target.value = "";
+
+    const formData = new FormData();
+    formData.append("linarov-file", file);
+    formData.append("mode", "linarov");
+    formData.append("algorithm", "canny");
+    formData.append("roomId", roomCode);
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    try {
+      const baseUrl = import.meta.env.DEV
+        ? import.meta.env.VITE_FREUD_API_URL
+        : "";
+      const response = await fetch(`${baseUrl}/api/images/processImage`, {
+        method: "POST",
+        body: formData,
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        throw new Error("Image processing failed");
+      }
+
+      await response.json();
+
+      setLinarovState("ready");
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+      console.error("Image processing failed:", err);
+      setLinarovState("idle");
+      setLinarovActive(false);
+      setMessages((prev) => [
+        ...prev,
+        {
+          type: "imageProcessingError",
+          msg: "Unexpected error occurred during image processing",
+        },
+      ]);
+      setImagePreview((prev) => {
+        if (prev) {
+          URL.revokeObjectURL(prev);
+        }
+
+        return null;
+      });
+    } finally {
+      abortControllerRef.current = null;
+    }
   };
 
   // Application of the BFS algorithm to find the areas to fill
@@ -1084,7 +1134,7 @@ function PictionaryGameplay({
   useEffect(() => {
     const canvasElem = canvasRef.current;
     // Get the canvas 2d context
-    const ctx = canvasElem?.getContext("2d");
+    const ctx = canvasElem?.getContext("2d", { willReadFrequently: true });
     const strokesGroups = strokesGroupsRef.current;
 
     let lineSegment = lineSegmentRef.current;
@@ -1290,7 +1340,7 @@ function PictionaryGameplay({
       canvasElem.removeEventListener("pointerup", endDraw);
       // canvasElem.removeEventListener("pointerout", endDraw);
     };
-  }, [playState]);
+  }, [playState, linarovActive]);
 
   useEffect(() => {
     return subscribe((data) => {
@@ -1336,19 +1386,21 @@ function PictionaryGameplay({
               imagePreview={imagePreview}
             />
           ) : (
-            <canvas
-              ref={canvasRef}
-              className={`w-full h-full touch-none ${playerRole !== "host" ? "pointer-events-none cursor-not-allowed opacity-80" : "cursor-crosshair"}`}
-              width={900}
-              height={600}
-            >
-              <div className="flex flex-col gap-y-2 p-3 justify-center">
-                <h1 className="text-xl">Uh oh :(</h1>
-                <p className="text-lg">
-                  It seems your browser does not support the canvas element.
-                </p>
-              </div>
-            </canvas>
+            <>
+              <canvas
+                ref={canvasRef}
+                className={`w-full h-full touch-none ${playerRole !== "host" ? "pointer-events-none cursor-not-allowed" : "cursor-crosshair"}`}
+                width={900}
+                height={600}
+              >
+                <div className="flex flex-col gap-y-2 p-3 justify-center">
+                  <h1 className="text-xl">Uh oh :(</h1>
+                  <p className="text-lg">
+                    It seems your browser does not support the canvas element.
+                  </p>
+                </div>
+              </canvas>
+            </>
           )}
         </>
 
@@ -1522,7 +1574,6 @@ function SketchTools({
         <div className="absolute left-1/2 -translate-x-1/2 flex">
           <div
             onClick={() => {
-              if (linarovActive) onLinarovToggle();
               updateDrawMode("brush");
             }}
             className={`border-r-2 ${!linarovActive && drawMode === "brush" ? "bg-accent" : "bg-surface-2"}`}
@@ -1535,7 +1586,6 @@ function SketchTools({
 
           <div
             onClick={() => {
-              if (linarovActive) onLinarovToggle();
               updateDrawMode("fill");
             }}
             className={`border-r-2 ${!linarovActive && drawMode === "fill" ? "bg-accent" : "bg-surface-2"}`}
@@ -1547,7 +1597,12 @@ function SketchTools({
           </div>
 
           <div
-            onClick={onLinarovToggle}
+            onClick={() => {
+              onLinarovToggle();
+
+              // Also clear canvas in the event that user has opted to use the linarov tool
+              clearCanvas();
+            }}
             className={`${linarovActive ? "bg-accent" : "bg-surface-2"} flex items-center justify-center px-2 cursor-pointer`}
           >
             <img
@@ -1638,6 +1693,22 @@ function LinarovControls({
   onImageSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onBackToManual: () => void;
 }) {
+  const { send } = useWS();
+  const { roomCode } = useRoom();
+
+  const startEdgeReveal = () => {
+    // Trigger the broadcast of the edge reveal here
+    send({
+      type: "game",
+      body: {
+        type: "startImageReveal",
+        payload: {
+          roomId: roomCode,
+        },
+      },
+    });
+  };
+
   return (
     <div className="flex">
       <div className="border basis-1/2 px-5 py-2 gap-x-2 flex items-center">
@@ -1665,6 +1736,7 @@ function LinarovControls({
             ? "bg-[#1D9E75] text-white cursor-pointer"
             : "bg-gray-600 text-gray-400 cursor-not-allowed"
         }`}
+        onClick={startEdgeReveal}
       >
         {linarovState === "processing"
           ? "Processing..."
@@ -3111,6 +3183,7 @@ function ChatArea() {
         return "text-join";
       case "leftRoom":
       case "multiplayerReminder":
+      case "imageProcessingError":
         return "text-leave";
       case "roomOwner":
         return "text-owner";

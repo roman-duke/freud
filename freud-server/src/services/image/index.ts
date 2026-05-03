@@ -23,7 +23,7 @@ export async function processImage(
   const image_data = Buffer.from(compressedImage).toString("base64");
 
   if (payload.mode === "linarov") {
-    endPoint = "/detect-edges";
+    endPoint = "/detect_edges";
     body = JSON.stringify({
       image_data,
       mode: payload.algorithm,
@@ -37,6 +37,7 @@ export async function processImage(
 
   const response = await fetch(`${CONTOUR_SERVICE_URL}${endPoint}`, {
     method: "POST",
+    headers: { "Content-Type": "application/json" },
     body,
   });
 
@@ -60,6 +61,8 @@ export async function processImage(
  */
 async function imagePreProcess(imgBuffer: Buffer) {
   const compressed = await sharp(imgBuffer)
+    // Using "1024" because apparently it is a good enough default;
+    // it shall be tweaked accordingly.
     .resize({
       width: 1024,
       withoutEnlargement: true,

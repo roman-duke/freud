@@ -5,9 +5,11 @@ export const processImageSchema = z.object({
     z.object({
       mode: z.literal("linarov"),
       algorithm: z.enum(["canny", "sobel"]),
+      roomId: z.string(),
     }),
     z.object({
       mode: z.literal("pixel"),
+      roomId: z.string(),
     }),
   ]),
 });
