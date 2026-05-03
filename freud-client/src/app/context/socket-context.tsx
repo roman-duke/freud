@@ -67,6 +67,8 @@ function WebSocketProvider({ children }: { children: ReactNode }) {
     ws.onopen = () => {
       setStatus("connected");
       reconnectAttempt.current = 0;
+
+      console.log("I am successful!");
     };
 
     ws.onerror = (error) => {
@@ -96,6 +98,8 @@ function WebSocketProvider({ children }: { children: ReactNode }) {
 
     ws.onclose = (msg) => {
       clearTimeout(heartbeatTimer.current);
+
+      console.log("I am being called");
 
       // if the code is a 1000, then it means a clean close happened
       // in that case, we are not meant to attempt to reconnect
