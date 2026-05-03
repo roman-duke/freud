@@ -302,14 +302,12 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
 
   return (
     <div className="relative flex flex-col [grid-area:canvas] bg-surface-2 pixel-border">
-      {/* {roomState === "setup" && <GameSetup />} */}
+      {roomState === "setup" && <GameSetup />}
 
-      {/* {(roomState === "config" || roomState === "active") &&
+      {(roomState === "config" || roomState === "active") &&
         ((gameMode === "trivia" && <TriviaMode isMobile={isMobile} />) ||
           (gameMode === "pictionary" && <PictionaryMode />) ||
-          (gameMode === "linarov" && <div>Linarov Mode</div>))} */}
-
-      <PictionaryGameplay />
+          (gameMode === "linarov" && <div>Linarov Mode</div>))}
 
       {roomState === "finished" && <FinalLeaderboard players={roomPlayers} />}
       <ChatBubbles />
@@ -852,7 +850,6 @@ function PictionaryGameplay({
   const canvasContextRef = useRef<CanvasRenderingContext2D>(null);
   const lineSegmentRef = useRef<number[]>([]);
   const isHost = playerRole === "host";
-  const [processedImage, setProcessedImage] = useState<ProcessedImage>();
 
   const canvasConfRef = useRef<StrokeConfig>({
     color: 0,
@@ -1160,6 +1157,8 @@ function PictionaryGameplay({
 
     // Configs to test
     ctx.strokeStyle = "black";
+    // ctx.fillRect(0, 0, canvasElem.width, canvasElem.height);
+    // ctx.fillStyle = "black";
     ctx.lineWidth = 2;
 
     const contours = pImage.contours;
@@ -1188,9 +1187,17 @@ function PictionaryGameplay({
     // use it to know when to move to another row and reset the column irrespective
     // of segments left to render
     let [cRow, cCol] = [0, 0];
+    let lastX: number | undefined;
+    let lastY: number | undefined;
 
-    const timerId = setInterval(() => {
+    function tick() {
+      if (!ctx) return;
+
       ctx.beginPath();
+      if (lastX !== undefined && lastY !== undefined) {
+        ctx.moveTo(lastX, lastY);
+      }
+
       for (let i = 0; i < segmentsPerTick; i++) {
         const point = contours[cRow][cCol];
         const { x, y } = transformPoint(point[0], point[1]);
@@ -1201,6 +1208,8 @@ function PictionaryGameplay({
         }
 
         ctx.lineTo(x, y);
+        lastX = x;
+        lastY = y;
         // Increment the col idx, else move to a new row and reset the col idx if
         // we have reached the end of this particular row
         if (cCol < contours[cRow].length - 1) {
@@ -1208,13 +1217,19 @@ function PictionaryGameplay({
         } else if (cRow < contours.length - 1) {
           ((cRow += 1), (cCol = 0));
         } else {
-          clearInterval(timerId);
           break;
         }
       }
       // Apply the stroke for this batch of segments
       ctx.stroke();
-    }, 16);
+
+      // Schedule next tick only if there are segments remaining
+      if (cRow < contours.length - 1 || cCol < contours[cRow].length - 1) {
+        setTimeout(tick, 16);
+      }
+    }
+
+    setTimeout(tick, 16);
   };
 
   useEffect(() => {
@@ -1454,9 +1469,19 @@ function PictionaryGameplay({
     strokesGroupsRef.current = [];
   }, [correctWord]);
 
-  // useEffect(() => {
-  //   if (playState !== "round") setPlayState("round");
-  // }, [currentRound]);
+  useEffect(() => {
+    setLinarovActive(false);
+    setLinarovState("idle");
+
+    if (imagePreview) {
+      URL.revokeObjectURL(imagePreview);
+      setImagePreview(null);
+    }
+
+    if (playState !== "round") {
+      setPlayState("round");
+    }
+  }, [currentRound]);
 
   return (
     <>
@@ -1465,20 +1490,18 @@ function PictionaryGameplay({
           <RoundTransition introTime={introTime} currRound={currentRound} />
         )}
 
-        {/* {playState === "guessWord" && (
-        )} */}
-        <>
-          {linarovActive && isHost && linarovState !== "tracing" ? (
-            <LinarovUpload
-              linarovState={linarovState}
-              fileInputRef={fileInputRef}
-              imagePreview={imagePreview}
-            />
-          ) : (
-            <>
+        {playState === "guessWord" && (
+          <>
+            {linarovActive && isHost && linarovState !== "tracing" ? (
+              <LinarovUpload
+                linarovState={linarovState}
+                fileInputRef={fileInputRef}
+                imagePreview={imagePreview}
+              />
+            ) : (
               <canvas
                 ref={canvasRef}
-                className={`w-full h-full touch-none ${playerRole !== "host" || linarovActive ? "pointer-events-none cursor-not-allowed" : "cursor-crosshair"}`}
+                className={`w-full h-full touch-none ${!isHost ? "pointer-events-none cursor-not-allowed" : "cursor-crosshair"}`}
                 width={900}
                 height={600}
               >
@@ -1489,9 +1512,9 @@ function PictionaryGameplay({
                   </p>
                 </div>
               </canvas>
-            </>
-          )}
-        </>
+            )}
+          </>
+        )}
 
         {playState === "answerReveal" && (
           <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
