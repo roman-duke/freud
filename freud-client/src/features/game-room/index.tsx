@@ -12,6 +12,7 @@ import {
 } from "react";
 import Clock from "@/assets/icons/clock.png";
 import Link from "@/assets/icons/link.png";
+import Camera from "@/assets/icons/camera.png";
 import Pencil from "@/assets/icons/pencil-tool.png";
 import Fill from "@/assets/icons/fill-tool.png";
 import Trash from "@/assets/icons/trash.png";
@@ -300,14 +301,14 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
 
   return (
     <div className="relative flex flex-col [grid-area:canvas] bg-surface-2 pixel-border">
-      {roomState === "setup" && <GameSetup />}
+      {/* {roomState === "setup" && <GameSetup />} */}
 
-      {(roomState === "config" || roomState === "active") &&
+      {/* {(roomState === "config" || roomState === "active") &&
         ((gameMode === "trivia" && <TriviaMode isMobile={isMobile} />) ||
           (gameMode === "pictionary" && <PictionaryMode />) ||
-          (gameMode === "linarov" && <div>Linarov Mode</div>))}
+          (gameMode === "linarov" && <div>Linarov Mode</div>))} */}
 
-      {/* <PictionaryGameplay /> */}
+      <PictionaryGameplay />
 
       {roomState === "finished" && <FinalLeaderboard players={roomPlayers} />}
       <ChatBubbles />
@@ -856,6 +857,52 @@ function PictionaryGameplay({
     drawingMode: "brush",
   });
 
+  // Linarov state management
+  const [linarovState, setLinarovState] = useState<
+    "idle" | "processing" | "ready"
+  >("idle");
+  const [linarovActive, setLinarovActive] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleLinarovToggle = () => {
+    if (linarovActive) {
+      // Switching back to manual — cancel any in-flight upload
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+        abortControllerRef.current = null;
+      }
+      if (imagePreview) {
+        URL.revokeObjectURL(imagePreview);
+        setImagePreview(null);
+      }
+      setLinarovState("idle");
+      setLinarovActive(false);
+    } else {
+      setLinarovActive(true);
+      fileInputRef.current?.click();
+    }
+  };
+
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) {
+      setLinarovActive(false);
+      return;
+    }
+
+    // Create a preview URL for the selected image
+    const previewUrl = URL.createObjectURL(file);
+    setImagePreview(previewUrl);
+
+    // TODO: Wire up the actual upload + processing API call here
+    setLinarovState("processing");
+
+    // Reset the input so the same file can be re-selected
+    e.target.value = "";
+  };
+
   // Application of the BFS algorithm to find the areas to fill
   const floodFill = useCallback(
     (
@@ -1268,9 +1315,9 @@ function PictionaryGameplay({
     strokesGroupsRef.current = [];
   }, [correctWord]);
 
-  useEffect(() => {
-    if (playState !== "round") setPlayState("round");
-  }, [currentRound]);
+  // useEffect(() => {
+  //   if (playState !== "round") setPlayState("round");
+  // }, [currentRound]);
 
   return (
     <>
@@ -1279,21 +1326,31 @@ function PictionaryGameplay({
           <RoundTransition introTime={introTime} currRound={currentRound} />
         )}
 
-        {playState === "guessWord" && (
-          <canvas
-            ref={canvasRef}
-            className={`w-full h-full touch-none ${playerRole !== "host" ? "pointer-events-none cursor-not-allowed opacity-80" : "cursor-crosshair"}`}
-            width={900}
-            height={600}
-          >
-            <div className="flex flex-col gap-y-2 p-3 justify-center">
-              <h1 className="text-xl">Uh oh :(</h1>
-              <p className="text-lg">
-                It seems your browser does not support the canvas element.
-              </p>
-            </div>
-          </canvas>
-        )}
+        {/* {playState === "guessWord" && (
+        )} */}
+        <>
+          {linarovActive && isHost ? (
+            <LinarovUpload
+              linarovState={linarovState}
+              fileInputRef={fileInputRef}
+              imagePreview={imagePreview}
+            />
+          ) : (
+            <canvas
+              ref={canvasRef}
+              className={`w-full h-full touch-none ${playerRole !== "host" ? "pointer-events-none cursor-not-allowed opacity-80" : "cursor-crosshair"}`}
+              width={900}
+              height={600}
+            >
+              <div className="flex flex-col gap-y-2 p-3 justify-center">
+                <h1 className="text-xl">Uh oh :(</h1>
+                <p className="text-lg">
+                  It seems your browser does not support the canvas element.
+                </p>
+              </div>
+            </canvas>
+          )}
+        </>
 
         {playState === "answerReveal" && (
           <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
@@ -1311,7 +1368,23 @@ function PictionaryGameplay({
         />
       </div>
 
-      {isHost && <SketchTools configRef={canvasConfRef} cRef={canvasRef} />}
+      {isHost && !linarovActive && (
+        <SketchTools
+          configRef={canvasConfRef}
+          cRef={canvasRef}
+          linarovActive={linarovActive}
+          onLinarovToggle={handleLinarovToggle}
+        />
+      )}
+
+      {isHost && linarovActive && (
+        <LinarovControls
+          linarovState={linarovState}
+          fileInputRef={fileInputRef}
+          onImageSelect={handleImageSelect}
+          onBackToManual={handleLinarovToggle}
+        />
+      )}
     </>
   );
 }
@@ -1321,9 +1394,13 @@ const STROKE_WEIGHTS = [5, 8, 12, 18, 25] as const;
 function SketchTools({
   configRef,
   cRef,
+  linarovActive,
+  onLinarovToggle,
 }: {
   configRef: RefObject<StrokeConfig>;
   cRef: RefObject<HTMLCanvasElement | null>;
+  linarovActive: boolean;
+  onLinarovToggle: () => void;
 }) {
   const { send } = useWS();
   const { roomCode } = useRoom();
@@ -1441,11 +1518,14 @@ function SketchTools({
           </div>
         </div>
 
-        {/* Pencil and Bucket Fill tool */}
+        {/* Pencil, Bucket Fill, and Linarov tool */}
         <div className="absolute left-1/2 -translate-x-1/2 flex">
           <div
-            onClick={() => updateDrawMode("brush")}
-            className={`border-r-2 ${drawMode === "brush" ? "bg-accent" : "bg-surface-2"}`}
+            onClick={() => {
+              if (linarovActive) onLinarovToggle();
+              updateDrawMode("brush");
+            }}
+            className={`border-r-2 ${!linarovActive && drawMode === "brush" ? "bg-accent" : "bg-surface-2"}`}
           >
             <img
               src={Pencil}
@@ -1454,11 +1534,24 @@ function SketchTools({
           </div>
 
           <div
-            onClick={() => updateDrawMode("fill")}
-            className={`${drawMode === "fill" ? "bg-accent" : "bg-surface-2"}`}
+            onClick={() => {
+              if (linarovActive) onLinarovToggle();
+              updateDrawMode("fill");
+            }}
+            className={`border-r-2 ${!linarovActive && drawMode === "fill" ? "bg-accent" : "bg-surface-2"}`}
           >
             <img
               src={Fill}
+              className="p-1.5 size-9 w-10 object-cover animate-jitter"
+            />
+          </div>
+
+          <div
+            onClick={onLinarovToggle}
+            className={`${linarovActive ? "bg-accent" : "bg-surface-2"} flex items-center justify-center px-2 cursor-pointer`}
+          >
+            <img
+              src={Camera}
               className="p-1.5 size-9 w-10 object-cover animate-jitter"
             />
           </div>
@@ -1477,6 +1570,108 @@ function SketchTools({
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function LinarovUpload({
+  linarovState,
+  fileInputRef,
+  imagePreview,
+}: {
+  linarovState: "idle" | "processing" | "ready";
+  fileInputRef: RefObject<HTMLInputElement | null>;
+  imagePreview: string | null;
+}) {
+  const isProcessing = linarovState === "processing";
+
+  return (
+    <div
+      onClick={() =>
+        !isProcessing && !imagePreview && fileInputRef.current?.click()
+      }
+      className={`absolute inset-0 overflow-hidden flex flex-col items-center justify-center border-2 border-dashed rounded ${
+        imagePreview
+          ? "border-[#1D9E75]"
+          : isProcessing
+            ? "border-gray-400 bg-gray-100/10 cursor-pointer"
+            : "border-[#1D9E75] bg-[#E1F5EE]/10 cursor-pointer"
+      }`}
+    >
+      {imagePreview ? (
+        <>
+          <img
+            src={imagePreview}
+            alt="Upload preview"
+            className="w-full h-full object-cover"
+          />
+          {isProcessing && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+              <p className="text-white font-bold">Processing image...</p>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="relative flex items-center justify-center mb-3">
+            <div className="w-8 h-1 bg-[#1D9E75] rounded-full absolute" />
+            <div className="w-1 h-8 bg-[#1D9E75] rounded-full" />
+          </div>
+          <p className="text-[#1D9E75] text-lg font-bold">
+            Tap to upload photo
+          </p>
+          <p className="text-[#1D9E75]/60 mt-1">We'll extract the edges</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+function LinarovControls({
+  linarovState,
+  fileInputRef,
+  onImageSelect,
+  onBackToManual,
+}: {
+  linarovState: "idle" | "processing" | "ready";
+  fileInputRef: RefObject<HTMLInputElement | null>;
+  onImageSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onBackToManual: () => void;
+}) {
+  return (
+    <div className="flex">
+      <div className="border basis-1/2 px-5 py-2 gap-x-2 flex items-center">
+        <button
+          onClick={onBackToManual}
+          className="text-left capitalize cursor-pointer"
+        >
+          &lt; draw manually
+        </button>
+        <img src={Pencil} className="size-5 -rotate-10 animate-jitter" />
+      </div>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={onImageSelect}
+        className="hidden"
+      />
+
+      <button
+        disabled={linarovState !== "ready"}
+        className={`basis-1/2 w-full py-3 font-bold ${
+          linarovState === "ready"
+            ? "bg-[#1D9E75] text-white cursor-pointer"
+            : "bg-gray-600 text-gray-400 cursor-not-allowed"
+        }`}
+      >
+        {linarovState === "processing"
+          ? "Processing..."
+          : linarovState === "ready"
+            ? "Start edge reveal"
+            : "Waiting for image..."}
+      </button>
     </div>
   );
 }
