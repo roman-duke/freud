@@ -16,21 +16,13 @@ export const processImageSchema = z.object({
 
 export type ImageProcessReq = z.infer<typeof processImageSchema>;
 
-const CannyResponse = z.object({
+export const edgeDetectionResponse = z.object({
   status: z.string(),
-  mode: z.literal("canny"),
+  mode: z.union([z.literal("canny"), z.literal("sobel")]),
   num_contours: z.number(),
   contours: z.array(z.array(z.tuple([z.number(), z.number()]))),
   width: z.number(),
   height: z.number(),
 });
 
-const SobelResponse = z.object({
-  status: z.string(),
-  num_stages: z.number(),
-  mode: z.literal("sobel"),
-  stages: z.array(z.string()),
-});
-
-export const imageProcessResSchema = z.union([CannyResponse, SobelResponse]);
-export type ImageProcessRes = z.infer<typeof imageProcessResSchema>;
+export type ImageProcessRes = z.infer<typeof edgeDetectionResponse>;

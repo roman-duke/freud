@@ -1,8 +1,8 @@
 import { Multer } from "multer";
 import {
+  edgeDetectionResponse,
   ImageProcessReq,
   ImageProcessRes,
-  imageProcessResSchema,
 } from "../../schemas/image";
 import sharp from "sharp";
 
@@ -46,10 +46,11 @@ export async function processImage(
   }
 
   const res = await response.json();
-  const parsedBody = imageProcessResSchema.safeParse(res);
+  const parsedBody = edgeDetectionResponse.safeParse(res);
 
   if (parsedBody.error) {
-    throw new Error(`Internal Server Error`);
+    const zodErrors = parsedBody.error;
+    throw new Error(`Validation Error:`, zodErrors);
   }
 
   return parsedBody.data;
