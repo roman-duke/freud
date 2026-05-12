@@ -5,7 +5,7 @@ import { play } from "@/features/home/hooks/sound-effects";
 import type { DistributiveOmit } from "@/types/game-actions";
 import { useState, useEffect } from "react";
 import type { Question, QuestionAnswer } from "../../lib/schema";
-import { TriviaGameplay } from "./trivia-gameplay";
+import { TriviaGameplay } from "./gameplay";
 import { PersonalTriviaSetup } from "./setup/personal-trivia";
 
 export function TriviaMode({ isMobile }: { isMobile: boolean }) {
