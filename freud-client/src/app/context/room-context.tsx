@@ -12,7 +12,9 @@ import type { StrokeGroup } from "@/types/stroke";
 
 type RoomCode = string;
 export type RoomStateType = "setup" | "config" | "active" | "finished";
-export type GameModeType = "trivia" | "pictionary" | "linarov";
+export type GameModeType = "trivia" | "pictionary";
+export type CategoryType = "personal" | "general";
+export type FormatType = "individual" | "team";
 
 const RoomContext = createContext<{
   strokesGroupsRef: RefObject<StrokeGroup[]>;
@@ -20,11 +22,15 @@ const RoomContext = createContext<{
   roomCode: RoomCode;
   roomState: RoomStateType;
   gameMode: GameModeType | null;
+  gameFormat: FormatType | null;
+  gameCategory: CategoryType | null;
   maxPlayers: string;
   setRound: Dispatch<SetStateAction<number>>;
   setRoomCode: Dispatch<SetStateAction<RoomCode>>;
   setRoomState: Dispatch<SetStateAction<RoomStateType>>;
   setGameMode: Dispatch<SetStateAction<GameModeType | null>>;
+  setGameFormat: Dispatch<SetStateAction<FormatType | null>>;
+  setGameCategory: Dispatch<SetStateAction<CategoryType | null>>;
   setMaxPlayers: Dispatch<SetStateAction<string>>;
 } | null>(null);
 
@@ -33,9 +39,11 @@ function RoomProvider({ children }: { children: ReactNode }) {
     window.location.search.slice(1),
   );
   const [round, setRound] = useState(0);
-  const [roomState, setRoomState] = useState<RoomStateType>("setup");
-  const [gameMode, setGameMode] = useState<GameModeType | null>(null);
   const [maxPlayers, setMaxPlayers] = useState("8");
+  const [roomState, setRoomState] = useState<RoomStateType>("setup");
+  const [gameMode, setGameMode] = useState<GameModeType | null>("trivia");
+  const [gameCategory, setGameCategory] = useState<CategoryType | null>(null);
+  const [gameFormat, setGameFormat] = useState<FormatType | null>(null);
 
   const strokesGroupsRef = useRef<StrokeGroup[]>([]);
 
@@ -53,6 +61,10 @@ function RoomProvider({ children }: { children: ReactNode }) {
         setGameMode,
         maxPlayers,
         setMaxPlayers,
+        gameCategory,
+        setGameCategory,
+        gameFormat,
+        setGameFormat
       }}
     >
       {children}

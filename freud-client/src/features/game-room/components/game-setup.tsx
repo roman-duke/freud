@@ -1,16 +1,32 @@
+import { useEffect, useState } from "react";
 import Link from "@/assets/icons/link.png";
+import Next from "@/assets/icons/next.png";
+import Dice from "@/assets/icons/fair-die.png";
+import Pencil from "@/assets/icons/pencil-tool.png";
 import { useRoom } from "@/app/context/room-context";
 import { useWS } from "@/app/context/socket-context";
 import { useChat } from "@/app/context/chat-context";
 import { usePlayers } from "@/app/context/player-context";
 import { play } from "@/features/home/hooks/sound-effects";
-import { useEffect } from "react";
+
+type SetupStep = "mode" | "category" | "format" | "config";
 
 export function GameSetup() {
   const { copyRoomLink } = useChat();
   const { playerRole } = usePlayers();
   const { send, subscribe } = useWS();
-  const { gameMode, setGameMode, setRoomState, roomCode, setRound } = useRoom();
+  const {
+    gameMode,
+    setGameMode,
+    gameCategory,
+    setGameCategory,
+    gameFormat,
+    setGameFormat,
+    setRoomState,
+    roomCode,
+    setRound,
+  } = useRoom();
+  const [setupStep, setSetupStep] = useState<SetupStep>("mode");
 
   const advanceToConfig = () => {
     if (!gameMode) return;
@@ -31,23 +47,77 @@ export function GameSetup() {
   const gameModes = [
     {
       value: "trivia",
-      label: "Personal Trivia",
-      description: "",
+      label: "Trivia",
+      description: "Answer questions, flex your knowledge",
+      categories: [
+        {
+          value: "personal",
+          label: "Personal",
+          description: "Host writes questions about themselves",
+        },
+        {
+          value: "general",
+          label: "General",
+          description:
+            "Auto-generated questions for everyone in regular trivia fashion",
+          formats: [
+            {
+              value: "individual",
+              label: "Individual",
+              description: "Everyone answers, top scorer wins",
+            },
+            {
+              value: "team",
+              label: "Team",
+              description:
+                "Teams collaborate per question, optionally including freud assistance",
+            },
+          ],
+        },
+      ],
     },
     {
       value: "pictionary",
       label: "Draw & Guess",
-      description: "",
-    },
-    {
-      value: "linarov",
-      label: "Linarov (coming soon!)",
-      description: "",
+      description: "Draw or reveal, let others guess",
+      categories: [
+        {
+          value: "personal",
+          label: "Personal",
+          description: "Host draws objects they own, players guess",
+        },
+        {
+          value: "general",
+          label: "General",
+          description: 'Classic draw and guess, with multiple "draw" options',
+          formats: [
+            {
+              value: "individual",
+              label: "Individual",
+              description: "Everyone takes turns drawing",
+            },
+            {
+              value: "team",
+              label: "Team",
+              description: "Each team has a drawer and guesser",
+            },
+          ],
+        },
+      ],
     },
   ] as const;
 
-  const getListStyle = (idx: number, isSelected: boolean) => {
-    if (idx === 2) return "italic text-gray-400 shadow-[4px_4px_0px_gray]";
+  const categories = gameModes.find(
+    (val) => val.value === gameMode,
+  )?.categories;
+
+  const selectedCategory = categories?.find(
+    (val) => val.value === gameCategory,
+  );
+  const formats =
+    selectedCategory?.value === "general" ? selectedCategory.formats : null;
+
+  const getListStyle = (isSelected: boolean) => {
     if (isSelected) return "border-accent shadow-[4px_4px_0px_#FF6B35]";
     return "shadow-[4px_4px_0px_black]";
   };
@@ -55,7 +125,6 @@ export function GameSetup() {
   const gameModeLabels = {
     trivia: "Personal Trivia",
     pictionary: "Draw & Guess",
-    linarov: "Linarov",
   } as const;
 
   useEffect(() => {
@@ -81,43 +150,141 @@ export function GameSetup() {
       {playerRole === "host" ? (
         <>
           <div className="pt-2 pb-8 px-4 flex-1">
-            <h1 className="text-2xl text-center my-3">Select Game Mode</h1>
-
-            <ul className="flex flex-col gap-y-4">
-              {gameModes.map((mode, idx) => (
-                <li
-                  key={idx}
-                  className={`text-lg border p-1.5 ${getListStyle(idx, gameMode === mode.value)}`}
+            <div className="relative text-center my-3">
+              {setupStep !== "mode" && (
+                <button
+                  onClick={() => {
+                    if (setupStep === "category") {
+                      setSetupStep("mode");
+                    } else if (setupStep === "format") {
+                      setSetupStep("category");
+                    } else if (setupStep === "config") {
+                      setSetupStep(gameCategory === "general" ? "format" : "category");
+                    }
+                  }}
+                  className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-x-1 cursor-pointer text-text-secondary"
                 >
-                  <label
-                    className={`flex items-center gap-x-3 ${gameMode === mode.value ? "text-accent" : ""}`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={gameMode === mode.value}
-                      onChange={() => {
-                        if (mode.value === gameMode) return;
+                  <img src={Next} className="size-4 rotate-180" />
+                  Back
+                </button>
+              )}
+              <h1 className="text-2xl">Select Game Mode</h1>
+              <p className="text-text-secondary">
+                {setupStep === "mode" && "What are we playing?"}
+                {setupStep === "category" && "Choose a category"}
+                {setupStep === "format" && "Pick a format"}
+              </p>
+              <SetupStepDots currentStep={setupStep} hasFormatStep={gameCategory === "general"} />
+            </div>
 
+            <ul className="grid auto-rows-[1fr] gap-y-4">
+              {setupStep === "mode" &&
+                gameModes.map((mode, idx) => (
+                  <li
+                    key={idx}
+                    className={`text-lg border p-1.5 px-3 flex items-center ${getListStyle(gameMode === mode.value)}`}
+                  >
+                    <div
+                      onClick={() => {
                         setGameMode(mode.value);
+                        setSetupStep("category");
                         play("optionClick");
                       }}
-                      className={`${gameMode === mode.value ? "accent" : ""} ${idx == 2 ? "border-gray-400" : ""}`}
-                      disabled={idx === 2}
-                    />
+                      className={`flex items-center gap-x-2.5 cursor-pointer w-full ${gameMode === mode.value ? "text-accent" : ""}`}
+                    >
+                      <img
+                        src={mode.value === "trivia" ? Dice : Pencil}
+                        className="size-6 animate-jitter"
+                      />
 
-                    {mode.label}
-                  </label>
-                </li>
-              ))}
+                      <div className="flex flex-col leading-tight flex-1">
+                        <span>{mode.label}</span>
+                        <span
+                          className={`text-[16px] ${gameMode === mode.value ? "text-accent" : "text-text-secondary"}`}
+                        >
+                          {mode.description}
+                        </span>
+                      </div>
+
+                      <img
+                        src={Next}
+                        className={`size-5 ${gameMode === mode.value ? "arrow-filter" : ""}`}
+                      />
+                    </div>
+                  </li>
+                ))}
+
+              {setupStep === "category" &&
+                categories?.map((cat, idx) => (
+                  <li
+                    key={idx}
+                    className={`text-lg border p-1.5 px-3 flex items-center ${getListStyle(gameCategory === cat.value)}`}
+                  >
+                    <div
+                      onClick={() => {
+                        setGameCategory(cat.value);
+                        setSetupStep(cat.value === "general" ? "format" : "config");
+                        play("optionClick");
+                      }}
+                      className={`flex items-center gap-x-2.5 cursor-pointer w-full ${gameCategory === cat.value ? "text-accent" : ""}`}
+                    >
+                      <div className="flex flex-col leading-tight flex-1">
+                        <span>{cat.label}</span>
+                        <span
+                          className={`text-[16px] ${gameCategory === cat.value ? "text-accent" : "text-text-secondary"}`}
+                        >
+                          {cat.description}
+                        </span>
+                      </div>
+
+                      <img
+                        src={Next}
+                        className={`size-5 ${gameCategory === cat.value ? "arrow-filter" : ""}`}
+                      />
+                    </div>
+                  </li>
+                ))}
+
+              {setupStep === "format" &&
+                formats?.map((fmt, idx) => (
+                  <li
+                    key={idx}
+                    className={`text-lg border p-1.5 px-3 flex items-center ${getListStyle(gameFormat === fmt.value)}`}
+                  >
+                    <div
+                      onClick={() => {
+                        setGameFormat(fmt.value);
+                        setSetupStep("config");
+                        play("optionClick");
+                      }}
+                      className={`flex items-center gap-x-2.5 cursor-pointer w-full ${gameFormat === fmt.value ? "text-accent" : ""}`}
+                    >
+                      <div className="flex flex-col leading-tight flex-1">
+                        <span>{fmt.label}</span>
+                        <span
+                          className={`text-[16px] ${gameFormat === fmt.value ? "text-accent" : "text-text-secondary"}`}
+                        >
+                          {fmt.description}
+                        </span>
+                      </div>
+
+                      <img
+                        src={Next}
+                        className={`size-5 ${gameFormat === fmt.value ? "arrow-filter" : ""}`}
+                      />
+                    </div>
+                  </li>
+                ))}
             </ul>
           </div>
 
           <div className="flex">
             <button
+              disabled={setupStep !== "config"}
               onClick={advanceToConfig}
-              className="py-1 px-3 basis-1/2 surface-pixel-border cursor-pointer bg-accent"
+              className={`py-1 px-3 basis-1/2 surface-pixel-border bg-accent ${setupStep !== "config" ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
             >
-              Next
+              Start Game
             </button>
 
             <button
@@ -146,6 +313,31 @@ export function GameSetup() {
       <div
         className={`${playerRole === "player" ? "absolute z-10 bg-black inset-0 opacity-20" : ""}`}
       />
+    </div>
+  );
+}
+
+function SetupStepDots({
+  currentStep,
+  hasFormatStep,
+}: {
+  currentStep: SetupStep;
+  hasFormatStep: boolean;
+}) {
+  const steps: SetupStep[] = hasFormatStep
+    ? ["mode", "category", "format", "config"]
+    : ["mode", "category", "config"];
+
+  const currentIdx = steps.indexOf(currentStep);
+
+  return (
+    <div className="flex justify-center gap-x-2 mt-2">
+      {steps.map((_, idx) => (
+        <div
+          key={idx}
+          className={`size-2 rounded-full ${idx <= currentIdx ? "bg-accent" : "bg-text-secondary/40"}`}
+        />
+      ))}
     </div>
   );
 }

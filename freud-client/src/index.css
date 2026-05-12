@@ -130,6 +130,10 @@
     mask-repeat: no-repeat;
   }
 
+  .arrow-filter {
+    filter: invert(49%) sepia(91%) saturate(1000%) hue-rotate(348deg) brightness(101%) contrast(101%);
+  }
+
   .skull-filter {
     /* filter: invert(1) sepia(1) saturate(5) hue-rotate(180deg) */
     background-color: #FF1744;
