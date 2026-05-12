@@ -20,10 +20,12 @@ const RoomContext = createContext<{
   roomCode: RoomCode;
   roomState: RoomStateType;
   gameMode: GameModeType | null;
+  maxPlayers: string;
   setRound: Dispatch<SetStateAction<number>>;
   setRoomCode: Dispatch<SetStateAction<RoomCode>>;
   setRoomState: Dispatch<SetStateAction<RoomStateType>>;
   setGameMode: Dispatch<SetStateAction<GameModeType | null>>;
+  setMaxPlayers: Dispatch<SetStateAction<string>>;
 } | null>(null);
 
 function RoomProvider({ children }: { children: ReactNode }) {
@@ -33,6 +35,7 @@ function RoomProvider({ children }: { children: ReactNode }) {
   const [round, setRound] = useState(0);
   const [roomState, setRoomState] = useState<RoomStateType>("setup");
   const [gameMode, setGameMode] = useState<GameModeType | null>(null);
+  const [maxPlayers, setMaxPlayers] = useState("8");
 
   const strokesGroupsRef = useRef<StrokeGroup[]>([]);
 
@@ -48,6 +51,8 @@ function RoomProvider({ children }: { children: ReactNode }) {
         setRoomState,
         gameMode,
         setGameMode,
+        maxPlayers,
+        setMaxPlayers,
       }}
     >
       {children}

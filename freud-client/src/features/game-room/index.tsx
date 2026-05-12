@@ -4,6 +4,7 @@ import {
   useState,
 } from "react";
 import { useRoom } from "@/app/context/room-context";
+import { useWS } from "@/app/context/socket-context";
 import { usePlayers } from "@/app/context/player-context";
 import { play } from "@/features/home/hooks/sound-effects";
 import { Chat } from "./chat";
@@ -19,6 +20,17 @@ import { PictionaryMode } from "./game-modes/pictionary";
 export default function GameRoom() {
   const gameRoomRef = useRef<HTMLDivElement | null>(null);
   const [isPseudoMobile, setIsPseudoMobile] = useState(false);
+  const { subscribe } = useWS();
+  const { setMaxPlayers } = useRoom();
+
+  // Sync room-level settings from the server
+  useEffect(() => {
+    return subscribe((data) => {
+      if (data.type === "gameSetting" && data.payload.maxPlayers) {
+        setMaxPlayers(data.payload.maxPlayers.toString());
+      }
+    });
+  }, [subscribe]);
 
   // Register resize observer callback and also play the sound effect
   // for joining a room
@@ -82,5 +94,3 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
     </div>
   );
 }
-
-// function LinarovMode() {}

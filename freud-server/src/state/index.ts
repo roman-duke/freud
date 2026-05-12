@@ -36,7 +36,7 @@ const createRoom = () => {
     startAt: 0,
     endAt: 0,
     questions: [],
-    maxPlayers: 4,
+    maxPlayers: 8,
     status: "idle",
     roundAnswers: 0,
     gameMode: null,

@@ -2,10 +2,16 @@ import type { ReactNode, SubmitEvent } from "react";
 import { extractGameCode } from "@/utils";
 
 // Modals
-function ModalWrapper({ children }: { children: ReactNode }) {
+function ModalWrapper({ children, onClose }: { children: ReactNode, onClose: () => void }) {
   return (
-    <div className="fixed bg-background/50 inset-0 flex justify-center items-center">
-      <div className="pixelated-border font-vt p-4 space-y-6 w-[80%] max-w-125 bg-white/70 text-surface font-bold text-center">
+    <div
+      className="fixed bg-background/50 inset-0 flex justify-center items-center"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="pixelated-border font-vt p-4 space-y-6 w-[80%] max-w-125 bg-white/70 text-surface font-bold text-center"
+      >
         {children}
       </div>
     </div>
@@ -22,7 +28,7 @@ function NotificationModal({
   handleModalVisibility: (arg: boolean) => void;
 }) {
   return (
-    <ModalWrapper>
+    <ModalWrapper onClose={() => handleModalVisibility(false)}>
       <h1 className="text-3xl mt-1">{title}</h1>
       <p className="text-lg leading-tight">{message}</p>
       <button
@@ -36,9 +42,9 @@ function NotificationModal({
 }
 
 function InvalidRoomCodeModal({
+  joinRoom,
   handleModalVisibility,
   handleJoiningRoomStatus,
-  joinRoom,
 }: {
   handleModalVisibility: (arg: boolean) => void;
   handleJoiningRoomStatus: (arg: boolean) => void;
@@ -64,7 +70,7 @@ function InvalidRoomCodeModal({
   };
 
   return (
-    <ModalWrapper>
+    <ModalWrapper onClose={() => handleModalVisibility(false)}>
       <h1 className="text-3xl mt-1">Invalid Room Code!</h1>
       <p className="text-lg leading-tight">
         Room not found. Paste a new room code or link below
