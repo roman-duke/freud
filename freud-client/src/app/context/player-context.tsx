@@ -9,34 +9,30 @@ import {
 import type { Player } from "@/types/game-actions";
 
 type PlayerRole = "host" | "player";
+type Myself = Omit<Player, "score"> & { role: PlayerRole };
 
 const PlayersContext = createContext<{
   hostId: string;
-  setHostId: Dispatch<SetStateAction<string>>;
-  playerId: string;
+  myself: Myself | null,
   roomPlayers: Player[];
-  playerRole: PlayerRole;
-  setPlayerId: Dispatch<SetStateAction<string>>;
+  setHostId: Dispatch<SetStateAction<string>>;
+  setMyself: Dispatch<SetStateAction<Myself | null>>;
   setRoomPlayers: Dispatch<SetStateAction<Player[]>>;
-  setPlayerRole: Dispatch<SetStateAction<PlayerRole>>;
 } | null>(null);
 
 function PlayersProvider({ children }: { children: ReactNode }) {
-  const [playerId, setPlayerId] = useState("");
   const [hostId, setHostId] = useState("");
   const [roomPlayers, setRoomPlayers] = useState<Player[]>([]);
-  const [playerRole, setPlayerRole] = useState<PlayerRole>("player");
+  const [myself, setMyself] = useState<Myself | null>(null);
 
   return (
     <PlayersContext.Provider
       value={{
         hostId,
         setHostId,
-        playerId,
-        playerRole,
+        myself,
         roomPlayers,
-        setPlayerId,
-        setPlayerRole,
+        setMyself,
         setRoomPlayers,
       }}
     >

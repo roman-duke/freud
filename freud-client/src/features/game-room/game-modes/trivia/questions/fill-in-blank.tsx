@@ -12,7 +12,7 @@ export function FillInBlankQuestion({
   fibQ: Extract<Question, { type: "fillInBlank" }>;
 }) {
   const { send } = useWS();
-  const { playerId } = usePlayers();
+  const { myself } = usePlayers();
   const { roomCode } = useRoom();
 
   // Allow user to submit only once
@@ -35,13 +35,14 @@ export function FillInBlankQuestion({
 
             // Prevent empty strings from being sent to the server
             if (!e.currentTarget.value || hasSubmitted) return;
+            if (!myself) return;
 
             send({
               type: "game",
               body: {
                 type: "submitAnswer",
                 payload: {
-                  playerId,
+                  playerId: myself.id,
                   round: currRound - 1,
                   roomId: roomCode,
                   answer: e.currentTarget.value,

@@ -12,7 +12,7 @@ const PseudoRouteContext = createContext<{
   setRoute: Dispatch<SetStateAction<PesudoRoutePath>>;
 } | null>(null);
 
-type PesudoRoutePath = "home" | "gameRoom";
+type PesudoRoutePath = "home" | "play" | "quickPlay" | "joinRoom" | "gameRoom";
 
 function PseudoRouteProvider({ children }: { children: ReactNode }) {
   const [route, setRoute] = useState<PesudoRoutePath>("home");

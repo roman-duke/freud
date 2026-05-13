@@ -28,7 +28,7 @@ export function TriviaGameplay({
   currentQuestion: DistributiveOmit<Question, "answer" | "hint">;
 }) {
   const { subscribe } = useWS();
-  const { playerId, playerRole, roomPlayers } = usePlayers();
+  const { myself, roomPlayers } = usePlayers();
 
   const [correctStatus, setCorrectStatus] = useState<boolean | null>(null);
   const statusClass =
@@ -61,7 +61,7 @@ export function TriviaGameplay({
   const getHostWaitingScreenText = useMemo(() => {
     if (roomPlayers.length <= 2) {
       // Get the player
-      const player = roomPlayers.filter((p) => p.id !== playerId)[0];
+      const player = roomPlayers.filter((p) => p.id !== myself?.id)[0];
       return `${player?.username} is answering...`;
     }
 
@@ -74,7 +74,7 @@ export function TriviaGameplay({
         <RoundTransition introTime={introTime} currRound={currentRound} />
       )}
 
-      {playState === "question" && playerRole === "player" && (
+      {playState === "question" && myself?.role === "player" && (
         <div className="flex flex-col min-h-0 items-center space-y-1 p-5">
           {currentQuestion.type === "multipleChoice" && (
             <MultipleChoiceQuestion
@@ -95,7 +95,7 @@ export function TriviaGameplay({
         </div>
       )}
 
-      {playState === "question" && playerRole === "host" && (
+      {playState === "question" && myself?.role === "host" && (
         <div className="flex items-center justify-center text-center text-3xl text-accent p-4 h-full">
           {getHostWaitingScreenText}
         </div>

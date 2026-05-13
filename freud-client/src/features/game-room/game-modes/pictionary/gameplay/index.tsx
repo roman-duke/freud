@@ -34,11 +34,11 @@ export function PictionaryGameplay({
   const { send, subscribe } = useWS();
   const { setMessages } = useChat();
   const { roomCode, strokesGroupsRef } = useRoom();
-  const { playerRole } = usePlayers();
+  const { myself } = usePlayers();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const canvasContextRef = useRef<CanvasRenderingContext2D>(null);
   const lineSegmentRef = useRef<number[]>([]);
-  const isHost = playerRole === "host";
+  const isHost = myself?.role === "host";
 
   const canvasConfRef = useRef<StrokeConfig>({
     color: 0,

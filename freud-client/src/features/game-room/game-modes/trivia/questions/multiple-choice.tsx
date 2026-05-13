@@ -12,19 +12,20 @@ export function MultipleChoiceQuestion({
   mcq: Extract<Question, { type: "multipleChoice" }>;
 }) {
   const { send } = useWS();
-  const { playerId } = usePlayers();
+  const { myself } = usePlayers();
   const { roomCode } = useRoom();
   const [selectedOption, setSelectedOption] = useState<number>();
 
   useEffect(() => {
     if (selectedOption === undefined) return;
+    if (!myself) return;
 
     send({
       type: "game",
       body: {
         type: "submitAnswer",
         payload: {
-          playerId,
+          playerId: myself.id,
           round: currRound - 1,
           roomId: roomCode,
           answer: selectedOption,

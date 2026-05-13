@@ -1,15 +1,13 @@
 import { usePlayers } from "@/app/context/player-context";
 import { useRoom } from "@/app/context/room-context";
 import { useWS } from "@/app/context/socket-context";
-import { useUsername } from "@/app/context/username-context";
 import { useState, type ChangeEvent } from "react";
 
 export function ChatInput() {
   const { send } = useWS();
   // const { setMessages } = useChat();
   const { roomCode } = useRoom();
-  const { username } = useUsername();
-  const { playerId } = usePlayers();
+  const { myself } = usePlayers();
   const [inputVal, setInputVal] = useState("");
   const inputValLength = inputVal.length;
 
@@ -33,13 +31,15 @@ export function ChatInput() {
       // Clear the inputVal
       setInputVal("");
 
+      if (!myself) return;
+
       // Then broadcast to all users
       send({
         type: "chat",
         body: {
           type: "userMessage",
-          username,
-          playerId,
+          username: myself.username,
+          playerId: myself.id,
           roomId: roomCode,
           message: message.msg,
         },

@@ -9,7 +9,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 export function GameStatus() {
   const { subscribe } = useWS();
   const { roomState } = useRoom();
-  const { playerRole } = usePlayers();
+  const { myself } = usePlayers();
   const [showSettings, setShowSettings] = useState(false);
   const [gameStatus, setGameStatus] = useState<"idle" | "active" | "finished">(
     "idle",
@@ -55,7 +55,7 @@ export function GameStatus() {
 
       {showSettings && (
         <SettingsModal
-          isHost={playerRole === "host"}
+          isHost={myself?.role === "host"}
           onClose={() => setShowSettings(false)}
         />
       )}

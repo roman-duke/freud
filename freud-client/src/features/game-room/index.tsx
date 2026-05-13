@@ -1,8 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRoom } from "@/app/context/room-context";
 import { useWS } from "@/app/context/socket-context";
 import { usePlayers } from "@/app/context/player-context";
@@ -86,8 +82,7 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
 
       {(roomState === "config" || roomState === "active") &&
         ((gameMode === "trivia" && <TriviaMode isMobile={isMobile} />) ||
-          (gameMode === "pictionary" && <PictionaryMode />) ||
-          (gameMode === "linarov" && <div>Linarov Mode</div>))}
+          (gameMode === "pictionary" && <PictionaryMode />))}
 
       {roomState === "finished" && <FinalLeaderboard players={roomPlayers} />}
       <ChatBubbles />

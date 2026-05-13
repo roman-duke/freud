@@ -5,7 +5,6 @@ import Route from "./route";
 import { PlayersProvider } from "./context/player-context";
 import { ChatProvider } from "./context/chat-context";
 import { RoomProvider } from "./context/room-context";
-import { UsernameProvider } from "./context/username-context";
 import { MusicThemeProvider } from "./context/home-theme";
 
 function App() {
@@ -47,11 +46,9 @@ function App() {
         <PseudoRouteProvider>
           <PlayersProvider>
             <RoomProvider>
-              <UsernameProvider>
-                <ChatProvider>
-                  <Route />
-                </ChatProvider>
-              </UsernameProvider>
+              <ChatProvider>
+                <Route />
+              </ChatProvider>
             </RoomProvider>
           </PlayersProvider>
         </PseudoRouteProvider>

@@ -13,7 +13,7 @@ export function PersonalTriviaSetup({ mobileMode }: { mobileMode: boolean }) {
   const { roomCode } = useRoom();
   const { setMessages } = useChat();
   const { pauseAudio } = useMusicTheme();
-  const { playerRole, roomPlayers } = usePlayers();
+  const { myself, roomPlayers } = usePlayers();
 
   // State variable to hold the created questions
   const [createdQuestions, setCreatedQuestions] = useState<Question[]>([]);
@@ -74,7 +74,7 @@ export function PersonalTriviaSetup({ mobileMode }: { mobileMode: boolean }) {
   }, [subscribe]);
 
   return (
-    playerRole === "host" && (
+    myself?.role === "host" && (
       <QuestionsPanel
         beginGame={startGame}
         mobileMode={mobileMode}

@@ -13,7 +13,7 @@ type SetupStep = "mode" | "category" | "format" | "config";
 
 export function GameSetup() {
   const { copyRoomLink } = useChat();
-  const { playerRole } = usePlayers();
+  const { myself } = usePlayers();
   const { send, subscribe } = useWS();
   const {
     gameMode,
@@ -27,6 +27,7 @@ export function GameSetup() {
     setRound,
   } = useRoom();
   const [setupStep, setSetupStep] = useState<SetupStep>("mode");
+  const myRole = myself?.role;
 
   const advanceToConfig = () => {
     if (!gameMode) return;
@@ -138,7 +139,7 @@ export function GameSetup() {
       } else if (data.type === "roundIntro") {
         setRound(data.payload.round + 1);
         // Route the user to the active gameplay once the room state changes
-        if (playerRole === "player") {
+        if (myRole === "player") {
           setRoomState("active");
         }
       }
@@ -147,11 +148,11 @@ export function GameSetup() {
 
   return (
     <div className="flex-1 flex flex-col">
-      {playerRole === "host" ? (
+      {myRole === "host" ? (
         <>
           <div className="pt-2 pb-8 px-4 flex-1">
-            <div className="relative text-center my-3">
-              {setupStep !== "mode" && (
+            <div className="flex items-center justify-between">
+              {setupStep !== "mode" ? (
                 <button
                   onClick={() => {
                     if (setupStep === "category") {
@@ -162,12 +163,26 @@ export function GameSetup() {
                       setSetupStep(gameCategory === "general" ? "format" : "category");
                     }
                   }}
-                  className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-x-1 cursor-pointer text-text-secondary"
+                  className="flex items-center gap-x-1 cursor-pointer text-text-secondary"
                 >
                   <img src={Next} className="size-4 rotate-180" />
                   Back
                 </button>
+              ) : (
+                <div />
               )}
+
+              <div
+                // onClick={copyRoomLink}
+                className="flex items-center gap-x-1 cursor-pointer text-text-secondary"
+              >
+                <span className="text-sm text-black">Room Code:</span>
+                <span className="text-sm font-bold">{roomCode}</span>
+                {/* <img src={Link} className="size-4 link-filter" /> */}
+              </div>
+            </div>
+
+            <div className="text-center my-3">
               <h1 className="text-2xl">Select Game Mode</h1>
               <p className="text-text-secondary">
                 {setupStep === "mode" && "What are we playing?"}
@@ -311,7 +326,7 @@ export function GameSetup() {
       )}
 
       <div
-        className={`${playerRole === "player" ? "absolute z-10 bg-black inset-0 opacity-20" : ""}`}
+        className={`${myRole === "player" ? "absolute z-10 bg-black inset-0 opacity-20" : ""}`}
       />
     </div>
   );

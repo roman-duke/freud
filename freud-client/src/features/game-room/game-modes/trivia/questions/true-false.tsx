@@ -12,12 +12,12 @@ export function TrueFalseQuestion({
   tfQ: Extract<Question, { type: "T/F" }>;
 }) {
   const { send } = useWS();
-  const { playerId } = usePlayers();
+  const { myself } = usePlayers();
   const { roomCode } = useRoom();
   const [selectedOption, setSelectedOption] = useState<boolean>();
 
   useEffect(() => {
-    if (selectedOption === undefined) return;
+    if (selectedOption === undefined || !myself) return;
 
     // Send the selected answer to the server for grading
     send({
@@ -25,7 +25,7 @@ export function TrueFalseQuestion({
       body: {
         type: "submitAnswer",
         payload: {
-          playerId,
+          playerId: myself.id,
           round: currRound - 1,
           roomId: roomCode,
           answer: selectedOption,
