@@ -10,8 +10,6 @@ import { usePlayers } from "@/app/context/player-context";
 import { NotificationModal } from "@/components/ui/notification-modal";
 import { images as sprites } from "@/lib";
 
-const DISCONNECT_GRACE_PERIOD = 15_000;
-
 function Route() {
   const { route, setRoute } = usePesudoRoute();
   const { status, send } = useWS();
@@ -21,18 +19,17 @@ function Route() {
   const wasDisconnectedRef = useRef(false);
 
   useEffect(() => {
-    // Only run the grace period logic when the user is in the game room
+    // Only run this connection conditionals when the user is already
+    // in the game room.
     if (route !== "gameRoom") return;
 
     if (status === "cleanDisconnect") {
       setRoute("home");
+    } else if (status === "abnormalDisconnect") {
+      setRoute("home");
       setShowDisconnectModal(true);
     } else if (status === "disconnected") {
       wasDisconnectedRef.current = true;
-      disconnectTimerRef.current = setTimeout(() => {
-        setRoute("home");
-        setShowDisconnectModal(true);
-      }, DISCONNECT_GRACE_PERIOD);
       // This is to ensure that this is not the first time connection
     } else if (status === "connected" && wasDisconnectedRef.current) {
       clearTimeout(disconnectTimerRef.current);

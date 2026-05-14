@@ -110,22 +110,35 @@ wss.on("connection", (socket: GameSocket) => {
     }
   });
 
-  socket.on("close", () => {
+  socket.on("close", (code) => {
     const playerId = socket.playerId;
     if (!playerId) return;
 
     // Remove the stale socket mapping immediately so broadcasts
     // don't try to send to a dead connection
+    // TODO: Actually, don't remove it immediately, think about a
+    // temporary state that it can be in (perhaps putting it in a
+    // queue, so that if the socket connect is established in the
+    // grace period, then the messages that the player missed would
+    // be restored)
     socketMap.delete(playerId);
+
+    const action = {
+      type: "leaveRoom",
+      payload: { playerId },
+    } as const;
+
+    console.log("Here is the code for a clean leave", code);
+
+    // Clean leave - no grace period, evict immediately
+    if (code === 1000 || code === 1001) {
+      handleGameAction(action, socket);
+      return;
+    }
 
     // Start a grace period — only evict if the player doesn't reconnect in time
     const timerId = setTimeout(() => {
       disconnectTimerMap.delete(playerId);
-
-      const action = {
-        type: "leaveRoom",
-        payload: { playerId },
-      } as const;
 
       handleGameAction(action, socket);
     }, DISCONNECT_GRACE_PERIOD);

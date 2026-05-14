@@ -13,13 +13,14 @@ import type { AppMessageReq, AppMessageRes } from "@/types/game-actions";
 
 const RECONNECT_BASE_DELAY = 350;
 const MAX_RECONNECT_DELAY = 30000;
-const HEARTBEAT_TIMEOUT = 10_000;
+const HEARTBEAT_TIMEOUT = 15_000;
 
 type SocketConnection =
   | "disconnected"
   | "connected"
   | "connecting"
-  | "cleanDisconnect";
+  | "cleanDisconnect"
+  | "abnormalDisconnect";
 type Listener = (arg: any) => void;
 
 const WebSocketContext = createContext<{
@@ -76,7 +77,7 @@ function WebSocketProvider({ children }: { children: ReactNode }) {
     const resetHeartbeat = () => {
       clearTimeout(heartbeatTimer.current);
       heartbeatTimer.current = setTimeout(() => {
-        ws.close();
+        ws.close(4000);
       }, HEARTBEAT_TIMEOUT);
     };
 
@@ -97,10 +98,16 @@ function WebSocketProvider({ children }: { children: ReactNode }) {
     ws.onclose = (msg) => {
       clearTimeout(heartbeatTimer.current);
 
+      console.log("This is the socket close code", msg.code)
+
       // if the code is a 1000, then it means a clean close happened
       // in that case, we are not meant to attempt to reconnect
       if (msg.code === 1000) {
         setStatus("cleanDisconnect");
+        return;
+      } else if (msg.code === 4000) {
+        // Server stopped responding to heartbeats
+        setStatus("abnormalDisconnect");
         return;
       }
 
