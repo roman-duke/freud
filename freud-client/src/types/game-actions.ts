@@ -119,6 +119,9 @@ export type AppMessageRes =
       };
     }
   | {
+      type: "rejoinFailed";
+    }
+  | {
       type: "stroke";
       payload: SingleStroke;
     }

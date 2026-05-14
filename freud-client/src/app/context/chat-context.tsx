@@ -6,6 +6,7 @@ const ChatContext = createContext<{
   messages: ChatMessage[];
   setMessages: React.Dispatch<React.SetStateAction<ChatMessage[]>>;
   copyRoomLink: () => void;
+  clearMessages: () => void;
 } | null>(null);
 
 function ChatProvider({ children }: { children: ReactNode }) {
@@ -24,9 +25,13 @@ function ChatProvider({ children }: { children: ReactNode }) {
     setMessages((prev) => [...prev, message]);
   };
 
+  const clearMessages = () => {
+    setMessages([]);
+  }
+
   return (
     <ChatContext.Provider
-      value={{ messages, setMessages, copyRoomLink: copyInviteLink }}
+      value={{ messages, setMessages, copyRoomLink: copyInviteLink, clearMessages }}
     >
       {children}
     </ChatContext.Provider>

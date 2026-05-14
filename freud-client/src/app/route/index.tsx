@@ -7,16 +7,30 @@ import GameRoom from "@/features/game-room";
 import { usePesudoRoute } from "@/app/context/pseudo-route-context";
 import { useWS } from "@/app/context/socket-context";
 import { usePlayers } from "@/app/context/player-context";
+import { useChat } from "@/app/context/chat-context";
 import { NotificationModal } from "@/components/ui/notification-modal";
 import { images as sprites } from "@/lib";
 
 function Route() {
   const { route, setRoute } = usePesudoRoute();
-  const { status, send } = useWS();
+  const { status, send, subscribe } = useWS();
   const { myself } = usePlayers();
-  const [showDisconnectModal, setShowDisconnectModal] = useState(false);
+  const { clearMessages } = useChat();
+  const [disconnectReason, setDisconnectReason] = useState<
+    "connectionLost" | "serverDown" | null
+  >(null);
   const disconnectTimerRef = useRef<number | undefined>(undefined);
   const wasDisconnectedRef = useRef(false);
+
+  useEffect(() => {
+    return subscribe((data) => {
+      if (data.type === "rejoinFailed") {
+        clearMessages();
+        setRoute("home");
+        setDisconnectReason("connectionLost");
+      }
+    });
+  }, [subscribe]);
 
   useEffect(() => {
     // Only run this connection conditionals when the user is already
@@ -24,10 +38,12 @@ function Route() {
     if (route !== "gameRoom") return;
 
     if (status === "cleanDisconnect") {
+      clearMessages();
       setRoute("home");
     } else if (status === "abnormalDisconnect") {
+      clearMessages();
       setRoute("home");
-      setShowDisconnectModal(true);
+      setDisconnectReason("serverDown");
     } else if (status === "disconnected") {
       wasDisconnectedRef.current = true;
       // This is to ensure that this is not the first time connection
@@ -96,11 +112,19 @@ function Route() {
 
       {route === "gameRoom" && <GameRoom />}
 
-      {showDisconnectModal && (
+      {disconnectReason === "connectionLost" && (
         <NotificationModal
           title="Connection Lost!"
           message="You were disconnected from the room. Please check your network and try joining again."
-          handleModalVisibility={() => setShowDisconnectModal(false)}
+          handleModalVisibility={() => setDisconnectReason(null)}
+        />
+      )}
+
+      {disconnectReason === "serverDown" && (
+        <NotificationModal
+          title="Server Unreachable"
+          message="The server stopped responding. Please try again later."
+          handleModalVisibility={() => setDisconnectReason(null)}
         />
       )}
     </>

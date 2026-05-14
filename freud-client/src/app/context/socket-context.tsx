@@ -28,6 +28,7 @@ const WebSocketContext = createContext<{
   status: SocketConnection | undefined;
   send: (data: AppMessageReq) => void;
   subscribe: (fn: (arg: AppMessageRes) => void) => () => any;
+  disconnect: () => void;
 } | null>(null);
 
 function WebSocketProvider({ children }: { children: ReactNode }) {
@@ -39,6 +40,7 @@ function WebSocketProvider({ children }: { children: ReactNode }) {
   const reconnectTimer = useRef<number | undefined>(undefined);
   const listenersRef = useRef(new Set<Listener>());
   const heartbeatTimer = useRef<number | undefined>(undefined);
+  const disconnectRef = useRef<() => void>(() => {});
 
   const cleanup = useCallback(() => {
     clearTimeout(reconnectTimer.current);
@@ -49,7 +51,6 @@ function WebSocketProvider({ children }: { children: ReactNode }) {
       wsRef.current.onclose = null;
       wsRef.current.onerror = null;
       wsRef.current.onmessage = null;
-      wsRef.current.close();
     }
   }, []);
 
@@ -64,6 +65,9 @@ function WebSocketProvider({ children }: { children: ReactNode }) {
 
     const ws = new WebSocket(webSocketUrl);
     wsRef.current = ws;
+
+    // Assign this to close handler to our disconnect function used to leave the room
+    disconnectRef.current = () => ws.close(1000);
 
     ws.onopen = () => {
       setStatus("connected");
@@ -98,15 +102,15 @@ function WebSocketProvider({ children }: { children: ReactNode }) {
     ws.onclose = (msg) => {
       clearTimeout(heartbeatTimer.current);
 
-      console.log("This is the socket close code", msg.code)
-
       // if the code is a 1000, then it means a clean close happened
       // in that case, we are not meant to attempt to reconnect
       if (msg.code === 1000) {
+        setShouldConnect(false);
         setStatus("cleanDisconnect");
         return;
       } else if (msg.code === 4000) {
         // Server stopped responding to heartbeats
+        setShouldConnect(false);
         setStatus("abnormalDisconnect");
         return;
       }
@@ -130,7 +134,6 @@ function WebSocketProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!shouldConnect) return;
-
     connect();
     return () => {
       cleanup();
@@ -152,7 +155,7 @@ function WebSocketProvider({ children }: { children: ReactNode }) {
 
   return (
     <WebSocketContext.Provider
-      value={{ status, send, subscribe, setShouldConnect }}
+      value={{ status, send, subscribe, setShouldConnect, disconnect: disconnectRef.current }}
     >
       {children}
     </WebSocketContext.Provider>

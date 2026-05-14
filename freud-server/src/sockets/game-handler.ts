@@ -288,7 +288,10 @@ function handleGameAction(
 
     case "rejoinRoom": {
       const pendingDisconnect = disconnectTimerMap.get(payload.playerId);
-      if (!pendingDisconnect) return;
+      if (!pendingDisconnect) {
+        socket.send(JSON.stringify({ type: "rejoinFailed" }));
+        return;
+      }
 
       // Cancel the eviction timer
       clearTimeout(pendingDisconnect);

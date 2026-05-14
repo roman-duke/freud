@@ -128,8 +128,6 @@ wss.on("connection", (socket: GameSocket) => {
       payload: { playerId },
     } as const;
 
-    console.log("Here is the code for a clean leave", code);
-
     // Clean leave - no grace period, evict immediately
     if (code === 1000 || code === 1001) {
       handleGameAction(action, socket);

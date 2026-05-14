@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 function ModalWrapper({ children, onClose }: { children: ReactNode, onClose: () => void }) {
   return (
     <div
-      className="fixed bg-background/50 inset-0 flex justify-center items-center"
+      className="fixed bg-background/50 inset-0 flex justify-center items-center z-50"
       onClick={onClose}
     >
       <div
@@ -61,4 +61,35 @@ function InvalidRoomCodeModal({
   );
 }
 
-export { NotificationModal, InvalidRoomCodeModal };
+function LeaveRoomModal({
+  onConfirm,
+  onClose,
+}: {
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <ModalWrapper onClose={onClose}>
+      <h1 className="text-3xl mt-1">Leave Room?</h1>
+      <p className="text-lg leading-tight">
+        Are you sure you want to leave? You may miss messages or game rounds.
+      </p>
+      <div className="flex justify-center gap-4">
+        <button
+          onClick={onClose}
+          className="text-lg bg-surface text-surface-2 px-4 py-1.5"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={onConfirm}
+          className="text-lg bg-red-500 text-white px-4 py-1.5"
+        >
+          Leave
+        </button>
+      </div>
+    </ModalWrapper>
+  );
+}
+
+export { NotificationModal, InvalidRoomCodeModal, LeaveRoomModal };
