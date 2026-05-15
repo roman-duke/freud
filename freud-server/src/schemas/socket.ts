@@ -153,6 +153,23 @@ export type GameSocket = WebSocket & {
 };
 
 // Response messages
+export type RoundIntro = {
+  type: "roundIntro";
+  payload: {
+    roundEndDelay: number;
+    roundStartDelay: number;
+    round: number;
+  };
+};
+
+export type RoundOutro = {
+  type: "roundOutro";
+  payload: {
+    question: Question;
+    players: Player[];
+  };
+};
+
 export type GameMessageRes =
   | {
       type: "chatMessage";
@@ -166,25 +183,12 @@ export type GameMessageRes =
       type: "gameSetting";
       payload: Partial<Room>;
     }
-  | {
-      type: "roundIntro";
-      payload: {
-        roundEndDelay: number;
-        roundStartDelay: number;
-        round: number;
-      };
-    }
+  | RoundIntro
   | {
       type: "roundQuestion";
       payload: QuestionRound;
     }
-  | {
-      type: "roundOutro";
-      payload: {
-        question: Question;
-        players: Player[];
-      };
-    }
+  | RoundOutro
   | {
       type: "roomJoin";
       payload: {

@@ -1,7 +1,7 @@
 import { ImageProcessRes } from "../../schemas/image";
 import { CreateHost, CreatePlayer } from "../../schemas/player";
 import { Question } from "../../schemas/question";
-import { DistributiveOmit } from "../../schemas/socket";
+import { DistributiveOmit, RoundIntro, RoundOutro } from "../../schemas/socket";
 import { SingleDrawGroup } from "../../schemas/stroke";
 import * as GameState from "../../state";
 import { Room } from "../../state";
@@ -203,6 +203,58 @@ export const gameService = {
     // Update the round and also reset the roundAnswers to 0
     GameState.updateRoom({ id: roomId, round: ++room.round, roundAnswers: 0 });
   },
+  // Game loop logic rewrite
+  startGame: async (
+    roomId: string,
+    updateRoomAborter: (signal: AbortController) => void,
+    broadcastCallback: (data: RoundIntro | RoundOutro) => void,
+  ) => {
+    const room = GameState.getRoom(roomId);
+    if (!room) return;
+
+    // The delay value is used to accommodate for the "transport-time" buffer
+    // and then to do whatever the client wishes (for instance, to show an
+    // interim screen)
+    const roundStartDelay = 2000;
+    const roundEndDelay = 6000;
+
+    const totalRounds = 3;
+    for (let round = 0; round < totalRounds; round++) {
+      const controller = new AbortController();
+      updateRoomAborter(controller);
+
+      //============================== Round Intro ===========================//
+      // There should be separate kind of handling for the different game modes
+      // but we shall work on that on the next iteration of the refactor
+      broadcastCallback({
+        type: "roundIntro",
+        payload: {
+          round,
+          roundStartDelay,
+          roundEndDelay,
+        },
+      });
+
+      await abortableDelay(roundStartDelay);
+      //=======================================================================//
+
+      //============================= Round Question ==========================//
+      // broadcastCallback({
+      //   type: "",
+      //   payload: {}
+      // })
+      // await abortableDelay(roundStartDelay, controller.signal)
+      //=======================================================================//
+
+      //=============================== Round Outro ===========================//
+      // broadcastCallback({
+      //   type: "roundOutro",
+      //   payload: {},
+      // });
+      // await abortableDelay(roundEndDelay);
+      //=======================================================================//
+    }
+  },
   getPlayers: (roomId: string) => {
     return GameState.getPlayers(roomId);
   },
@@ -361,5 +413,19 @@ export const gameService = {
   },
   //===================== Image Reveal service actions ====================//
 };
+
+// Not sure where to place this "yet"
+function abortableDelay(ms: number, signal?: AbortSignal) {
+  return new Promise<void>((resolve) => {
+    const timerId = setTimeout(resolve, ms);
+
+    if (!signal) return;
+
+    signal.addEventListener("abort", () => {
+      clearTimeout(timerId);
+      resolve();
+    });
+  });
+}
 
 type Processed = DistributiveOmit<ImageProcessRes, "status">;
