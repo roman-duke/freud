@@ -1,12 +1,8 @@
+import { fetchQuestions } from "../../db/questions";
 import { ImageProcessRes } from "../../schemas/image";
 import { CreateHost, CreatePlayer } from "../../schemas/player";
 import { clientQuestionSchema, Question } from "../../schemas/question";
-import {
-  DistributiveOmit,
-  GameMessageRes,
-  RoundIntro,
-  RoundOutro,
-} from "../../schemas/socket";
+import { DistributiveOmit, GameMessageRes } from "../../schemas/socket";
 import { SingleDrawGroup } from "../../schemas/stroke";
 import * as GameState from "../../state";
 import { Room } from "../../state";
@@ -184,6 +180,28 @@ export const gameService = {
       drawTime: room.drawTime,
     };
   },
+  loadGeneralTrivia: async (
+    roomId: string,
+    categories: string[],
+    questionsCount: number,
+    difficulty?: "EASY" | "MEDIUM" | "HARD" | "MIX",
+  ) => {
+    try {
+      const questions = await fetchQuestions({
+        categories,
+        count: questionsCount,
+        difficulty: difficulty === "MIX" ? undefined : difficulty,
+      });
+
+      gameService.createQuiz(roomId, questions);
+
+      // We should use a better return type
+      return true;
+    } catch {
+      console.error("Unimplemented error");
+      return false;
+    }
+  },
   createQuiz: (roomId: string, questions: Question[]) => {
     GameState.addQuestions(questions, roomId);
   },
@@ -192,11 +210,6 @@ export const gameService = {
     if (!room) return;
 
     return room.round;
-  },
-  // To set the start and end times for active questions (the window which questions
-  // are to be graded).
-  setQuestionWindow: (roomId: string, startTime: number, endTime: number) => {
-    GameState.updateRoom({ id: roomId, startAt: startTime, endAt: endTime });
   },
   setGradingWindow: (roomId: string, startTime: number, endTime: number) => {
     GameState.updateRoom({ id: roomId, startAt: startTime, endAt: endTime });
@@ -229,9 +242,14 @@ export const gameService = {
     const roundStartDelay = 2000;
     const roundEndDelay = 6000;
 
-    const totalRounds = 3;
     for (;;) {
       const room = GameState.getRoom(roomId);
+      if (!room) break;
+
+      const totalRounds =
+        room.gameMode === "trivia"
+          ? room.questions.length
+          : room.customWords.length;
       if (!room || !(room.round < totalRounds)) break;
 
       const controller = new AbortController();

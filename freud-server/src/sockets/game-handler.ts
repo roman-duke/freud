@@ -5,18 +5,11 @@ import {
   GameSocket,
 } from "../schemas/socket";
 import { gameService } from "../services/game";
-import {
-  socketMap,
-  disconnectTimerMap,
-  signalMap,
-} from "./socket-map";
+import { socketMap, disconnectTimerMap, signalMap } from "./socket-map";
 import { ImageProcessRes } from "../schemas/image";
 // import { chatService } from "../services/chat";
 
-function handleGameAction(
-  data: GameMessageReq,
-  socket: GameSocket,
-) {
+async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
   const { type, payload } = data;
 
   switch (type) {
@@ -269,6 +262,33 @@ function handleGameAction(
         message: {
           type: "pictionarySet",
           message: "Pictionary successfully configured",
+        },
+      });
+      return;
+    }
+
+    case "configGeneralTrivia": {
+      const { roomId, categories, totalQuestions, difficulty } = payload;
+
+      const status = await gameService.loadGeneralTrivia(
+        roomId,
+        categories,
+        totalQuestions,
+        difficulty,
+      );
+
+      if (!status) {
+        // TODO: Ideally, we return an error message to the user if
+        // someething unexpected happened
+        return;
+      }
+
+      broadcastMessage({
+        type: "single",
+        socket,
+        message: {
+          type: "questionsCreated",
+          message: "General trivia created successfully",
         },
       });
       return;

@@ -55,6 +55,15 @@ const gameMessageSchema = z.discriminatedUnion("type", [
     }),
   }),
   z.object({
+    type: z.literal("configGeneralTrivia"),
+    payload: z.object({
+      roomId: z.string(),
+      totalQuestions: z.number(),
+      categories: z.array(z.string()),
+      difficulty: z.enum(["EASY", "MEDIUM", "HARD", "MIX"]),
+    }),
+  }),
+  z.object({
     type: z.literal("startGame"),
     payload: z.object({
       roomId: z.string(),
