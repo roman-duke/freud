@@ -1,0 +1,167 @@
+import { useState } from "react";
+import Link from "@/assets/icons/link.png";
+import { useChat } from "@/app/context/chat-context";
+import { useRoom } from "@/app/context/room-context";
+import { usePlayers } from "@/app/context/player-context";
+import { useWS } from "@/app/context/socket-context";
+import { useMusicTheme } from "@/app/context/home-theme";
+import { play } from "@/features/home/hooks/sound-effects";
+
+const CATEGORIES = [
+  "Math",
+  "Science",
+  "History",
+  "Geography",
+  "Sports",
+  "Entertainment",
+  "Food & Drink",
+  "Animals & Nature",
+  "Pop Culture",
+] as const;
+
+const DIFFICULTIES = ["EASY", "MEDIUM", "HARD"] as const;
+const QUESTION_COUNTS = [5, 10, 15, 20] as const;
+
+type Difficulty = (typeof DIFFICULTIES)[number];
+
+export function GeneralTriviaSetup() {
+  const { send } = useWS();
+  const { roomCode } = useRoom();
+  const { copyRoomLink } = useChat();
+  const { pauseAudio } = useMusicTheme();
+  const { myself, roomPlayers } = usePlayers();
+  const { setMessages } = useChat();
+
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [difficulty, setDifficulty] = useState<Difficulty>("EASY");
+  const [questionCount, setQuestionCount] = useState<number>(10);
+
+  const toggleCategory = (category: string) => {
+    play("optionClick");
+    setSelectedCategories((prev) =>
+      prev.includes(category)
+        ? prev.filter((c) => c !== category)
+        : [...prev, category],
+    );
+  };
+
+  const startGame = () => {
+    if (selectedCategories.length === 0) return;
+
+    // TODO: Send config to server and start game
+    // For now, this will send a startGame message
+    // once the server-side general trivia is wired up
+    send({
+      type: "game",
+      body: {
+        type: "startGame",
+        payload: {
+          roomId: roomCode,
+        },
+      },
+    });
+    pauseAudio();
+  };
+
+  const canStart = selectedCategories.length > 0;
+
+  if (myself?.role !== "host") return null;
+
+  return (
+    <div className="h-100 md:max-h-150 flex flex-col min-h-0">
+      <div className="p-3.5">
+        <h2 className="text-2xl leading-4">General Trivia</h2>
+        <span className="text-text-secondary font-bold">
+          Pick your categories, difficulty, and number of rounds.
+        </span>
+      </div>
+
+      <div className="flex-1 overflow-y-auto [scrollbar-width:none] px-3 space-y-5 mt-3">
+        {/* Categories */}
+        <div>
+          <h3 className="text-text-secondary-2 mb-2">
+            Categories ({selectedCategories.length} selected)
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            {CATEGORIES.map((category) => {
+              const isSelected = selectedCategories.includes(category);
+              return (
+                <div
+                  key={category}
+                  onClick={() => toggleCategory(category)}
+                  className={`px-3 py-1 border cursor-pointer text-lg ${
+                    isSelected
+                      ? "border-accent shadow-[3px_3px_0px_#FF6B35] text-accent"
+                      : "shadow-[3px_3px_0px_black]"
+                  }`}
+                >
+                  {category}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Difficulty */}
+        <div>
+          <h3 className="text-text-secondary-2 mb-2">Difficulty</h3>
+          <div className="flex gap-2.5">
+            {DIFFICULTIES.map((d) => (
+              <label key={d} className="flex items-center gap-x-1 text-lg">
+                <input
+                  type="checkbox"
+                  checked={difficulty === d}
+                  onChange={() => setDifficulty(d)}
+                />
+                {d[0] + d.slice(1).toLowerCase()}
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* Question Count */}
+        <div>
+          <h3 className="text-text-secondary-2 mb-2">Number of Questions</h3>
+          <div className="flex gap-2.5">
+            {QUESTION_COUNTS.map((count) => (
+              <div
+                key={count}
+                onClick={() => {
+                  setQuestionCount(count);
+                  play("optionClick");
+                }}
+                className={`px-4 py-1 border cursor-pointer text-lg ${
+                  questionCount === count
+                    ? "border-accent shadow-[3px_3px_0px_#FF6B35] text-accent"
+                    : "shadow-[3px_3px_0px_black]"
+                }`}
+              >
+                {count}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex mt-3">
+        <button
+          disabled={!canStart}
+          onClick={startGame}
+          className={`py-1 px-3 basis-1/2 surface-pixel-border bg-accent ${
+            !canStart ? "opacity-60 cursor-not-allowed" : "cursor-pointer"
+          }`}
+        >
+          Start Game!
+        </button>
+
+        <button
+          onClick={copyRoomLink}
+          className="flex items-center justify-center gap-1 bg-surface text-surface-2 py-1 px-3 basis-1/2 surface-pixel-border cursor-pointer"
+        >
+          <img src={Link} className="h-6 rotate-30 p-1 link-filter" />
+          Invite Players
+        </button>
+      </div>
+    </div>
+  );
+}

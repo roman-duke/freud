@@ -7,11 +7,12 @@ import { useState, useEffect } from "react";
 import type { Question, QuestionAnswer } from "../../lib/schema";
 import { TriviaGameplay } from "./gameplay";
 import { PersonalTriviaSetup } from "./setup/personal-trivia";
+import { GeneralTriviaSetup } from "./setup/general-trivia";
 
 export function TriviaMode({ isMobile }: { isMobile: boolean }) {
   const { subscribe } = useWS();
   const { setRoomPlayers } = usePlayers();
-  const { roomState, setRoomState, round, setRound } = useRoom();
+  const { roomState, setRoomState, round, setRound, gameCategory } = useRoom();
 
   const [roundQuestion, setRoundQuestion] =
     useState<DistributiveOmit<Question, "answer" | "hint">>();
@@ -80,7 +81,12 @@ export function TriviaMode({ isMobile }: { isMobile: boolean }) {
 
   return (
     <div className="">
-      {roomState === "config" && <PersonalTriviaSetup mobileMode={isMobile} />}
+      {roomState === "config" && gameCategory === "personal" && (
+        <PersonalTriviaSetup mobileMode={isMobile} />
+      )}
+      {roomState === "config" && gameCategory === "general" && (
+        <GeneralTriviaSetup />
+      )}
       {roomState === "active" && (
         <TriviaGameplay
           currentRound={round}
