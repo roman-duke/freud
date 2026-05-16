@@ -194,6 +194,7 @@ export const gameService = {
       });
 
       gameService.createQuiz(roomId, questions);
+      gameService.updateRoom(roomId, { gameCategory: "general" });
 
       // We should use a better return type
       return true;
@@ -359,6 +360,29 @@ export const gameService = {
   getPlayer: (playerId: string) => {
     return GameState.getPlayer(playerId);
   },
+  resetRoom: (roomId: string) => {
+    // Reset the room state back to idle
+    gameService.updateRoom(roomId, {
+      round: 0,
+      questions: [],
+      roundAnswers: 0,
+      status: "idle",
+      startAt: 0,
+      endAt: 0,
+      commandGroups: [],
+      customWords: [],
+      drawTime: 0,
+      gameCategory: null,
+    });
+
+    // Reset all player scores to 0
+    const players = GameState.getPlayers(roomId);
+    for (const player of players) {
+      GameState.updatePlayer({ id: player.id, score: 0 });
+    }
+
+    return gameService.getPlayers(roomId);
+  },
   //============================= This needs massive rewrite ===========================//
   gradeAnswer: ({
     roomId,
@@ -382,11 +406,10 @@ export const gameService = {
     if (!currentRoundQuestion) return;
     if (!room) return;
 
-    // Send an error message in the event that the role of this player is the host
-    if (room.host === playerId) {
-      // TODO: Update this error message accordingly
-      console.error("Hosts cannot submit answers!");
-      // throw new Error("Hosts cannot submit answers");
+    // Block the host from answering in modes where they're not a participant
+    // (e.g. pictionary where the host draws, or personal trivia where the host wrote the questions)
+    if (room.host === playerId && room.gameCategory !== "general") {
+      return;
     }
 
     const currentRoundAnswer = currentRoundQuestion.answer;
@@ -477,13 +500,14 @@ export const gameService = {
     return { player, isCorrect: !!playerRoundScore };
   },
   allRoomPlayersAnswered: (roomId: string) => {
-    // All room active players that are eligible to answer questions (excluding the host)
-    const roomPlayers = gameService
-      .getPlayers(roomId)
-      .filter((player) => player.role === "player");
     const room = GameState.getRoom(roomId);
-
     if (!room) return;
+
+    // In general trivia the host participates, so count all players
+    const roomPlayers =
+      room.gameCategory === "general"
+        ? gameService.getPlayers(roomId)
+        : gameService.getPlayers(roomId).filter((p) => p.role === "player");
 
     return room.roundAnswers === roomPlayers.length ? true : false;
   },

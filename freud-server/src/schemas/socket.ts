@@ -104,6 +104,12 @@ const gameMessageSchema = z.discriminatedUnion("type", [
       roomId: z.string(),
     }),
   }),
+  z.object({
+    type: z.literal("resetRoom"),
+    payload: z.object({
+      roomId: z.string(),
+    }),
+  }),
 ]);
 
 export type GameMessageReq = z.infer<typeof gameMessageSchema>;
@@ -288,6 +294,12 @@ export type GameMessageRes =
       type: "imageReveal";
       payload: {
         data: DistributiveOmit<ImageProcessRes, "status">;
+      };
+    }
+  | {
+      type: "roomReset";
+      payload: {
+        players: Omit<Player, "roomId" | "role">[];
       };
     };
 

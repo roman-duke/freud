@@ -18,6 +18,8 @@ type ChatMessage = {
         | "activeQuestion"
         | "multiplayerReminder"
         | "imageProcessingError"
+        | "roundProgress"
+        | "gameOver"
 
         // The acknowledged type to acknowledge deduplication of requests
         | "ack";

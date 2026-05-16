@@ -50,6 +50,16 @@ export function ChatArea() {
 
         // Play the player exit sound effect
         play("roomLeave");
+      } else if (data.type === "roundIntro") {
+        setMessages((prev) => [
+          ...prev,
+          { type: "roundProgress", msg: `Round ${data.payload.round + 1} in progress` },
+        ]);
+      } else if (data.type === "gameOver") {
+        setMessages((prev) => [
+          ...prev,
+          { type: "gameOver", msg: "Game over!" },
+        ]);
       } else if (data.type === "playerJoin") {
         // Update the room players state
         setRoomPlayers((prev) => [...prev, data.payload]);
@@ -94,7 +104,10 @@ export function ChatArea() {
       case "userMessage":
         return "text-text-secondary-2";
       case "activeQuestion":
-        return "text-active-question";
+      case "roundProgress":
+        return "text-[#B39DDB]";
+      case "gameOver":
+        return "text-[#FFD54F]";
       case "copiedLink":
         return "text-[#64B5F6]";
       case "correctGuess":

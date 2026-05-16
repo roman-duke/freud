@@ -342,6 +342,7 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
     case "createQuestions": {
       const roomId = payload.roomId;
       gameService.createQuiz(roomId, payload.questions);
+      gameService.updateRoom(roomId, { gameCategory: "personal" });
 
       broadcastMessage({
         type: "single",
@@ -431,6 +432,29 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
 
         controller.abort();
       }
+
+      return;
+    }
+
+    case "resetRoom": {
+      const players = gameService.resetRoom(payload.roomId);
+
+      // Clean up any active game loop abort controller, if any
+      signalMap.delete(payload.roomId);
+
+      broadcastMessage({
+        type: "multiple",
+        roomId: payload.roomId,
+        message: {
+          type: "roomReset",
+          payload: {
+            players: players.map((p) => {
+              const { roomId, role, ...reducedP } = p;
+              return { ...reducedP };
+            }),
+          },
+        },
+      });
 
       return;
     }

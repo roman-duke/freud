@@ -17,13 +17,19 @@ export default function GameRoom() {
   const gameRoomRef = useRef<HTMLDivElement | null>(null);
   const [isPseudoMobile, setIsPseudoMobile] = useState(false);
   const { subscribe } = useWS();
-  const { setMaxPlayers } = useRoom();
+  const { setMaxPlayers, setRoomState, setRound, setGameCategory } = useRoom();
+  const { setRoomPlayers } = usePlayers();
 
   // Sync room-level settings from the server
   useEffect(() => {
     return subscribe((data) => {
       if (data.type === "gameSetting" && data.payload.maxPlayers) {
         setMaxPlayers(data.payload.maxPlayers.toString());
+      } else if (data.type === "roomReset") {
+        setRoomPlayers(data.payload.players);
+        setRoomState("setup");
+        setRound(0);
+        setGameCategory(null);
       }
     });
   }, [subscribe]);

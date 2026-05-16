@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "@/assets/icons/link.png";
 import { useChat } from "@/app/context/chat-context";
 import { useRoom } from "@/app/context/room-context";
@@ -6,6 +6,7 @@ import { usePlayers } from "@/app/context/player-context";
 import { useWS } from "@/app/context/socket-context";
 import { useMusicTheme } from "@/app/context/home-theme";
 import { play } from "@/features/home/hooks/sound-effects";
+import { multiPlayerReminderBank } from "@/lib";
 
 const CATEGORIES = [
   "Math",
@@ -19,22 +20,22 @@ const CATEGORIES = [
   "Pop Culture",
 ] as const;
 
-const DIFFICULTIES = ["EASY", "MEDIUM", "HARD"] as const;
+const DIFFICULTIES = ["EASY", "MEDIUM", "HARD", "HEALTHY MIX"] as const;
 const QUESTION_COUNTS = [5, 10, 15, 20] as const;
 
 type Difficulty = (typeof DIFFICULTIES)[number];
 
 export function GeneralTriviaSetup() {
-  const { send } = useWS();
+  const { send, subscribe } = useWS();
   const { roomCode } = useRoom();
-  const { copyRoomLink } = useChat();
+  const { setMessages, copyRoomLink } = useChat();
   const { pauseAudio } = useMusicTheme();
-  const { myself, roomPlayers } = usePlayers();
-  const { setMessages } = useChat();
+  const { roomPlayers } = usePlayers();
 
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [difficulty, setDifficulty] = useState<Difficulty>("EASY");
+  const [difficulty, setDifficulty] = useState<Difficulty>("HEALTHY MIX");
   const [questionCount, setQuestionCount] = useState<number>(10);
+  const canStart = selectedCategories.length > 0;
 
   const toggleCategory = (category: string) => {
     play("optionClick");
@@ -46,26 +47,62 @@ export function GeneralTriviaSetup() {
   };
 
   const startGame = () => {
-    if (selectedCategories.length === 0) return;
-
-    // TODO: Send config to server and start game
-    // For now, this will send a startGame message
-    // once the server-side general trivia is wired up
-    send({
-      type: "game",
-      body: {
-        type: "startGame",
-        payload: {
-          roomId: roomCode,
+    if (canStart && roomPlayers.length >= 2) {
+      // TODO: Send config to server and start game
+      // For now, this will send a startGame message
+      // once the server-side general trivia is wired up
+      send({
+        type: "game",
+        body: {
+          type: "configGeneralTrivia",
+          payload: {
+            roomId: roomCode,
+            categories: selectedCategories,
+            difficulty: difficulty === "HEALTHY MIX" ? "MIX" : difficulty,
+            totalQuestions: questionCount,
+          },
         },
-      },
-    });
-    pauseAudio();
+      });
+
+      return;
+    }
+
+    if (roomPlayers.length < 2) {
+      const message =
+        multiPlayerReminderBank[
+          Math.floor(Math.random() * multiPlayerReminderBank.length)
+        ];
+      setMessages((prev) => {
+        const newMessage = {
+          type: "multiplayerReminder",
+          msg: message,
+        } as const;
+        return [...prev, newMessage];
+      });
+    }
   };
 
-  const canStart = selectedCategories.length > 0;
-
-  if (myself?.role !== "host") return null;
+  useEffect(() => {
+    return subscribe((data) => {
+      // For now, rounds are automatic by default
+      // Perhaps we should also guard this to prevent non-hosts from
+      // triggering a round start. Right now, the guarding is implicit
+      // given that only hosts would receive this event because they are
+      // the only ones that can create questions.
+      if (data.type === "questionsCreated") {
+        send({
+          type: "game",
+          body: {
+            type: "startGame",
+            payload: {
+              roomId: roomCode,
+            },
+          },
+        });
+        pauseAudio();
+      }
+    });
+  }, [subscribe]);
 
   return (
     <div className="h-100 md:max-h-150 flex flex-col min-h-0">

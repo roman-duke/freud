@@ -40,6 +40,7 @@ const createRoom = () => {
     status: "idle",
     roundAnswers: 0,
     gameMode: null,
+    gameCategory: null,
     //================ These three properties should be grouped ==========//
     //==================== into the "pictionaryConfig" ===================//
     commandGroups: [],
@@ -211,6 +212,7 @@ export type Room = {
   endAt: number;
   roundAnswers: number;
   gameMode: GameMode;
+  gameCategory: "general" | "personal" | null;
   commandGroups: DrawGroup[];
   customWords: string[];
   drawTime: number;

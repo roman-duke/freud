@@ -25,6 +25,8 @@ export function GameStatus() {
         setGameStatus("active");
       } else if (data.type === "gameOver") {
         setGameStatus("finished");
+      } else if (data.type === "roomReset") {
+        setGameStatus("idle");
       }
     });
   }, [subscribe]);

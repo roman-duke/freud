@@ -7,12 +7,14 @@ export function Player({
   username,
   avatarIdx,
   score,
+  hostParticipating,
 }: {
   isHost: boolean;
   isMyself: boolean;
   username: string;
   avatarIdx: number;
   score: number;
+  hostParticipating: boolean;
 }) {
   return (
     <div
@@ -27,7 +29,11 @@ export function Player({
         <span
           className={`text-sm md:text-base leading-3 ${isHost ? "text-amber-500" : ""}`}
         >
-          {isHost ? "Room Host" : `${score} points`}
+          {isHost
+            ? hostParticipating
+              ? `Room Host · ${score} pts`
+              : "Room Host"
+            : `${score} points`}
         </span>
       </div>
 

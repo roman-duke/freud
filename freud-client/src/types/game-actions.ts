@@ -48,6 +48,15 @@ export type GameActions =
       };
     }
   | {
+      type: "configGeneralTrivia";
+      payload: {
+        roomId: string;
+        categories: string[];
+        totalQuestions: number;
+        difficulty: "EASY" | "MEDIUM" | "HARD" | "MIX";
+      };
+    }
+  | {
       type: "startGame";
       payload: {
         roomId: string;
@@ -83,6 +92,12 @@ export type GameActions =
     }
   | {
       type: "startImageReveal";
+      payload: {
+        roomId: string;
+      };
+    }
+  | {
+      type: "resetRoom";
       payload: {
         roomId: string;
       };
@@ -236,6 +251,12 @@ export type AppMessageRes =
       type: "imageReveal";
       payload: {
         data: ProcessedImage;
+      };
+    }
+  | {
+      type: "roomReset";
+      payload: {
+        players: Player[];
       };
     };
 

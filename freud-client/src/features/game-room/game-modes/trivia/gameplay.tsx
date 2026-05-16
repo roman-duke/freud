@@ -1,4 +1,5 @@
 import { usePlayers } from "@/app/context/player-context";
+import { useRoom } from "@/app/context/room-context";
 import { useWS } from "@/app/context/socket-context";
 import { play } from "@/features/home/hooks/sound-effects";
 import type { DistributiveOmit } from "@/types/game-actions";
@@ -29,6 +30,8 @@ export function TriviaGameplay({
 }) {
   const { subscribe } = useWS();
   const { myself, roomPlayers } = usePlayers();
+  const { gameCategory } = useRoom();
+  const isHostSpectating = myself?.role === "host" && gameCategory !== "general";
 
   const [correctStatus, setCorrectStatus] = useState<boolean | null>(null);
   const statusClass =
@@ -74,7 +77,7 @@ export function TriviaGameplay({
         <RoundTransition introTime={introTime} currRound={currentRound} />
       )}
 
-      {playState === "question" && myself?.role === "player" && (
+      {playState === "question" && !isHostSpectating && (
         <div className="flex flex-col min-h-0 items-center space-y-1 p-5">
           {currentQuestion.type === "multipleChoice" && (
             <MultipleChoiceQuestion
@@ -95,7 +98,7 @@ export function TriviaGameplay({
         </div>
       )}
 
-      {playState === "question" && myself?.role === "host" && (
+      {playState === "question" && isHostSpectating && (
         <div className="flex items-center justify-center text-center text-3xl text-accent p-4 h-full">
           {getHostWaitingScreenText}
         </div>

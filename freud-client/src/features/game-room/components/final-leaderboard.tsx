@@ -1,12 +1,22 @@
+import { useRef } from "react";
 import { toOrdinal } from "@/utils";
 import type { Player } from "@/types/game-actions";
 import { usePlayers } from "@/app/context/player-context";
+import { useRoom } from "@/app/context/room-context";
+import { useWS } from "@/app/context/socket-context";
 import { play } from "@/features/home/hooks/sound-effects";
 
 export function FinalLeaderboard({ players }: { players: Player[] }) {
-  const { hostId } = usePlayers();
-  const playersWithoutHost = players.filter((player) => player.id !== hostId);
-  const sortedPlayers = [...playersWithoutHost].sort(
+  const { hostId, myself } = usePlayers();
+  const { roomCode, gameCategory } = useRoom();
+  const { send, disconnect } = useWS();
+  const isHost = myself?.id === hostId;
+  const eligiblePlayersRef = useRef(
+    gameCategory === "general"
+      ? players
+      : players.filter((player) => player.id !== hostId),
+  );
+  const sortedPlayers = [...eligiblePlayersRef.current].sort(
     (a, b) => b.score - a.score,
   );
   const lastPlace = sortedPlayers[sortedPlayers.length - 1];
@@ -36,7 +46,7 @@ export function FinalLeaderboard({ players }: { players: Player[] }) {
         <p className="text-xl">Final standings</p>
       </div>
 
-      <ul className="w-full space-y-2 text-lg leading-tight">
+      <ul className="w-full space-y-2 text-lg leading-tight h-60 overflow-y-auto">
         {sortedPlayers.map((player, index) => {
           const { duration, delay } = getAnimationConfig(
             index,
@@ -105,8 +115,28 @@ export function FinalLeaderboard({ players }: { players: Player[] }) {
       </ul>
 
       <div className="mt-4 mb-3 space-x-2">
-        <button className="bg-accent p-1 px-3">Play again</button>
-        <button className="bg-surface text-surface-2 p-1 px-3">Exit</button>
+        {isHost && (
+          <button
+            className="bg-accent p-1 px-3"
+            onClick={() =>
+              send({
+                type: "game",
+                body: {
+                  type: "resetRoom",
+                  payload: { roomId: roomCode },
+                },
+              })
+            }
+          >
+            Play again
+          </button>
+        )}
+        <button
+          className="bg-surface text-surface-2 p-1 px-3"
+          onClick={disconnect}
+        >
+          Exit
+        </button>
       </div>
     </div>
   );
