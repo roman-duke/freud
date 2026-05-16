@@ -14,9 +14,11 @@ export function QuestionsPanel({
   setQuestionsCreated,
   mobileMode,
   beginGame,
+  loading,
 }: {
   mobileMode: boolean;
   beginGame: () => void;
+  loading: boolean;
   isQuestionsWarning: boolean;
   questionsCreated: Question[];
   setIsQuestionsWarning: Dispatch<SetStateAction<boolean>>;
@@ -579,9 +581,10 @@ export function QuestionsPanel({
             <div>
               <button
                 onClick={beginGame}
-                className="bg-accent/60 py-1 px-3 w-full accent-pixel-border cursor-pointer"
+                disabled={loading}
+                className={`bg-accent/60 py-1 px-3 w-full accent-pixel-border ${loading ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
               >
-                Start Game!
+                {loading ? "Loading..." : "Start Game!"}
               </button>
             </div>
           </div>

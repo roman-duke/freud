@@ -18,9 +18,13 @@ export function PersonalTriviaSetup({ mobileMode }: { mobileMode: boolean }) {
   // State variable to hold the created questions
   const [createdQuestions, setCreatedQuestions] = useState<Question[]>([]);
   const [showMinQuestionsWarning, setShowMinQuestionsWarning] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const startGame = () => {
+    if (loading) return;
+
     if (createdQuestions.length >= 2 && roomPlayers.length >= 2) {
+      setLoading(true);
       send({
         type: "game",
         body: {
@@ -77,6 +81,7 @@ export function PersonalTriviaSetup({ mobileMode }: { mobileMode: boolean }) {
     myself?.role === "host" && (
       <QuestionsPanel
         beginGame={startGame}
+        loading={loading}
         mobileMode={mobileMode}
         questionsCreated={createdQuestions}
         setQuestionsCreated={setCreatedQuestions}

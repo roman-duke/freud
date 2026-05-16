@@ -193,7 +193,7 @@ export const gameService = {
         difficulty: difficulty === "MIX" ? undefined : difficulty,
       });
 
-      gameService.createQuiz(roomId, questions);
+      gameService.createQuiz(roomId, questions, true);
       gameService.updateRoom(roomId, { gameCategory: "general" });
 
       // We should use a better return type
@@ -203,8 +203,8 @@ export const gameService = {
       return false;
     }
   },
-  createQuiz: (roomId: string, questions: Question[]) => {
-    GameState.addQuestions(questions, roomId);
+  createQuiz: (roomId: string, questions: Question[], replace = false) => {
+    GameState.addQuestions(questions, roomId, replace);
   },
   getCurrRound: (roomId: string) => {
     const room = GameState.getRoom(roomId);

@@ -146,11 +146,15 @@ const getQuestion = (questionId: number, roomId: string) => {
 };
 
 // For now, we only add questions in batches
-const addQuestions = (questions: Question[], roomId: string) => {
+const addQuestions = (questions: Question[], roomId: string, replace = false) => {
   const room = rooms.get(roomId);
   if (!room) return;
 
-  room.questions.push(...questions);
+  if (replace) {
+    room.questions = questions;
+  } else {
+    room.questions.push(...questions);
+  }
 };
 
 // const deleteQuestion = (questionId: string, roomId: string) => {

@@ -35,7 +35,8 @@ export function GeneralTriviaSetup() {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [difficulty, setDifficulty] = useState<Difficulty>("HEALTHY MIX");
   const [questionCount, setQuestionCount] = useState<number>(10);
-  const canStart = selectedCategories.length > 0;
+  const [loading, setLoading] = useState(false);
+  const canStart = selectedCategories.length > 0 && !loading;
 
   const toggleCategory = (category: string) => {
     play("optionClick");
@@ -51,6 +52,7 @@ export function GeneralTriviaSetup() {
       // TODO: Send config to server and start game
       // For now, this will send a startGame message
       // once the server-side general trivia is wired up
+      setLoading(true);
       send({
         type: "game",
         body: {
@@ -188,7 +190,7 @@ export function GeneralTriviaSetup() {
             !canStart ? "opacity-60 cursor-not-allowed" : "cursor-pointer"
           }`}
         >
-          Start Game!
+          {loading ? "Loading..." : "Start Game!"}
         </button>
 
         <button
