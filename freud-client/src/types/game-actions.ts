@@ -106,6 +106,42 @@ export type AppMessageReq =
     };
 
 // Message responses via the web socket
+type RoundIntro = {
+  type: "roundIntro";
+  payload: {
+    roundEndDelay: number;
+    roundStartDelay: number;
+    round: number;
+  };
+};
+
+type PictionaryOutro = {
+  mode: "pictionary";
+  word: string;
+};
+
+type TriviaOutro = {
+  mode: "trivia";
+  question: QuestionWithAnswer;
+};
+
+type RoundOutro = {
+  type: "roundOutro";
+  payload: {
+    players: Player[];
+  } & (PictionaryOutro | TriviaOutro);
+};
+
+type RoundQuestion = {
+  type: "roundQuestion";
+  payload: QuestionRound;
+};
+
+type RoundWord = {
+  type: "roundWord";
+  payload: WordRound;
+};
+
 export type AppMessageRes =
   | {
       type: "chatMessage";
@@ -125,30 +161,10 @@ export type AppMessageRes =
       type: "stroke";
       payload: SingleStroke;
     }
-  | {
-      type: "roundIntro";
-      payload: {
-        roundEndDelay: number;
-        roundStartDelay: number;
-        round: number;
-      };
-    }
-  | {
-      type: "roundQuestion";
-      payload: QuestionRound;
-    }
-  | {
-      type: "roundWord";
-      payload: WordRound;
-    }
-  | {
-      type: "roundOutro";
-      payload: {
-        question: QuestionWithAnswer;
-        players: Player[];
-        word: string;
-      };
-    }
+  | RoundIntro
+  | RoundQuestion
+  | RoundWord
+  | RoundOutro
   | {
       type: "roomJoin";
       payload: {
@@ -239,9 +255,9 @@ export type Player = {
 };
 
 type QuestionRound = {
-  round: number;
-  roundStartDelay: number;
-  roundEndDelay: number;
+  // round: number;
+  // roundStartDelay: number;
+  // roundEndDelay: number;
   question: DistributiveOmit<Question, "answer" | "hint">;
 };
 

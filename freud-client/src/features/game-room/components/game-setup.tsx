@@ -9,7 +9,7 @@ import { useChat } from "@/app/context/chat-context";
 import { usePlayers } from "@/app/context/player-context";
 import { play } from "@/features/home/hooks/sound-effects";
 
-type SetupStep = "mode" | "category" | "format" | "config";
+type SetupStep = "mode" | "category" | "format";
 
 export function GameSetup() {
   const { copyRoomLink } = useChat();
@@ -159,8 +159,6 @@ export function GameSetup() {
                       setSetupStep("mode");
                     } else if (setupStep === "format") {
                       setSetupStep("category");
-                    } else if (setupStep === "config") {
-                      setSetupStep(gameCategory === "general" ? "format" : "category");
                     }
                   }}
                   className="flex items-center gap-x-1 cursor-pointer text-text-secondary"
@@ -189,7 +187,10 @@ export function GameSetup() {
                 {setupStep === "category" && "Choose a category"}
                 {setupStep === "format" && "Pick a format"}
               </p>
-              <SetupStepDots currentStep={setupStep} hasFormatStep={gameCategory === "general"} />
+              <SetupStepDots
+                currentStep={setupStep}
+                hasFormatStep={gameCategory === "general"}
+              />
             </div>
 
             <ul className="grid auto-rows-[1fr] gap-y-4">
@@ -237,9 +238,13 @@ export function GameSetup() {
                   >
                     <div
                       onClick={() => {
-                        setGameCategory(cat.value);
-                        setSetupStep(cat.value === "general" ? "format" : "config");
                         play("optionClick");
+                        setGameCategory(cat.value);
+                        if (cat.value === "general") {
+                          setSetupStep("format");
+                          return;
+                        }
+                        advanceToConfig();
                       }}
                       className={`flex items-center gap-x-2.5 cursor-pointer w-full ${gameCategory === cat.value ? "text-accent" : ""}`}
                     >
@@ -269,8 +274,8 @@ export function GameSetup() {
                     <div
                       onClick={() => {
                         setGameFormat(fmt.value);
-                        setSetupStep("config");
                         play("optionClick");
+                        advanceToConfig();
                       }}
                       className={`flex items-center gap-x-2.5 cursor-pointer w-full ${gameFormat === fmt.value ? "text-accent" : ""}`}
                     >
@@ -294,17 +299,17 @@ export function GameSetup() {
           </div>
 
           <div className="flex">
-            <button
+            {/* <button
               disabled={setupStep !== "config"}
               onClick={advanceToConfig}
               className={`py-1 px-3 basis-1/2 surface-pixel-border bg-accent ${setupStep !== "config" ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
             >
               Start Game
-            </button>
+            </button> */}
 
             <button
               onClick={copyRoomLink}
-              className="flex items-center justify-center gap-1 bg-surface text-surface-2 py-1 px-3 basis-1/2 surface-pixel-border cursor-pointer"
+              className="flex items-center justify-center gap-1 bg-surface text-surface-2 py-1 px-3 basis-full surface-pixel-border cursor-pointer"
             >
               <img src={Link} className="h-6 rotate-30 p-1 link-filter" />
               Invite Players
@@ -340,8 +345,8 @@ function SetupStepDots({
   hasFormatStep: boolean;
 }) {
   const steps: SetupStep[] = hasFormatStep
-    ? ["mode", "category", "format", "config"]
-    : ["mode", "category", "config"];
+    ? ["mode", "category", "format"]
+    : ["mode", "category"];
 
   const currentIdx = steps.indexOf(currentStep);
 

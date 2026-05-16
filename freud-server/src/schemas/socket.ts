@@ -162,12 +162,31 @@ export type RoundIntro = {
   };
 };
 
+type PictionaryOutro = {
+  mode: "pictionary";
+  word: string;
+};
+
+type TriviaOutro = {
+  mode: "trivia";
+  question: Question;
+};
+
 export type RoundOutro = {
   type: "roundOutro";
   payload: {
-    question: Question;
     players: Player[];
-  };
+  } & (PictionaryOutro | TriviaOutro);
+};
+
+export type RoundQuestion = {
+  type: "roundQuestion";
+  payload: QuestionRound;
+};
+
+export type RoundWord = {
+  type: "roundWord";
+  payload: WordRound;
 };
 
 export type GameMessageRes =
@@ -184,10 +203,8 @@ export type GameMessageRes =
       payload: Partial<Room>;
     }
   | RoundIntro
-  | {
-      type: "roundQuestion";
-      payload: QuestionRound;
-    }
+  | RoundQuestion
+  | RoundWord
   | RoundOutro
   | {
       type: "roomJoin";
@@ -266,10 +283,15 @@ export type GameMessageRes =
     };
 
 type QuestionRound = {
-  round: number;
-  roundStartDelay: number;
-  roundEndDelay: number;
+  // round: number;
+  // roundStartDelay: number;
+  // roundEndDelay: number;
   question: DistributiveOmit<Question, "answer" | "hint">;
+};
+
+type WordRound = {
+  drawTime: number;
+  wordLength: number;
 };
 
 // Utility Type

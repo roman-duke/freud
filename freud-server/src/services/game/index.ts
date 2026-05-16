@@ -1,7 +1,12 @@
 import { ImageProcessRes } from "../../schemas/image";
 import { CreateHost, CreatePlayer } from "../../schemas/player";
-import { Question } from "../../schemas/question";
-import { DistributiveOmit, RoundIntro, RoundOutro } from "../../schemas/socket";
+import { clientQuestionSchema, Question } from "../../schemas/question";
+import {
+  DistributiveOmit,
+  GameMessageRes,
+  RoundIntro,
+  RoundOutro,
+} from "../../schemas/socket";
 import { SingleDrawGroup } from "../../schemas/stroke";
 import * as GameState from "../../state";
 import { Room } from "../../state";
@@ -131,13 +136,19 @@ export const gameService = {
     const existingRoomPlayers = GameState.getPlayers(player.roomId);
     if (existingRoomPlayers.length === 0) {
       GameState.deleteRoom(player.roomId);
+
+      // This indicates that the last player has just left the room
+      // the controller uses it to perform necessary cleanups
+      return true;
+    } else {
+      chatService.postMessage({
+        roomId: player.roomId,
+        type: "leftRoom",
+        message: newMessage.msg,
+      });
     }
 
-    return chatService.postMessage({
-      roomId: player.roomId,
-      type: "leftRoom",
-      message: newMessage.msg,
-    });
+    return false;
   },
   updateRoom: (roomId: string, props: Partial<Omit<Room, "id">>) => {
     GameState.updateRoom({ id: roomId, ...props });
@@ -187,6 +198,9 @@ export const gameService = {
   setQuestionWindow: (roomId: string, startTime: number, endTime: number) => {
     GameState.updateRoom({ id: roomId, startAt: startTime, endAt: endTime });
   },
+  setGradingWindow: (roomId: string, startTime: number, endTime: number) => {
+    GameState.updateRoom({ id: roomId, startAt: startTime, endAt: endTime });
+  },
   getRoundQuestion: (roomId: string) => {
     const room = GameState.getRoom(roomId);
     if (!room) return;
@@ -206,12 +220,9 @@ export const gameService = {
   // Game loop logic rewrite
   startGame: async (
     roomId: string,
-    updateRoomAborter: (signal: AbortController) => void,
-    broadcastCallback: (data: RoundIntro | RoundOutro) => void,
+    updateRoomAborter: (controller: AbortController) => void,
+    broadcastCallback: (data: GameMessageRes) => void,
   ) => {
-    const room = GameState.getRoom(roomId);
-    if (!room) return;
-
     // The delay value is used to accommodate for the "transport-time" buffer
     // and then to do whatever the client wishes (for instance, to show an
     // interim screen)
@@ -219,7 +230,10 @@ export const gameService = {
     const roundEndDelay = 6000;
 
     const totalRounds = 3;
-    for (let round = 0; round < totalRounds; round++) {
+    for (;;) {
+      const room = GameState.getRoom(roomId);
+      if (!room || !(room.round < totalRounds)) break;
+
       const controller = new AbortController();
       updateRoomAborter(controller);
 
@@ -229,7 +243,7 @@ export const gameService = {
       broadcastCallback({
         type: "roundIntro",
         payload: {
-          round,
+          round: room.round,
           roundStartDelay,
           roundEndDelay,
         },
@@ -238,22 +252,88 @@ export const gameService = {
       await abortableDelay(roundStartDelay);
       //=======================================================================//
 
-      //============================= Round Question ==========================//
-      // broadcastCallback({
-      //   type: "",
-      //   payload: {}
-      // })
-      // await abortableDelay(roundStartDelay, controller.signal)
-      //=======================================================================//
+      if (room.gameMode === "trivia") {
+        const q = gameService.getRoundQuestion(roomId);
 
-      //=============================== Round Outro ===========================//
-      // broadcastCallback({
-      //   type: "roundOutro",
-      //   payload: {},
-      // });
-      // await abortableDelay(roundEndDelay);
-      //=======================================================================//
+        // This validates and then transforms the question object to a form that the client
+        // expects. It strips out the "answer" and "difficulty" properties
+        const parsedClientQuestion = clientQuestionSchema.safeParse(q);
+
+        // TODO: Update this bit to handle to error properly
+        // But for now, if the question does not exist, then basically just break from the
+        // game loop (hence triggering the "gameOver" message)
+        if (!q || parsedClientQuestion.error) {
+          break;
+        }
+
+        const startTime = Date.now();
+        // Perhaps we should consider adding a buffer period that uses
+        // their ping for a more relatively network agnostic grading
+        // (to be looked into in the future)
+        const endTime = startTime + q.timeLimit;
+        gameService.setGradingWindow(roomId, startTime, endTime);
+
+        //============================== Round Question ======================//
+        broadcastCallback({
+          type: "roundQuestion",
+          payload: {
+            question: parsedClientQuestion.data,
+          },
+        });
+        await abortableDelay(q.timeLimit, controller.signal);
+        //====================================================================//
+
+        //============================= Round Outro ==========================//
+        broadcastCallback({
+          type: "roundOutro",
+          payload: {
+            question: q,
+            mode: "trivia",
+            players: gameService.getPlayers(roomId),
+          },
+        });
+        await abortableDelay(roundEndDelay);
+        //====================================================================//
+      } else if (room.gameMode === "pictionary") {
+        const w = gameService.getPictionaryWord(roomId);
+        if (!w) break;
+
+        const startTime = Date.now();
+        // Perhaps we should consider adding a buffer period that uses
+        // their ping for a more relatively network agnostic grading
+        // (to be looked into in the future)
+        const endTime = startTime + w.drawTime;
+        gameService.setGradingWindow(roomId, startTime, endTime);
+
+        broadcastCallback({
+          type: "roundWord",
+          payload: {
+            drawTime: w.drawTime,
+            wordLength: w.word?.length ?? 0,
+          },
+        });
+        await abortableDelay(w.drawTime, controller.signal);
+
+        broadcastCallback({
+          type: "roundOutro",
+          payload: {
+            word: w.word ?? "",
+            mode: "pictionary",
+            players: gameService.getPlayers(roomId),
+          },
+        });
+        await abortableDelay(roundEndDelay);
+      }
+
+      // Update the current round of the room
+      gameService.nextRound(roomId);
     }
+    broadcastCallback({
+      type: "gameOver",
+      payload: {
+        players: gameService.getPlayers(roomId),
+      },
+    });
   },
   getPlayers: (roomId: string) => {
     return GameState.getPlayers(roomId);

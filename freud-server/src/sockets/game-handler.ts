@@ -1,252 +1,23 @@
-import { DistributiveOmit, GameMessageReq, GameMessageRes, GameSocket } from "../schemas/socket";
-import { gameService } from "../services/game";
-import { timerIdsMap, socketMap, disconnectTimerMap } from "./socket-map";
 import {
-  ClientQuestion,
-  clientQuestionSchema,
-  Question,
-} from "../schemas/question";
+  DistributiveOmit,
+  GameMessageReq,
+  GameMessageRes,
+  GameSocket,
+} from "../schemas/socket";
+import { gameService } from "../services/game";
+import {
+  socketMap,
+  disconnectTimerMap,
+  signalMap,
+} from "./socket-map";
 import { ImageProcessRes } from "../schemas/image";
 // import { chatService } from "../services/chat";
 
 function handleGameAction(
   data: GameMessageReq,
   socket: GameSocket,
-  // wss: WebSocketServer,
 ) {
   const { type, payload } = data;
-
-  // This function is responsible for the core game loop
-  // It handles the timing of when the questions, answer reveal, scores,
-  // etc are to be sent to the client
-
-  // TODO: Look if this has any business in the "sockets" layer or if it should be
-  // extracted to the service layer
-  const gameLoop = (roomId: string) => {
-    let pictionaryWord = gameService.getPictionaryWord(roomId);
-    let currRoundQuestion = gameService.getRoundQuestion(roomId);
-    const room = gameService.getRoomDetails(roomId);
-
-    // The delay value is used to accommodate for the "transport-time" buffer
-    // and then to do whatever the client wishes (for instance, to show an
-    // interim screen)
-    const roundStartDelay = room?.gameMode === "pictionary" ? 4000 : 2000;
-    const roundEndDelay = 6000;
-    const delay = roundStartDelay + roundEndDelay; // time in ms.
-
-    const obj = {
-      //================================= MASSIVE REWRITE FOR THIS GAMELOOP LOGIC NEEDED ================================//
-      roundIntro: () => {
-        const currRound = gameService.getCurrRound(roomId);
-        const players = gameService.getPlayers(roomId);
-        const playerIds = players.map((player) => player.id);
-
-        if (currRoundQuestion && room?.gameMode === "trivia") {
-          // This validates and then transforms the question object to a form that the client
-          // expects. It strips out the "answer" and "difficulty" properties
-          const parsedClientQuestion =
-            clientQuestionSchema.safeParse(currRoundQuestion);
-
-          if (parsedClientQuestion.error) {
-            // TODO: Send an error message here if something happened
-            return;
-          }
-
-          const startTime = Date.now() + roundStartDelay;
-          // Perhaps we should consider adding a buffer period
-          // that uses their ping (to be looked into in the future)
-          const endTime = startTime + currRoundQuestion.timeLimit;
-          gameService.setQuestionWindow(roomId, startTime, endTime);
-
-          //========================= REFACTOR THIS TO USE THE BROADCAST ROOM FUNCTION =================================//
-          playerIds.forEach((playerId) => {
-            const socket = socketMap.get(playerId);
-            if (!socket) return;
-
-            socket.send(
-              JSON.stringify({
-                type: "roundIntro",
-                payload: {
-                  roundEndDelay,
-                  roundStartDelay,
-                  round: currRound,
-                  // question: parsedClientQuestion.data,
-                },
-              }),
-            );
-          });
-
-          return parsedClientQuestion.data;
-        } else if (pictionaryWord?.word && room?.gameMode === "pictionary") {
-          const startTime = Date.now() + roundStartDelay;
-          const endTime = startTime + pictionaryWord.drawTime;
-          gameService.setQuestionWindow(roomId, startTime, endTime);
-
-          playerIds.forEach((playerId) => {
-            const socket = socketMap.get(playerId);
-            if (!socket) return;
-
-            socket.send(
-              JSON.stringify({
-                type: "roundIntro",
-                payload: {
-                  roundEndDelay,
-                  roundStartDelay,
-                  round: currRound,
-                  // question: parsedClientQuestion.data,
-                },
-              }),
-            );
-          });
-
-          return pictionaryWord;
-        } else {
-          playerIds.forEach((playerId) => {
-            const socket = socketMap.get(playerId);
-            if (!socket) return;
-
-            socket.send(
-              JSON.stringify({
-                type: "gameOver",
-                payload: {
-                  players,
-                },
-              }),
-            );
-          });
-        }
-      },
-      roundQuestion: (question: ClientQuestion) => {
-        const players = gameService.getPlayers(roomId);
-        const playerIds = players.map((player) => player.id);
-        playerIds.forEach((playerId) => {
-          const socket = socketMap.get(playerId);
-          if (!socket) return;
-
-          // Broadcast the question to clients immediately
-          socket.send(
-            JSON.stringify({
-              type: "roundQuestion",
-              payload: {
-                question,
-              },
-            }),
-          );
-        });
-      },
-      // This is for the pictionary drawing mode
-      roundWord: (pictionaryQuestion: { drawTime: number; word: string }) => {
-        const players = gameService.getPlayers(roomId);
-        const playerIds = players.map((player) => player.id);
-        playerIds.forEach((playerId) => {
-          const socket = socketMap.get(playerId);
-          if (!socket) return;
-
-          // Broadcast the question to clients immediately
-          socket.send(
-            JSON.stringify({
-              type: "roundWord",
-              payload: {
-                drawTime: pictionaryQuestion.drawTime,
-                wordLength: pictionaryQuestion.word.length,
-              },
-            }),
-          );
-        });
-      },
-      roundOutro: () => {
-        const players = gameService.getPlayers(roomId);
-        const playerIds = players.map((player) => player.id);
-
-        playerIds.forEach((playerId) => {
-          const socket = socketMap.get(playerId);
-          if (!socket) return;
-          const updatedPlayers = gameService.getPlayers(roomId);
-          // Player scores and the answer reveal are to be sent at the "end" of each round
-          socket.send(
-            JSON.stringify({
-              type: "roundOutro",
-              payload: {
-                players: updatedPlayers,
-                question: currRoundQuestion,
-                word: pictionaryWord?.word,
-              },
-            }),
-          );
-        });
-
-        // Update the round
-        gameService.nextRound(roomId);
-
-        // I am not too sure about mutating the currRoundQuestion variable from
-        // inside here
-        if (room?.gameMode === "trivia") {
-          currRoundQuestion = gameService.getRoundQuestion(roomId);
-        } else if (room?.gameMode === "pictionary") {
-          pictionaryWord = gameService.getPictionaryWord(roomId);
-        }
-      },
-
-      startRound: () => {
-        // Cleanup any existing scheduled callback for this room
-        const roomTimerId = timerIdsMap.get(roomId);
-        if (roomTimerId) {
-          clearTimeout(roomTimerId.questionId);
-          clearTimeout(roomTimerId.roundEndId);
-        }
-
-        // Run the roundIntro "private" method
-        const entityToSend = obj.roundIntro();
-        if (!entityToSend) return;
-
-        // After the roundStartDelay, send the questions
-        const questionTimerId = setTimeout(() => {
-          if (room?.gameMode === "trivia") {
-            obj.roundQuestion(entityToSend as Question);
-          } else if (room?.gameMode === "pictionary") {
-            obj.roundWord(entityToSend as { drawTime: number; word: string });
-          }
-        }, roundStartDelay);
-
-        const roundQuestionDuration =
-          room?.gameMode === "trivia"
-            ? currRoundQuestion!.timeLimit
-            : room!.drawTime;
-
-        // After the question timeLimit, end the round
-        const roundEndTimerId = setTimeout(
-          obj.roundOutro,
-          roundStartDelay + roundQuestionDuration,
-        );
-
-        const nextRoundTimerId = setTimeout(
-          obj.startRound,
-          roundQuestionDuration + delay,
-        );
-
-        timerIdsMap.set(roomId, {
-          nextRoundId: nextRoundTimerId,
-          questionId: questionTimerId,
-          roundEndId: roundEndTimerId,
-        });
-      },
-      endRoundNow: () => {
-        const roomTimerId = timerIdsMap.get(roomId);
-        if (!roomTimerId) return;
-
-        // End the previous round immediately, canceling any already existing callback
-        clearTimeout(roomTimerId.roundEndId);
-        clearTimeout(roomTimerId.nextRoundId);
-        obj.roundOutro();
-
-        // Continue with the game (this "startGame" serves as a fresh start and a continue)
-        setTimeout(obj.startRound, roundEndDelay);
-      },
-      //===================================================================================================================//
-    };
-
-    return obj;
-  };
 
   switch (type) {
     case "createRoom": {
@@ -420,7 +191,11 @@ function handleGameAction(
       const playerToExit = gameService.getPlayer(playerId);
       if (!playerToExit) return;
 
-      gameService.removeRoomPlayer({ playerId });
+      const shouldCleanup = gameService.removeRoomPlayer({ playerId });
+
+      if (shouldCleanup) {
+        signalMap.delete(playerToExit.roomId);
+      }
 
       broadcastMessage({
         type: "multiple",
@@ -567,10 +342,19 @@ function handleGameAction(
     case "startGame": {
       const roomId = payload.roomId;
 
-      // game loop begins, ending only when we have reached the end of the questions
-      // and the roundDuration variable has been reset to 0.
-      const gameplay = gameLoop(roomId);
-      gameplay.startRound();
+      const abortUpdaterCallback = (c: AbortController) => {
+        signalMap.set(roomId, c);
+      };
+
+      const broadcastCallback = (d: GameMessageRes) => {
+        broadcastMessage({
+          type: "multiple",
+          roomId,
+          message: d,
+        });
+      };
+
+      gameService.startGame(roomId, abortUpdaterCallback, broadcastCallback);
       return;
     }
 
@@ -584,14 +368,16 @@ function handleGameAction(
       const players = gameService.getPlayers(roomId);
 
       // Send the answer status back to the user
-      socket.send(
-        JSON.stringify({
+      broadcastMessage({
+        type: "single",
+        socket,
+        message: {
           type: "answerGrade",
           payload: {
             isCorrect,
           },
-        }),
-      );
+        },
+      });
 
       if (isCorrect) {
         // Broadcast to all members that this user has answered the question correctly
@@ -620,14 +406,19 @@ function handleGameAction(
       }
 
       if (gameService.allRoomPlayersAnswered(roomId)) {
-        gameLoop(roomId).endRoundNow();
+        const controller = signalMap.get(roomId);
+        if (!controller) return;
+
+        controller.abort();
       }
 
       return;
     }
 
     case "startImageReveal": {
-      const revealCallback = (data: DistributiveOmit<ImageProcessRes, "status">) => {
+      const revealCallback = (
+        data: DistributiveOmit<ImageProcessRes, "status">,
+      ) => {
         broadcastMessage({
           type: "multiple",
           roomId: payload.roomId,
