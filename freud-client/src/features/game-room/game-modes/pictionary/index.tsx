@@ -44,6 +44,8 @@ export function PictionaryMode() {
         // Update the player list (to reflect the latest scores)
         // And also reveal the answer at that point
         setRoomPlayers([...data.payload.players]);
+
+        if (data.payload.mode !== "pictionary") return;
         setRoundWord(data.payload.word);
         setGameplayState("answerReveal");
       } else if (data.type === "gameOver") {

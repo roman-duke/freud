@@ -47,6 +47,8 @@ export function TriviaMode({ isMobile }: { isMobile: boolean }) {
         // Update the player list (to reflect the latest scores)
         // And also reveal the answer at that point
         setRoomPlayers([...data.payload.players]);
+
+        if (data.payload.mode !== "trivia") return;
         const questionWithAnswer = data.payload.question;
 
         // Hmmm, this seems really really messy
