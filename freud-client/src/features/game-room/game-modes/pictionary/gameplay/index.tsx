@@ -92,7 +92,7 @@ export function PictionaryGameplay({
     const formData = new FormData();
     formData.append("linarov-file", file);
     formData.append("mode", "linarov");
-    formData.append("algorithm", "canny");
+    formData.append("algorithm", "sobel");
     formData.append("roomId", roomCode);
 
     const controller = new AbortController();
