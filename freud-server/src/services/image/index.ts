@@ -1,4 +1,3 @@
-import { Multer } from "multer";
 import {
   edgeDetectionResponse,
   ImageProcessReq,

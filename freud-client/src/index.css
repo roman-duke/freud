@@ -154,7 +154,8 @@
       "status status status"
       "players canvas chat";
     grid-template-columns: min-content auto min-content;
-    grid-template-rows: min-content min-content auto;
+    grid-template-rows: min-content min-content 1fr;
+    height: 85%;
   }
 
   canvas {
@@ -167,6 +168,10 @@
 
   .chat-input {
     display: none;
+  }
+
+  .desktop-chat-input {
+    display: block;
   }
 
   .players-list {
@@ -191,6 +196,10 @@
 
     .chat-input {
       display: unset;
+    }
+
+    .desktop-chat-input {
+      display: none;
     }
 
     .players-list {
