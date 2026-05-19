@@ -7,7 +7,7 @@ export function PlayersList() {
   const { gameCategory } = useRoom();
 
   return (
-    <div className="[grid-area:players] flex flex-col gap-y-0.5 md:gap-y-2 players-list overflow-y-scroll">
+    <div className="[grid-area:players] flex flex-col gap-y-0.5 md:gap-y-2 players-list overflow-y-scroll hide-native-scrollbar">
       {roomPlayers.map((player) => (
         <Player
           key={player.id}

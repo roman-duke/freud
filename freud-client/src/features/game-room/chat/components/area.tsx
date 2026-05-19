@@ -80,11 +80,14 @@ export function ChatArea() {
   useEffect(() => {
     if (!chatAreaRef.current) return;
 
-    const scrollableHeight =
-      chatAreaRef.current.scrollHeight - chatAreaRef.current.clientHeight;
+    const parentElem = chatAreaRef.current.parentElement;
+    if (!parentElem) return;
 
-    if (scrollableHeight > 0) {
-      chatAreaRef.current.scrollTo({
+    const scrollableHeight =
+      chatAreaRef.current.scrollHeight - parentElem.clientHeight;
+
+    if (scrollableHeight >= 0) {
+      parentElem.scrollTo({
         top: scrollableHeight,
         behavior: "smooth",
       });
