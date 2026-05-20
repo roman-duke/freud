@@ -31,7 +31,12 @@ export default function Home() {
     };
   }, []);
 
-  return <Menu />;
+  return (
+    <>
+      <Menu />
+      <Instructions />
+    </>
+  );
 }
 
 function Menu() {
@@ -40,7 +45,13 @@ function Menu() {
   const { setRoute } = usePesudoRoute();
   const usernameInputRef = useRef<HTMLInputElement>(null);
   const { myself, setMyself } = usePlayers();
-  const { setEnabled, invalidCode, setInvalidCode, joinRejected, setJoinRejected } = useJoinRoom();
+  const {
+    setEnabled,
+    invalidCode,
+    setInvalidCode,
+    joinRejected,
+    setJoinRejected,
+  } = useJoinRoom();
 
   const retrieveAvatarId = useCallback(() => {
     const avatarIdString = localStorage.getItem(
@@ -88,7 +99,7 @@ function Menu() {
   };
 
   return (
-    <div className="pixelated-border font-vt p-4 space-y-6 w-[80%] max-w-100">
+    <div className="pixelated-border font-vt p-4 space-y-6 w-[80%] max-w-110">
       <div className="flex justify-between gap-1.5 mt-1">
         {/* <input className="px-2 border-accent border-2 light-pixel-border bg-white outline-0 text-base xl:text-xl flex-1 text-black" /> */}
         <input
@@ -150,10 +161,122 @@ function Menu() {
   );
 }
 
-// function Instructions() {
-//   return (
-//     <div>
+type Tab = "about" | "howToPlay";
 
-//     </div>
-//   )
-// }
+function Instructions() {
+  const [activeTab, setActiveTab] = useState<Tab>("about");
+
+  return (
+    <div className="flex flex-col justify-end flex-1 w-full font-vt space-y-3 mt-14 md:mt-5">
+      <div className="bg-surface/30 py-10">
+        {/* Mobile: tabs + content */}
+        <div className="flex flex-col items-center gap-y-4 px-6 md:hidden">
+          <div className="flex gap-x-4">
+            {(["about", "howToPlay"] as const).map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`text-2xl cursor-pointer ${activeTab === tab ? "text-accent" : "text-text-secondary"}`}
+              >
+                {tab === "about" ? "About" : "How to Play"}
+              </button>
+            ))}
+          </div>
+
+          <div className="w-full">
+            {activeTab === "about" && <AboutSection />}
+            {activeTab === "howToPlay" && <HowToPlaySection />}
+          </div>
+        </div>
+
+        {/* Desktop: two columns */}
+        <div className="hidden md:flex justify-center gap-x-8 items-stretch">
+          <div className="w-100 flex flex-col gap-y-2">
+            <h3 className="text-3xl text-center text-surface-2">About</h3>
+            <AboutSection />
+          </div>
+          <div className="w-100 flex flex-col gap-y-2">
+            <h3 className="text-3xl text-center text-surface-2">How to Play</h3>
+            <HowToPlaySection />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AboutSection() {
+  return (
+    <div
+      className={`bg-surface/90 p-5 space-y-2 text-surface-2/60 flex-1 leading-px`}
+    >
+      <p className="text-lg">
+        Freud is a real-time multiplayer party game where friends and family
+        test how well they really know each other.
+      </p>
+      <br />
+      <p className="text-lg">
+        Answer trivia, draw and guess, or put your friends on the spot with
+        custom questions. The lowest scorer at the end is declared the{" "}
+        <span className="text-failure">fraud</span>.
+      </p>
+    </div>
+  );
+}
+
+const STEPS = [
+  {
+    label: "1. Create or join",
+    desc: "Host a private room or jump into a friend's game with a room code.",
+  },
+  {
+    label: "2. Set up the round",
+    desc: "The host picks a game mode — Personal Trivia, General Trivia, or Draw & Guess — and configures the round.",
+  },
+  {
+    label: "3. Play together",
+    desc: "Everyone answers timed questions round by round. Chat and trash-talk while you play.",
+  },
+  {
+    label: "4. Score points",
+    desc: "The quicker you answer correctly, the more points you earn. Wrong answers score nothing.",
+  },
+  {
+    label: "5. Spot the fraud",
+    desc: "After all rounds, the lowest scorer is declared the fraud. Don't let it be you.",
+  },
+];
+
+function HowToPlaySection() {
+  const [currentStep, setCurrentStep] = useState(0);
+  const step = STEPS[currentStep];
+
+  useEffect(() => {
+    const intervalId = setInterval(() => {
+      setCurrentStep((prev) => (prev + 1) % STEPS.length);
+    }, 6000);
+
+    return () => clearInterval(intervalId);
+  }, [step]);
+
+  return (
+    <div
+      className={`bg-surface/90 p-5 flex flex-col justify-between text-surface-2/60 flex-1`}
+    >
+      <div>
+        <p className="text-xl text-accent">{step.label}</p>
+        <p className="text-lg">{step.desc}</p>
+      </div>
+
+      <div className="flex justify-center gap-x-2 mb-1 mt-4">
+        {STEPS.map((_, idx) => (
+          <button
+            key={idx}
+            onClick={() => setCurrentStep(idx)}
+            className={`size-2.5 cursor-pointer ${idx === currentStep ? "bg-accent" : "bg-text-secondary"}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}

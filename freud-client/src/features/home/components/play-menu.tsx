@@ -5,7 +5,7 @@ export default function PlayMenu() {
  const { goBack, goTo } = useNavigation();
 
   return (
-    <div className="pixelated-border font-vt p-6 space-y-5 mt-5 w-[80%] max-w-100 text-center">
+    <div className="pixelated-border font-vt p-6 space-y-5 mt-5 w-[80%] max-w-110 text-center">
       <button
         onClick={() => goTo("quickPlay")}
         className="flex items-center justify-between w-full text-xl px-4 py-2 bg-surface hover:bg-surface/80 brightness-150 text-surface-2 shadow-[4px_4px_0px_black] cursor-pointer"

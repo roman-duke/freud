@@ -14,7 +14,7 @@ export default function QuickPlay() {
   ];
 
   return (
-    <div className="pixelated-border font-vt p-6 px-4 space-y-5 mt-5 w-[80%] max-w-100 text-center">
+    <div className="pixelated-border font-vt p-6 px-4 space-y-5 mt-5 w-[80%] max-w-110 text-center">
       <p className="text-xl text-surface-2/80">Game Mode</p>
 
       <div className="flex gap-x-3">

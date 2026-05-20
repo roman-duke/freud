@@ -10,12 +10,14 @@ import { usePlayers } from "@/app/context/player-context";
 import { useChat } from "@/app/context/chat-context";
 import { NotificationModal } from "@/components/ui/notification-modal";
 import { images as sprites } from "@/lib";
+import { useRoom } from "../context/room-context";
 
 function Route() {
-  const { route, setRoute } = usePesudoRoute();
-  const { status, send, subscribe } = useWS();
   const { myself } = usePlayers();
+  const { setRoomCode } = useRoom();
   const { clearMessages } = useChat();
+  const { status, send, subscribe } = useWS();
+  const { route, setRoute } = usePesudoRoute();
   const [disconnectReason, setDisconnectReason] = useState<
     "connectionLost" | "serverDown" | null
   >(null);
@@ -26,6 +28,7 @@ function Route() {
     return subscribe((data) => {
       if (data.type === "rejoinFailed") {
         clearMessages();
+        setRoomCode("");
         setRoute("home");
         setDisconnectReason("connectionLost");
       }
@@ -40,9 +43,11 @@ function Route() {
     if (status === "cleanDisconnect") {
       clearMessages();
       setRoute("home");
+      setRoomCode("");
     } else if (status === "abnormalDisconnect") {
       clearMessages();
       setRoute("home");
+      setRoomCode("");
       setDisconnectReason("serverDown");
     } else if (status === "disconnected") {
       wasDisconnectedRef.current = true;
@@ -87,7 +92,7 @@ function Route() {
   return (
     <>
       {showHeader && (
-        <div className="flex flex-col w-full h-full items-center text-text-primary text-4xl font-ps2p space-y-6">
+        <div className="flex flex-col w-full h-full items-center text-text-primary text-4xl font-ps2p space-y-6 overflow-y-auto">
           <header className="space-y-6 mt-20 mb-10">
             <h1 className="text-center animate-jitter">Freud</h1>
 

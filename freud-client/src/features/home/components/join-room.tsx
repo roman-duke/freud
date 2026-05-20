@@ -30,7 +30,7 @@ export default function JoinRoom() {
   };
 
   return (
-    <div className="pixelated-border font-vt p-6 space-y-5 text-center w-[80%] max-w-100">
+    <div className="pixelated-border font-vt p-6 space-y-5 text-center w-[80%] max-w-110">
       <p className="text-xl text-center text-surface-2/80">
         Enter a room code or paste an invite link
       </p>

@@ -8,9 +8,12 @@ function useNavigation() {
       case "play":
         setRoute("home");
         return;
-      case "joinRoom":
-      case "quickPlay":
-        setRoute("play");
+      // case "joinRoom":
+      // case "quickPlay":
+      //   setRoute("play");
+      //   return;
+      default:
+        setRoute("home");
         return;
     }
   };
