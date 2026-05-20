@@ -216,7 +216,7 @@ export function GameSetup() {
                       <div className="flex flex-col leading-tight flex-1">
                         <span>{mode.label}</span>
                         <span
-                          className={`text-[16px] ${gameMode === mode.value ? "text-accent" : "text-text-secondary"}`}
+                          className={`text-[16px] md:text-base ${gameMode === mode.value ? "text-accent" : "text-text-secondary"}`}
                         >
                           {mode.description}
                         </span>
@@ -269,37 +269,41 @@ export function GameSetup() {
                 formats?.map((fmt, idx) => {
                   const isDisabled = fmt.value === "team";
                   return (
-                  <li
-                    key={idx}
-                    className={`text-lg border p-1.5 px-3 flex items-center ${isDisabled ? "opacity-40" : getListStyle(gameFormat === fmt.value)}`}
-                  >
-                    <div
-                      onClick={() => {
-                        if (isDisabled) return;
-                        setGameFormat(fmt.value);
-                        play("optionClick");
-                        advanceToConfig();
-                      }}
-                      className={`flex items-center gap-x-2.5 w-full ${isDisabled ? "cursor-not-allowed" : "cursor-pointer"} ${gameFormat === fmt.value ? "text-accent" : ""}`}
+                    <li
+                      key={idx}
+                      className={`text-lg border p-1.5 px-3 flex items-center ${isDisabled ? "opacity-40" : getListStyle(gameFormat === fmt.value)}`}
                     >
-                      <div className="flex flex-col leading-tight flex-1">
-                        <span>
-                          {fmt.label}
-                          {isDisabled && <span className="text-sm text-text-secondary ml-2">(coming soon)</span>}
-                        </span>
-                        <span
-                          className={`text-[16px] ${gameFormat === fmt.value ? "text-accent" : "text-text-secondary"}`}
-                        >
-                          {fmt.description}
-                        </span>
-                      </div>
+                      <div
+                        onClick={() => {
+                          if (isDisabled) return;
+                          setGameFormat(fmt.value);
+                          play("optionClick");
+                          advanceToConfig();
+                        }}
+                        className={`flex items-center gap-x-2.5 w-full ${isDisabled ? "cursor-not-allowed" : "cursor-pointer"} ${gameFormat === fmt.value ? "text-accent" : ""}`}
+                      >
+                        <div className="flex flex-col leading-tight flex-1">
+                          <span>
+                            {fmt.label}
+                            {isDisabled && (
+                              <span className="text-sm text-text-secondary ml-2">
+                                (coming soon)
+                              </span>
+                            )}
+                          </span>
+                          <span
+                            className={`text-[16px] ${gameFormat === fmt.value ? "text-accent" : "text-text-secondary"}`}
+                          >
+                            {fmt.description}
+                          </span>
+                        </div>
 
-                      <img
-                        src={Next}
-                        className={`size-5 ${gameFormat === fmt.value ? "arrow-filter" : ""}`}
-                      />
-                    </div>
-                  </li>
+                        <img
+                          src={Next}
+                          className={`size-5 ${gameFormat === fmt.value ? "arrow-filter" : ""}`}
+                        />
+                      </div>
+                    </li>
                   );
                 })}
             </ul>

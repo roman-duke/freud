@@ -1,11 +1,19 @@
 import z from "zod";
 import { clamp } from "@/utils";
-import Link from "@/assets/icons/link.png";
-import { useChat } from "@/app/context/chat-context";
-import { useRoom } from "@/app/context/room-context";
 import DeleteIcon from "@/assets/icons/delete.svg?react";
-import { useState, type Dispatch, type SetStateAction } from "react";
-import { type Question, defaultQuestion, type PartialQuestionKeys, submissionQuestionSchema } from "@/features/game-room/lib/schema";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
+import {
+  type Question,
+  defaultQuestion,
+  type PartialQuestionKeys,
+  submissionQuestionSchema,
+} from "@/features/game-room/lib/schema";
 
 export function QuestionsPanel({
   isQuestionsWarning,
@@ -39,22 +47,12 @@ export function QuestionsPanel({
   const [timeLimit, setTimeLimit] = useState<number | string>("30");
   const [validationErrors, setValidationErrors] =
     useState<PartialQuestionKeys>();
+  const [countFlash, setCountFlash] = useState(false);
+  const flashTimerRef = useRef<number | undefined>(undefined);
 
-  //=============================== TEMPORARY ====================================//
-  const { roomCode } = useRoom();
-  const { setMessages } = useChat();
-  const copyInviteLink = () => {
-    if (!roomCode) return;
-
-    const roomLink = window.origin + "?" + roomCode;
-    navigator.clipboard.writeText(roomLink);
-    const message = {
-      type: "copiedLink",
-      msg: "Room link copied to clipboard!",
-    } as const;
-    setMessages((prev) => [...prev, message]);
-  };
-  //==============================================================================//
+  useEffect(() => {
+    return () => clearTimeout(flashTimerRef.current);
+  }, []);
 
   const createQuestion = (q: Question) => {
     const result = submissionQuestionSchema.safeParse(q);
@@ -77,12 +75,13 @@ export function QuestionsPanel({
     setDynamicQuestionOptions(["", ""]);
     setTimeLimit("");
 
-    setIsQuestionsWarning(updatedQuestions.length < 5 ? true : false);
+    setCountFlash(true);
+    flashTimerRef.current = setTimeout(() => setCountFlash(false), 600);
   };
 
   return (
     <div
-      className={`h-100 md:max-h-150 flex flex-col min-h-0 md:space-y-3 ${mobileMode ? "" : "p-5"}`}
+      className={`game-setup flex flex-col min-h-0 ${mobileMode ? "" : "px-1 p-1.5"}`}
     >
       <div className="px-3 py-2">
         <h2 className="text-2xl leading-4">Create Your Questions</h2>
@@ -97,23 +96,25 @@ export function QuestionsPanel({
         <div className="flex">
           <div
             onClick={() => setActiveTab("customQ")}
-            className={`basis-1/2 text-center border-b-surface ${activeTab === "customQ" ? "border-b-2" : ""}`}
+            className={`basis-1/2 text-center border-b-surface cursor-pointer ${activeTab === "customQ" ? "border-b-2" : ""}`}
           >
             Custom Question
           </div>
           <div
             onClick={() => setActiveTab("createdQ")}
-            className={`basis-1/2 text-center border-b-surface ${activeTab === "createdQ" ? "border-b-2" : ""}`}
+            className={`basis-1/2 text-center border-b-surface cursor-pointer ${activeTab === "createdQ" ? "border-b-2" : ""} ${countFlash ? "text-accent" : ""}`}
           >
             Created Questions ({questionsCreated.length})
           </div>
         </div>
       )}
 
-      <div className="flex-1 min-h-0 flex justify-between gap-x-5">
+      <div className="flex-1 min-h-0 flex justify-between overflow-auto">
         {(!mobileMode || (mobileMode && activeTab === "customQ")) && (
-          <div className="basis-full flex flex-col space-y-3">
-            <div className="h-full overflow-y-auto [scrollbar-width:none] p-3">
+          <div className={`${mobileMode ? "basis-full" : "basis-3/5"} flex flex-col space-y-3 min-w-0`}>
+            <div
+              className={`h-full overflow-y-auto [scrollbar-width:none] p-3 ${mobileMode ? "pt-3" : "pt-1.5"}`}
+            >
               {!mobileMode && <h3 className="text-lg">Custom Question</h3>}
               <form className="mt-1 md:mt-0 space-y-3.5">
                 <div className="">
@@ -146,7 +147,9 @@ export function QuestionsPanel({
                 <div className="flex flex-col">
                   <div>
                     <span className="text-text-secondary-2">Question Type</span>
-                    <div className="flex gap-2.5">
+                    <div
+                      className={`flex gap-2.5 ${mobileMode ? "flex-row" : "flex-col"}`}
+                    >
                       {(
                         [
                           { label: "Multiple Choice", type: "multipleChoice" },
@@ -306,6 +309,7 @@ export function QuestionsPanel({
                         >
                           <input
                             type="checkbox"
+                            className="size-3.5 shrink-0"
                             checked={activeQuestion.answer === idx}
                             onChange={() => {
                               // Prevent user from toggling off their selection
@@ -318,9 +322,9 @@ export function QuestionsPanel({
                             }}
                           />
 
-                          <div className="flex items-center gap-x-2 w-full">
+                          <div className="flex items-center gap-x-2 w-full min-w-0">
                             <label>
-                              Option {String.fromCharCode(65 + idx)}
+                              {String.fromCharCode(65 + idx)}
                             </label>
                             <input
                               key={option}
@@ -516,32 +520,15 @@ export function QuestionsPanel({
                 )}
               </form>
             </div>
-
-            <div className="flex">
-              <button
-                onClick={() => createQuestion(activeQuestion)}
-                className="py-1 px-3 basis-2/3 surface-pixel-border cursor-pointer bg-accent"
-              >
-                Add Question
-              </button>
-
-              <button
-                onClick={copyInviteLink}
-                className="flex items-center justify-center gap-1 bg-surface text-surface-2 py-1 px-3 basis-1/3 surface-pixel-border cursor-pointer"
-              >
-                <img src={Link} className="h-6 rotate-30 p-1 link-filter" />
-                Invite
-              </button>
-            </div>
           </div>
         )}
 
         {(!mobileMode || (mobileMode && activeTab === "createdQ")) && (
-          <div className="basis-full md:basis-2/5 min-w-0 min-h-44 flex flex-col justify-between space-y-2">
-            <div className="flex-1 overflow-y-auto [scrollbar-width:none]">
+          <div className={`${mobileMode ? "basis-full" : ""} created-questions-panel min-h-44 flex flex-col justify-between space-y-2`}>
+            <div className={`flex-1 overflow-y-auto [scrollbar-width:none] p-3 ${mobileMode ? "pt-3" : "pt-1.5"}`}>
               {!mobileMode && `Created Questions (${questionsCreated.length})`}
-              <div className="flex flex-col space-y-3 px-3 py-3">
-                {mobileMode && questionsCreated.length === 0 && (
+              <div className="h-full flex flex-col space-y-3 px-3 py-3">
+                {questionsCreated.length === 0 && (
                   <p className="text-center">No Questions created yet</p>
                 )}
                 {isQuestionsWarning && (
@@ -577,18 +564,25 @@ export function QuestionsPanel({
                 ))}
               </div>
             </div>
-
-            <div>
-              <button
-                onClick={beginGame}
-                disabled={loading}
-                className={`bg-accent/60 py-1 px-3 w-full accent-pixel-border ${loading ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
-              >
-                {loading ? "Loading..." : "Start Game!"}
-              </button>
-            </div>
           </div>
         )}
+      </div>
+
+      <div className="flex justify-center">
+        <button
+          onClick={() => createQuestion(activeQuestion)}
+          className="py-1 px-3 basis-1/2 surface-pixel-border cursor-pointer bg-surface text-surface-2"
+        >
+          Add Question
+        </button>
+
+        <button
+          onClick={beginGame}
+          disabled={loading}
+          className={`py-1 px-3 basis-1/2 surface-pixel-border bg-accent/60 ${loading ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
+        >
+          {loading ? "Loading..." : "Start Game!"}
+        </button>
       </div>
     </div>
   );

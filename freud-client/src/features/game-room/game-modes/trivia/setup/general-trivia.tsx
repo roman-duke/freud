@@ -107,7 +107,7 @@ export function GeneralTriviaSetup() {
   }, [subscribe]);
 
   return (
-    <div className="h-100 md:max-h-150 flex flex-col min-h-0">
+    <div className="game-setup flex flex-col min-h-0">
       <div className="p-3.5">
         <h2 className="text-2xl leading-4">General Trivia</h2>
         <span className="text-text-secondary font-bold">

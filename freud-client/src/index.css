@@ -155,7 +155,16 @@
       "players canvas chat";
     grid-template-columns: min-content auto min-content;
     grid-template-rows: min-content min-content 1fr;
-    height: 85%;
+    height: 90%;
+  }
+
+  .game-setup {
+    height: 100%;
+  }
+
+  .created-questions-panel {
+    flex-basis: 40%;
+    background-color: color-mix(in srgb, var(--surface-1) 10%, transparent);
   }
 
   canvas {
@@ -204,6 +213,18 @@
 
     .players-list {
       width: 100%;
+    }
+
+    .game-room-header {
+      display: none;
+    }
+
+    .game-setup {
+      height: 25rem;
+    }
+
+    .created-questions-panel {
+      background: transparent;
     }
   }
 

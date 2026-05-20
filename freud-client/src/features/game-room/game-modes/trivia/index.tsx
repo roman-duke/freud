@@ -80,7 +80,7 @@ export function TriviaMode({ isMobile }: { isMobile: boolean }) {
   }, [subscribe]);
 
   return (
-    <div className="">
+    <div className="h-full">
       {roomState === "config" && gameCategory === "personal" && (
         <PersonalTriviaSetup mobileMode={isMobile} />
       )}

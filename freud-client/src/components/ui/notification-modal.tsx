@@ -77,13 +77,13 @@ function LeaveRoomModal({
       <div className="flex justify-center gap-4">
         <button
           onClick={onClose}
-          className="text-lg bg-surface text-surface-2 px-4 py-1.5"
+          className="text-lg bg-surface text-surface-2 px-4 py-1.5 cursor-pointer"
         >
           Cancel
         </button>
         <button
           onClick={onConfirm}
-          className="text-lg bg-red-500 text-white px-4 py-1.5"
+          className="text-lg bg-red-500 text-white px-4 py-1.5 cursor-pointer"
         >
           Leave
         </button>

@@ -2,6 +2,8 @@ import { useState, type ChangeEvent } from "react";
 import { clamp } from "@/utils";
 import { useWS } from "@/app/context/socket-context";
 import { useRoom } from "@/app/context/room-context";
+import { useChat } from "@/app/context/chat-context";
+import Link from "@/assets/icons/link.png";
 
 type SettingsView = "menu" | "room" | "personal";
 
@@ -92,6 +94,7 @@ function SettingsMenu({
 function RoomSettings({ onBack }: { onBack: () => void }) {
   const { send } = useWS();
   const { roomCode, maxPlayers, setMaxPlayers } = useRoom();
+  const { copyRoomLink } = useChat();
 
   const triggerSocketSend = (arg: string) => {
     send({
@@ -172,6 +175,14 @@ function RoomSettings({ onBack }: { onBack: () => void }) {
           </div>
         </div>
       </div>
+
+      <button
+        onClick={copyRoomLink}
+        className="w-full flex items-center justify-center gap-1 text-lg bg-surface text-surface-2 px-4 py-1.5 cursor-pointer"
+      >
+        <img src={Link} className="h-6 rotate-30 p-1 link-filter" />
+        Invite Players
+      </button>
 
       <button
         onClick={onBack}

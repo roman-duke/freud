@@ -83,7 +83,7 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
   const { roomState, gameMode } = useRoom();
 
   return (
-    <div className="relative flex flex-col [grid-area:canvas] bg-surface-2 pixel-border">
+    <div className="relative flex flex-col [grid-area:canvas] bg-surface-2 pixel-border min-h-0 overflow-hidden">
       {roomState === "setup" && <GameSetup />}
 
       {(roomState === "config" || roomState === "active") &&
