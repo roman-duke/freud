@@ -1,5 +1,6 @@
 import z from "zod";
 import { clamp } from "@/utils";
+import Next from "@/assets/icons/next.png";
 import Link from "@/assets/icons/link.png";
 import { useState, useEffect } from "react";
 import { multiPlayerReminderBank } from "@/lib";
@@ -13,7 +14,7 @@ import { type PartialPictonaryConfig, pictionaryConfigSchema } from "@/features/
 
 export function PictionarySetup() {
   const { send, subscribe } = useWS();
-  const { roomCode } = useRoom();
+  const { roomCode, setRoomState } = useRoom();
   const { roomPlayers } = usePlayers();
   const { copyRoomLink, setMessages } = useChat();
   const { pauseAudio } = useMusicTheme();
@@ -87,8 +88,15 @@ export function PictionarySetup() {
   }, [subscribe]);
 
   return (
-    <div className="h-100 md:max-h-150 flex flex-col min-h-0 md:space-y-3">
+    <div className="game-setup flex flex-col min-h-0 md:space-y-3">
       <div className="pt-4 p-3 pb-0">
+        <button
+          onClick={() => setRoomState("setup")}
+          className="mb-1.5 flex items-center gap-x-1 cursor-pointer text-text-secondary"
+        >
+          <img src={Next} className="size-4 rotate-180" />
+          Back
+        </button>
         <h2 className="text-2xl leading-4">Configure Draw & Guess Mode</h2>
         <span className="text-text-secondary font-bold">
           Set the draw time and add words for your friends to guess.

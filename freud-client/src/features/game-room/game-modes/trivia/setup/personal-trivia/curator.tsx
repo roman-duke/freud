@@ -1,5 +1,7 @@
 import z from "zod";
 import { clamp } from "@/utils";
+import Next from "@/assets/icons/next.png";
+import { useRoom } from "@/app/context/room-context";
 import DeleteIcon from "@/assets/icons/delete.svg?react";
 import {
   useEffect,
@@ -17,7 +19,6 @@ import {
 
 export function QuestionsPanel({
   isQuestionsWarning,
-  setIsQuestionsWarning,
   questionsCreated,
   setQuestionsCreated,
   mobileMode,
@@ -32,6 +33,7 @@ export function QuestionsPanel({
   setIsQuestionsWarning: Dispatch<SetStateAction<boolean>>;
   setQuestionsCreated: Dispatch<SetStateAction<Question[]>>;
 }) {
+  const { setRoomState } = useRoom();
   // This is the tab which is only used in "mobile" mode
   const [activeTab, setActiveTab] = useState<"customQ" | "createdQ">("customQ");
 
@@ -84,6 +86,13 @@ export function QuestionsPanel({
       className={`game-setup flex flex-col min-h-0 ${mobileMode ? "" : "px-1 p-1.5"}`}
     >
       <div className="px-3 py-2">
+        <button
+          onClick={() => setRoomState("setup")}
+          className="mb-1.5 flex items-center gap-x-1 cursor-pointer text-text-secondary"
+        >
+          <img src={Next} className="size-4 rotate-180" />
+          Back
+        </button>
         <h2 className="text-2xl leading-4">Create Your Questions</h2>
         <span className="text-text-secondary font-bold">
           {/* Use the questions builder below to create 5-20 questions about yourself. */}

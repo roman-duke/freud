@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Next from "@/assets/icons/next.png";
 import Link from "@/assets/icons/link.png";
 import { useChat } from "@/app/context/chat-context";
 import { useRoom } from "@/app/context/room-context";
@@ -27,7 +28,7 @@ type Difficulty = (typeof DIFFICULTIES)[number];
 
 export function GeneralTriviaSetup() {
   const { send, subscribe } = useWS();
-  const { roomCode } = useRoom();
+  const { roomCode, setRoomState } = useRoom();
   const { setMessages, copyRoomLink } = useChat();
   const { pauseAudio } = useMusicTheme();
   const { roomPlayers } = usePlayers();
@@ -109,6 +110,13 @@ export function GeneralTriviaSetup() {
   return (
     <div className="game-setup flex flex-col min-h-0">
       <div className="p-3.5">
+        <button
+          onClick={() => setRoomState("setup")}
+          className="mb-1.5 flex items-center gap-x-1 cursor-pointer text-text-secondary"
+        >
+          <img src={Next} className="size-4 rotate-180" />
+          Back
+        </button>
         <h2 className="text-2xl leading-4">General Trivia</h2>
         <span className="text-text-secondary font-bold">
           Pick your categories, difficulty, and number of rounds.

@@ -38,7 +38,7 @@ export function ChatBubbles() {
   }, [subscribe]);
 
   return (
-    <div className="flex flex-col-reverse h-full justify-start items-end gap-y-1 absolute inset-0 pointer-events-none">
+    <div className="chat-bubbles flex-col-reverse h-full justify-start items-end gap-y-1 absolute inset-0 pointer-events-none">
       {messageStack.map((msg) => (
         <div
           key={`${msg.id}-${msg.author}-${msg.msg.length}`}

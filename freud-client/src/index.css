@@ -167,12 +167,16 @@
     background-color: color-mix(in srgb, var(--surface-1) 10%, transparent);
   }
 
+  .chat-bubbles {
+    display: none;
+  }
+
   canvas {
     image-rendering: pixelated;
   }
 
   .chat {
-    width: 300px;
+    width: 280px;
   }
 
   .chat-input {
@@ -184,7 +188,7 @@
   }
 
   .players-list {
-    width: 200px;
+    width: 220px;
   }
 
   @media (max-aspect-ratio: 1.18 / 1) {
@@ -225,6 +229,14 @@
 
     .created-questions-panel {
       background: transparent;
+    }
+
+    .chat-bubbles {
+      display: flex;
+    }
+
+    .player-chat-bubble {
+      display: none;
     }
   }
 
