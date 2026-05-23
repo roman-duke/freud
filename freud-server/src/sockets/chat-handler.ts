@@ -22,10 +22,8 @@ function handleChatAction(data: ChatMessage) {
     message: {
       type: "chatMessage",
       payload: {
-        type: "userMessage",
-        msg: message?.msg,
-        author: message.author,
-        // ...data,
+        // type: "userMessage",
+        ...message,
       } as any,
     },
   });

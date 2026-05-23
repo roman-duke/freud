@@ -2,8 +2,9 @@ type ChatMessage = {
   msg: string;
 } & (
   | {
-      type: "userMessage";
       author: string;
+      playerId: string;
+      type: "userMessage";
     }
   | {
       type:

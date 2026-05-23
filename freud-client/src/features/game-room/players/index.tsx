@@ -1,51 +1,55 @@
-import { useEffect, useRef, useState } from "react";
 import { usePlayers } from "@/app/context/player-context";
 import { useRoom } from "@/app/context/room-context";
-import { useChat } from "@/app/context/chat-context";
+import { useEffect, useRef, useState } from "react";
 import { Player } from "./player";
 
 export function PlayersList() {
-  const { myself, hostId, roomPlayers } = usePlayers();
   const { gameCategory } = useRoom();
-  const { messages } = useChat();
-  const [shouldShow, setShouldShow] = useState(false);
-  const timerRef = useRef<number | undefined>(undefined);
+  const { myself, hostId, roomPlayers } = usePlayers();
   const playerCardRef = useRef<HTMLDivElement>(null);
   const playersListRef = useRef<HTMLDivElement>(null);
-  // const [pages, setPages] = useState(0);
+  const [activePage, setActivePage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [maxP, setMaxP] = useState(1);
 
-  const lastMessage = messages[messages.length - 1];
-  const lastUserMessage = lastMessage?.type === "userMessage" ? lastMessage : null;
+  const startIdx = activePage * maxP;
+  const endIdx = activePage * maxP + maxP;
+
+  console.log(totalPages);
+
+  console.log(maxP);
 
   useEffect(() => {
-    if (!lastUserMessage) return;
+    const playersListElem = playersListRef.current;
+    const playerCardElem = playerCardRef.current;
 
-    setShouldShow(true);
-    clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => setShouldShow(false), 2500);
+    if (!playerCardElem || !playersListElem) return;
 
-    return () => clearTimeout(timerRef.current);
-  }, [messages.length]);
+    const containerHeight = playersListElem.getBoundingClientRect().height;
+    const cardHeight = playerCardElem.getBoundingClientRect().height;
 
-  // useEffect(() => {
-  //   const playersListElem = playersListRef.current;
-  //   const playerCardElem = playerCardRef.current;
+    console.log("Container height", containerHeight);
+    console.log("Card Height", cardHeight);
 
-  //   if (!playerCardElem || !playersListElem) return;
+    const maxPlayersCardPerPage = (containerHeight / cardHeight) | 0;
+    setMaxP(maxPlayersCardPerPage);
 
-  //   const containerHeight = playersListElem.getBoundingClientRect().height;
-  //   const cardHeight = playerCardElem.getBoundingClientRect().height;
+    const pages =
+      ((roomPlayers.length + maxPlayersCardPerPage - 1) /
+        maxPlayersCardPerPage) |
+      0;
 
-  //   const maxPlayersPerCard = (containerHeight / cardHeight) | 0;
+      console.log("I got here bro!")
 
-  // }, [roomPlayers]);
+    setTotalPages(pages);
+  }, [roomPlayers]);
 
   return (
     <div
       ref={playersListRef}
       className="[grid-area:players] flex flex-col gap-y-0.5 md:gap-y-2 players-list hide-native-scrollbar"
     >
-      {roomPlayers.map((player) => (
+      {roomPlayers.slice(startIdx, endIdx).map((player) => (
         <Player
           ref={playerCardRef}
           key={player.id}
@@ -55,9 +59,36 @@ export function PlayersList() {
           score={player.score ?? 0}
           isHost={hostId === player.id}
           hostParticipating={gameCategory === "general"}
-          chatMessage={shouldShow && lastUserMessage?.author === player.username ? lastUserMessage.msg : undefined}
         />
       ))}
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-x-1 mt-auto py-1">
+          <button
+            onClick={() => setActivePage((p) => Math.max(0, p - 1))}
+            disabled={activePage === 0}
+            className="px-1 cursor-pointer disabled:opacity-30 disabled:cursor-default"
+          >
+            {"<"}
+          </button>
+
+          {Array.from({ length: totalPages }, (_, i) => (
+            <button
+              key={i}
+              onClick={() => setActivePage(i)}
+              className={`size-3 border border-text-secondary cursor-pointer ${activePage === i ? "bg-accent" : ""}`}
+            />
+          ))}
+
+          <button
+            onClick={() => setActivePage((p) => Math.min(totalPages - 1, p + 1))}
+            disabled={activePage === totalPages - 1}
+            className="px-1 cursor-pointer disabled:opacity-30 disabled:cursor-default"
+          >
+            {">"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

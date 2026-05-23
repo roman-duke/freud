@@ -49,12 +49,12 @@ export function Player({
         className="size-8 md:size-11 animate-jitter"
       />
 
-      {/* {chatMessage && (
+      {chatMessage && (
         <div className="z-10 player-chat-bubble absolute left-full ml-3 top-1/2 -translate-y-1/2 bg-surface text-surface-2 px-2 py-1 border border-surface-2/30 whitespace-nowrap pointer-events-none text-sm">
           <div className="absolute right-full top-1/2 -translate-y-1/2 border-[6px] border-transparent border-r-surface" />
           {chatMessage.length > 20 ? `${chatMessage.slice(0, 20)}...` : chatMessage}
         </div>
-      )} */}
+      )}
     </div>
   );
 }

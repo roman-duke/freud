@@ -16,7 +16,9 @@ export const chatService = {
       type: payload.type,
       msg: payload.message,
       // Conditionally omit the author property at the property level of the object
-      ...(payload.type === "userMessage" ? { author: payload.username } : {}),
+      ...(payload.type === "userMessage"
+        ? { author: payload.username, playerId: payload.playerId }
+        : {}),
     };
 
     return {
