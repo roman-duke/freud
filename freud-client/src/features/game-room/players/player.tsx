@@ -1,6 +1,7 @@
 import { images } from "@/lib";
+import type { ChatMessage } from "@/types/chat";
 import { usernameShortener } from "@/utils";
-import type { RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 export function Player({
   ref,
@@ -19,8 +20,21 @@ export function Player({
   avatarIdx: number;
   score: number;
   hostParticipating: boolean;
-  chatMessage?: string;
+  chatMessage?: ChatMessage;
 }) {
+  const message = chatMessage?.msg;
+  const timerRef = useRef<number | undefined>(undefined);
+  const [shouldShow, setShouldShow] = useState(false);
+
+  useEffect(() => {
+    if (!message) return;
+
+    setShouldShow(true);
+    clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setShouldShow(false), 2500);
+
+    return () => clearTimeout(timerRef.current);
+  }, [message]);
 
   return (
     <div
@@ -49,10 +63,10 @@ export function Player({
         className="size-8 md:size-11 animate-jitter"
       />
 
-      {chatMessage && (
+      {shouldShow && message && (
         <div className="z-10 player-chat-bubble absolute left-full ml-3 top-1/2 -translate-y-1/2 bg-surface text-surface-2 px-2 py-1 border border-surface-2/30 whitespace-nowrap pointer-events-none text-sm">
           <div className="absolute right-full top-1/2 -translate-y-1/2 border-[6px] border-transparent border-r-surface" />
-          {chatMessage.length > 20 ? `${chatMessage.slice(0, 20)}...` : chatMessage}
+          {message.length > 20 ? `${message.slice(0, 20)}...` : message}
         </div>
       )}
     </div>

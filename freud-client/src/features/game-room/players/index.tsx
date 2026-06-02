@@ -1,10 +1,12 @@
-import { usePlayers } from "@/app/context/player-context";
-import { useRoom } from "@/app/context/room-context";
-import { useEffect, useRef, useState } from "react";
 import { Player } from "./player";
+import { useEffect, useRef, useState } from "react";
+import { useRoom } from "@/app/context/room-context";
+import { usePlayers } from "@/app/context/player-context";
+import { useChat } from "@/app/context/chat-context";
 
 export function PlayersList() {
-  const { gameCategory } = useRoom();
+  const { messages } = useChat();
+  const { gameCategory, isMobile } = useRoom();
   const { myself, hostId, roomPlayers } = usePlayers();
   const playerCardRef = useRef<HTMLDivElement>(null);
   const playersListRef = useRef<HTMLDivElement>(null);
@@ -15,9 +17,7 @@ export function PlayersList() {
   const startIdx = activePage * maxP;
   const endIdx = activePage * maxP + maxP;
 
-  console.log(totalPages);
-
-  console.log(maxP);
+  const lastMessage = messages.filter((m) => m.type === "userMessage").at(-1);
 
   useEffect(() => {
     const playersListElem = playersListRef.current;
@@ -26,12 +26,13 @@ export function PlayersList() {
     if (!playerCardElem || !playersListElem) return;
 
     const containerHeight = playersListElem.getBoundingClientRect().height;
-    const cardHeight = playerCardElem.getBoundingClientRect().height;
+    // This is being hardcoded here because the "gap-y-2" property (which is 8px)
+    // also adds to the apparent card height.
+    const gap = 8;
+    const apparentCardHeight =
+      playerCardElem.getBoundingClientRect().height + gap;
 
-    console.log("Container height", containerHeight);
-    console.log("Card Height", cardHeight);
-
-    const maxPlayersCardPerPage = (containerHeight / cardHeight) | 0;
+    const maxPlayersCardPerPage = (containerHeight / apparentCardHeight) | 0;
     setMaxP(maxPlayersCardPerPage);
 
     const pages =
@@ -39,15 +40,13 @@ export function PlayersList() {
         maxPlayersCardPerPage) |
       0;
 
-      console.log("I got here bro!")
-
     setTotalPages(pages);
   }, [roomPlayers]);
 
   return (
     <div
       ref={playersListRef}
-      className="[grid-area:players] flex flex-col gap-y-0.5 md:gap-y-2 players-list hide-native-scrollbar"
+      className={`[grid-area:players] flex flex-col gap-y-0.5 md:gap-y-2 players-list ${isMobile ? "hide-native-scrollbar" : ""}`}
     >
       {roomPlayers.slice(startIdx, endIdx).map((player) => (
         <Player
@@ -59,6 +58,11 @@ export function PlayersList() {
           score={player.score ?? 0}
           isHost={hostId === player.id}
           hostParticipating={gameCategory === "general"}
+          chatMessage={
+            lastMessage?.playerId === player.id && !isMobile
+              ? lastMessage
+              : undefined
+          }
         />
       ))}
 
@@ -81,7 +85,9 @@ export function PlayersList() {
           ))}
 
           <button
-            onClick={() => setActivePage((p) => Math.min(totalPages - 1, p + 1))}
+            onClick={() =>
+              setActivePage((p) => Math.min(totalPages - 1, p + 1))
+            }
             disabled={activePage === totalPages - 1}
             className="px-1 cursor-pointer disabled:opacity-30 disabled:cursor-default"
           >

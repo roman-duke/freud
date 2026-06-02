@@ -9,7 +9,7 @@ export function Chat() {
           <ChatArea />
         </div>
 
-        <div className="relative pl-1 pr-5 desktop-chat-input">
+        <div className="relative pl-1 pr-5 desktop-chat-input border-2">
           <ChatInput />
         </div>
       </div>

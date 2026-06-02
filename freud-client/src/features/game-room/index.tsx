@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useRoom } from "@/app/context/room-context";
 import { useWS } from "@/app/context/socket-context";
 import { usePlayers } from "@/app/context/player-context";
@@ -15,9 +15,8 @@ import { PictionaryMode } from "./game-modes/pictionary";
 
 export default function GameRoom() {
   const gameRoomRef = useRef<HTMLDivElement | null>(null);
-  const [isPseudoMobile, setIsPseudoMobile] = useState(false);
   const { subscribe } = useWS();
-  const { setMaxPlayers, setRoomState, setRound, setGameCategory } = useRoom();
+  const { setMaxPlayers, setRoomState, setRound, setGameCategory, setIsMobile } = useRoom();
   const { setRoomPlayers } = usePlayers();
 
   // Sync room-level settings from the server
@@ -45,11 +44,7 @@ export default function GameRoom() {
         const elemDimensions = entry.contentRect;
         const aspectRatio = elemDimensions.width / elemDimensions.height;
 
-        if (aspectRatio <= 1.25) {
-          setIsPseudoMobile(true);
-        } else {
-          setIsPseudoMobile(false);
-        }
+        setIsMobile(aspectRatio <= 1.25);
       });
     });
 
@@ -71,14 +66,13 @@ export default function GameRoom() {
       <Header />
       <GameStatus />
       <PlayersList />
-      <MainArea isMobile={isPseudoMobile} />
+      <MainArea />
       <Chat />
     </div>
   );
 }
 
-function MainArea({ isMobile }: { isMobile: boolean }) {
-  // const { subscribe } = useWS();
+function MainArea() {
   const { roomPlayers } = usePlayers();
   const { roomState, gameMode } = useRoom();
 
@@ -87,7 +81,7 @@ function MainArea({ isMobile }: { isMobile: boolean }) {
       {roomState === "setup" && <GameSetup />}
 
       {(roomState === "config" || roomState === "active") &&
-        ((gameMode === "trivia" && <TriviaMode isMobile={isMobile} />) ||
+        ((gameMode === "trivia" && <TriviaMode />) ||
           (gameMode === "pictionary" && <PictionaryMode />))}
 
       {roomState === "finished" && <FinalLeaderboard players={roomPlayers} />}

@@ -9,10 +9,10 @@ import { TriviaGameplay } from "./gameplay";
 import { PersonalTriviaSetup } from "./setup/personal-trivia";
 import { GeneralTriviaSetup } from "./setup/general-trivia";
 
-export function TriviaMode({ isMobile }: { isMobile: boolean }) {
+export function TriviaMode() {
   const { subscribe } = useWS();
   const { setRoomPlayers } = usePlayers();
-  const { roomState, setRoomState, round, setRound, gameCategory } = useRoom();
+  const { roomState, setRoomState, round, setRound, gameCategory, isMobile } = useRoom();
 
   const [roundQuestion, setRoundQuestion] =
     useState<DistributiveOmit<Question, "answer" | "hint">>();

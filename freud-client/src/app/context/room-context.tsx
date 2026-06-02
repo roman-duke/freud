@@ -3,8 +3,8 @@ import {
   useContext,
   useRef,
   useState,
-  type Dispatch,
   type ReactNode,
+  type Dispatch,
   type RefObject,
   type SetStateAction,
 } from "react";
@@ -25,6 +25,7 @@ const RoomContext = createContext<{
   gameFormat: FormatType | null;
   gameCategory: CategoryType | null;
   maxPlayers: string;
+  isMobile: boolean;
   setRound: Dispatch<SetStateAction<number>>;
   setRoomCode: Dispatch<SetStateAction<RoomCode>>;
   setRoomState: Dispatch<SetStateAction<RoomStateType>>;
@@ -32,6 +33,7 @@ const RoomContext = createContext<{
   setGameFormat: Dispatch<SetStateAction<FormatType | null>>;
   setGameCategory: Dispatch<SetStateAction<CategoryType | null>>;
   setMaxPlayers: Dispatch<SetStateAction<string>>;
+  setIsMobile: Dispatch<SetStateAction<boolean>>;
 } | null>(null);
 
 function RoomProvider({ children }: { children: ReactNode }) {
@@ -44,6 +46,7 @@ function RoomProvider({ children }: { children: ReactNode }) {
   const [gameMode, setGameMode] = useState<GameModeType | null>("trivia");
   const [gameCategory, setGameCategory] = useState<CategoryType | null>(null);
   const [gameFormat, setGameFormat] = useState<FormatType | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
 
   const strokesGroupsRef = useRef<StrokeGroup[]>([]);
 
@@ -64,7 +67,9 @@ function RoomProvider({ children }: { children: ReactNode }) {
         gameCategory,
         setGameCategory,
         gameFormat,
-        setGameFormat
+        setGameFormat,
+        isMobile,
+        setIsMobile,
       }}
     >
       {children}
