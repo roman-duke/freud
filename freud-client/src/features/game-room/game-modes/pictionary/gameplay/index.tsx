@@ -343,9 +343,9 @@ export function PictionaryGameplay({
     const duration = 10_000;
 
     // Configs to test
-    ctx.strokeStyle = "white";
-    ctx.fillRect(0, 0, canvasElem.width, canvasElem.height);
-    ctx.fillStyle = "black";
+    ctx.strokeStyle = "black";
+    // ctx.fillRect(0, 0, canvasElem.width, canvasElem.height);
+    // ctx.fillStyle = "white";
     ctx.lineWidth = 2;
 
     const contours = pImage.contours;

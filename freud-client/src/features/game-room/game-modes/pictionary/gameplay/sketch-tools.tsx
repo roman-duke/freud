@@ -170,7 +170,7 @@ export function SketchTools({
               // Also clear canvas in the event that user has opted to use the linarov tool
               clearCanvas();
             }}
-            className={`${linarovActive ? "bg-accent" : "bg-surface-2"} flex items-center justify-center px-2 cursor-pointer`}
+            className={`${linarovActive ? "bg-accent" : "bg-surface-2"} flex items-center justify-center cursor-pointer`}
           >
             <img
               src={Camera}

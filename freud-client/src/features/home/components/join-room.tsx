@@ -1,18 +1,17 @@
-import { useState, type SubmitEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import { extractGameCode } from "@/utils";
 import { useNavigation } from "@/hooks/prev-route";
 import { useJoinRoom } from "@/hooks/join-room";
 import { useRoom } from "@/app/context/room-context";
 import { useWS } from "@/app/context/socket-context";
 import EnteringRoom from "./loading-state";
-import {
-  NotificationModal,
-} from "@/components/ui/notification-modal";
+import { NotificationModal } from "@/components/ui/notification-modal";
 
 export default function JoinRoom() {
   const { setRoomCode } = useRoom();
   const { goBack } = useNavigation();
-  const { setEnabled, invalidCode, joinRejected, setJoinRejected } = useJoinRoom();
+  const { setEnabled, invalidCode, joinRejected, setJoinRejected } =
+    useJoinRoom();
   const { setShouldConnect } = useWS();
   const [joiningRoom, setJoiningRoom] = useState(false);
 
@@ -20,7 +19,7 @@ export default function JoinRoom() {
     e.preventDefault();
 
     const data = new FormData(e.currentTarget);
-    const rawCode = (data.get("code") as string).trim();
+    const rawCode = (data.get("code") as string).trim().toLowerCase();
 
     const parsedCode = extractGameCode(rawCode);
     setEnabled(true);
@@ -28,6 +27,12 @@ export default function JoinRoom() {
     setShouldConnect(true);
     setRoomCode(parsedCode);
   };
+
+  useEffect(() => {
+    if (!invalidCode) return;
+
+    setJoiningRoom(false);
+  }, [invalidCode]);
 
   return (
     <div className="pixelated-border font-vt p-6 space-y-5 text-center w-[80%] max-w-110">
@@ -54,6 +59,7 @@ export default function JoinRoom() {
 
         <button
           type="submit"
+          disabled={joiningRoom}
           className="w-full text-lg py-1.5 bg-accent pixelated-border cursor-pointer"
         >
           Join!
