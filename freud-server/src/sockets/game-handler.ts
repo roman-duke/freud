@@ -215,10 +215,9 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
         type: "multiple",
         roomId: payload.roomId,
         message: {
-          type: "gameSetting",
+          type: "roomSetting",
           payload: {
             maxPlayers: room.maxPlayers,
-            gameMode: room.gameMode,
           },
         },
         ignoreRecipients: [socket.playerId ?? ""],
@@ -230,6 +229,8 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
     case "setGameMode": {
       const room = gameService.updateRoom(payload.roomId, {
         gameMode: payload.gameMode,
+        gameCategory: payload.gameCategory,
+        gameFormat: payload.gameFormat,
       });
       if (!room) return;
 
@@ -242,6 +243,8 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
           payload: {
             maxPlayers: room.maxPlayers,
             gameMode: room.gameMode,
+            gameFormat: room.gameFormat,
+            gameCategory: room.gameCategory,
           },
         },
         ignoreRecipients: [socket.playerId ?? ""],

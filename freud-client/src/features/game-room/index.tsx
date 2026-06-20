@@ -16,19 +16,34 @@ import { PictionaryMode } from "./game-modes/pictionary";
 export default function GameRoom() {
   const gameRoomRef = useRef<HTMLDivElement | null>(null);
   const { subscribe } = useWS();
-  const { setMaxPlayers, setRoomState, setRound, setGameCategory, setIsMobile } = useRoom();
+  const {
+    setMaxPlayers,
+    setRoomState,
+    setRound,
+    setGameCategory,
+    setGameFormat,
+    setGameMode,
+    setIsMobile,
+  } = useRoom();
   const { setRoomPlayers } = usePlayers();
 
   // Sync room-level settings from the server
   useEffect(() => {
     return subscribe((data) => {
-      if (data.type === "gameSetting" && data.payload.maxPlayers) {
+      if (data.type === "roomSetting") {
         setMaxPlayers(data.payload.maxPlayers.toString());
+      } else if (data.type === "gameSetting") {
+        const { gameCategory, gameFormat, gameMode } = data.payload;
+        setGameMode(gameMode);
+        setGameFormat(gameFormat);
+        setGameCategory(gameCategory);
       } else if (data.type === "roomReset") {
-        setRoomPlayers(data.payload.players);
-        setRoomState("setup");
         setRound(0);
+        setGameMode(null);
+        setGameFormat(null);
+        setRoomState("setup");
         setGameCategory(null);
+        setRoomPlayers(data.payload.players);
       }
     });
   }, [subscribe]);

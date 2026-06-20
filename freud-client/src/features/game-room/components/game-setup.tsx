@@ -3,7 +3,12 @@ import Link from "@/assets/icons/link.png";
 import Next from "@/assets/icons/next.png";
 import Dice from "@/assets/icons/fair-die.png";
 import Pencil from "@/assets/icons/pencil-tool.png";
-import { useRoom } from "@/app/context/room-context";
+import {
+  useRoom,
+  type CategoryType,
+  type FormatType,
+  type GameModeType,
+} from "@/app/context/room-context";
 import { useWS } from "@/app/context/socket-context";
 import { useChat } from "@/app/context/chat-context";
 import { usePlayers } from "@/app/context/player-context";
@@ -29,7 +34,11 @@ export function GameSetup() {
   const [setupStep, setSetupStep] = useState<SetupStep>("mode");
   const myRole = myself?.role;
 
-  const advanceToConfig = () => {
+  const advanceToConfig = (
+    m: GameModeType,
+    c: CategoryType | null,
+    f: FormatType | null,
+  ) => {
     if (!gameMode) return;
 
     setRoomState("config");
@@ -39,7 +48,9 @@ export function GameSetup() {
         type: "setGameMode",
         payload: {
           roomId: roomCode,
-          gameMode,
+          gameMode: m,
+          gameFormat: c === "personal" ? null : f,
+          gameCategory: c,
         },
       },
     });
@@ -124,19 +135,13 @@ export function GameSetup() {
   };
 
   const gameModeLabels = {
-    trivia: "Personal Trivia",
+    trivia: "Trivia",
     pictionary: "Draw & Guess",
   } as const;
 
   useEffect(() => {
     return subscribe((data) => {
-      if (data.type === "gameSetting") {
-        const { gameMode } = data.payload;
-
-        if (gameMode) {
-          setGameMode(data.payload.gameMode);
-        }
-      } else if (data.type === "roundIntro") {
+      if (data.type === "roundIntro") {
         setRound(data.payload.round + 1);
         // Route the user to the active gameplay once the room state changes
         if (myRole === "player") {
@@ -244,7 +249,7 @@ export function GameSetup() {
                           setSetupStep("format");
                           return;
                         }
-                        advanceToConfig();
+                        advanceToConfig(gameMode!, cat.value, null);
                       }}
                       className={`flex items-center gap-x-2.5 cursor-pointer w-full ${gameCategory === cat.value ? "text-accent" : ""}`}
                     >
@@ -278,7 +283,7 @@ export function GameSetup() {
                           if (isDisabled) return;
                           setGameFormat(fmt.value);
                           play("optionClick");
-                          advanceToConfig();
+                          advanceToConfig(gameMode!, gameCategory, fmt.value);
                         }}
                         className={`flex items-center gap-x-2.5 w-full ${isDisabled ? "cursor-not-allowed" : "cursor-pointer"} ${gameFormat === fmt.value ? "text-accent" : ""}`}
                       >

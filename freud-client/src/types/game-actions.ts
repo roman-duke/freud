@@ -1,4 +1,4 @@
-import type { GameModeType } from "@/app/context/room-context";
+import type { CategoryType, FormatType, GameModeType } from "@/app/context/room-context";
 import type { Question } from "@/features/game-room/lib/schema";
 import type { ChatMessage } from "./chat";
 import type { Command, SingleStroke } from "./stroke";
@@ -67,6 +67,8 @@ export type GameActions =
       payload: {
         roomId: string;
         gameMode: GameModeType;
+        gameFormat: FormatType | null;
+        gameCategory: CategoryType | null;
       };
     }
   | {
@@ -165,8 +167,15 @@ export type AppMessageRes =
   | {
       type: "gameSetting";
       payload: {
-        maxPlayers: number;
         gameMode: GameModeType;
+        gameFormat: FormatType;
+        gameCategory: CategoryType;
+      };
+    }
+  | {
+      type: "roomSetting";
+      payload: {
+        maxPlayers: number;
       };
     }
   | {

@@ -114,11 +114,11 @@ wss.on("connection", (socket: GameSocket) => {
     const playerId = socket.playerId;
     if (!playerId) return;
 
-    // Remove the stale socket mapping immediately so broadcasts
-    // don't try to send to a dead connection
+    // Remove the stale socket mapping immediately so message broadcasts
+    // aren't attempted to be sent to dead connections.
     // TODO: Actually, don't remove it immediately, think about a
-    // temporary state that it can be in (perhaps putting it in a
-    // queue, so that if the socket connect is established in the
+    // temporary state that it can be in (perhaps put it in a
+    // queue, so that if the socket re-connection is established in the
     // grace period, then the messages that the player missed would
     // be restored)
     socketMap.delete(playerId);
@@ -143,7 +143,4 @@ wss.on("connection", (socket: GameSocket) => {
 
     disconnectTimerMap.set(playerId, timerId);
   });
-
-  // on initial connection, just send a greeting
-  socket.send(JSON.stringify({ type: "WELCOME", message: "Hello Client!" }));
 });

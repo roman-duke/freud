@@ -12,7 +12,7 @@ import {
 import type { AppMessageReq, AppMessageRes } from "@/types/game-actions";
 
 const RECONNECT_BASE_DELAY = 350;
-const MAX_RECONNECT_DELAY = 30000;
+const MAX_RECONNECT_DELAY = 30_000;
 const HEARTBEAT_TIMEOUT = 15_000;
 
 type SocketConnection =
@@ -88,7 +88,6 @@ function WebSocketProvider({ children }: { children: ReactNode }) {
     ws.onmessage = (msg) => {
       try {
         const data = JSON.parse(msg.data);
-        if (data.type === "WELCOME") return;
         if (data.type === "ping") {
           resetHeartbeat();
           return;

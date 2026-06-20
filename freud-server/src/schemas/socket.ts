@@ -6,7 +6,9 @@ import { Room } from "../state";
 import { SingleDrawGroup, singleDrawGroupSchema } from "./stroke";
 import { ImageProcessRes } from "./image";
 
-const gameModeSchema = z.enum(["trivia", "pictionary", "linarov"]).nullable();
+const gameModeSchema = z.enum(["trivia", "pictionary"]).nullable();
+const gameCategorySchema = z.enum(["personal", "general"]).nullable();
+const gameFormatSchema = z.enum(["individual", "team"]).nullable();
 export type GameMode = z.infer<typeof gameModeSchema>;
 
 const gameMessageSchema = z.discriminatedUnion("type", [
@@ -74,6 +76,8 @@ const gameMessageSchema = z.discriminatedUnion("type", [
     payload: z.object({
       roomId: z.string(),
       gameMode: gameModeSchema,
+      gameFormat: gameFormatSchema,
+      gameCategory: gameCategorySchema,
     }),
   }),
   z.object({
@@ -216,6 +220,12 @@ export type GameMessageRes =
   | {
       type: "gameSetting";
       payload: Partial<Room>;
+    }
+  | {
+      type: "roomSetting";
+      payload: {
+        maxPlayers: number;
+      }
     }
   | RoundIntro
   | RoundQuestion

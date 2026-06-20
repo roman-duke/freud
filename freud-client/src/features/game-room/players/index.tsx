@@ -20,6 +20,8 @@ export function PlayersList() {
   const lastMessage = messages.filter((m) => m.type === "userMessage").at(-1);
 
   useEffect(() => {
+    if (isMobile) return;
+
     const playersListElem = playersListRef.current;
     const playerCardElem = playerCardRef.current;
 
@@ -41,14 +43,14 @@ export function PlayersList() {
       0;
 
     setTotalPages(pages);
-  }, [roomPlayers]);
+  }, [roomPlayers, isMobile]);
 
   return (
     <div
       ref={playersListRef}
       className={`[grid-area:players] flex flex-col gap-y-0.5 md:gap-y-2 players-list ${isMobile ? "hide-native-scrollbar" : ""}`}
     >
-      {roomPlayers.slice(startIdx, endIdx).map((player) => (
+      {(isMobile ? roomPlayers : roomPlayers.slice(startIdx, endIdx)).map((player) => (
         <Player
           ref={playerCardRef}
           key={player.id}
@@ -66,12 +68,12 @@ export function PlayersList() {
         />
       ))}
 
-      {totalPages > 1 && (
+      {(!isMobile && totalPages > 1) && (
         <div className="flex items-center justify-center gap-x-1 mt-auto py-1">
           <button
             onClick={() => setActivePage((p) => Math.max(0, p - 1))}
             disabled={activePage === 0}
-            className="px-1 cursor-pointer disabled:opacity-30 disabled:cursor-default"
+            className="px-1 cursor-pointer disabled:opacity-30 disabled:cursor-default text-accent text-xl"
           >
             {"<"}
           </button>
@@ -89,7 +91,7 @@ export function PlayersList() {
               setActivePage((p) => Math.min(totalPages - 1, p + 1))
             }
             disabled={activePage === totalPages - 1}
-            className="px-1 cursor-pointer disabled:opacity-30 disabled:cursor-default"
+            className="px-1 cursor-pointer disabled:opacity-30 disabled:cursor-default text-accent text-xl"
           >
             {">"}
           </button>
