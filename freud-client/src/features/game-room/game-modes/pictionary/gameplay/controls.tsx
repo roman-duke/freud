@@ -6,14 +6,18 @@ export function LinarovControls({
   fileInputRef,
   onImageSelect,
   onBackToManual,
-  onImageProcessed,
+  onProcessImage,
+  imageSrc,
 }: {
-  linarovState: "idle" | "processing" | "ready" | "tracing";
+  linarovState: "idle" | "selecting" | "processing" | "ready" | "tracing";
   fileInputRef: RefObject<HTMLInputElement | null>;
   onImageSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onBackToManual: () => void;
-  onImageProcessed: () => void;
+  onProcessImage: () => void;
+  imageSrc: string | null;
 }) {
+  const isImageSelected = linarovState === "selecting" && imageSrc;
+
   return (
     <div className="flex">
       <div className="border basis-1/2 px-5 py-2 gap-x-2 flex items-center">
@@ -35,19 +39,15 @@ export function LinarovControls({
       />
 
       <button
-        disabled={linarovState !== "ready"}
+        disabled={!isImageSelected}
         className={`basis-1/2 w-full py-3 font-bold ${
-          linarovState === "ready"
+          isImageSelected
             ? "bg-[#1D9E75] text-white cursor-pointer"
             : "bg-gray-600 text-gray-400 cursor-not-allowed"
         }`}
-        onClick={onImageProcessed}
+        onClick={onProcessImage}
       >
-        {linarovState === "processing"
-          ? "Processing..."
-          : linarovState === "ready"
-            ? "Start edge reveal"
-            : "Waiting for image..."}
+        {!isImageSelected ? "Waiting for image..." : "Start edge reveal"}
       </button>
     </div>
   );

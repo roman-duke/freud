@@ -25,6 +25,7 @@ export function SketchTools({
   const { roomCode } = useRoom();
   const [showPalette, setShowPalette] = useState(false);
   const [showWeights, setShowWeights] = useState(false);
+  const [showLinarovOpts, setShowLinarovOpts] = useState(false);
   const [drawMode, setDrawMode] =
     useState<StrokeConfig["drawingMode"]>("brush");
   const config = configRef.current;
@@ -165,17 +166,43 @@ export function SketchTools({
 
           <div
             onClick={() => {
-              onLinarovToggle();
-
-              // Also clear canvas in the event that user has opted to use the linarov tool
-              clearCanvas();
+              setShowLinarovOpts(!showLinarovOpts);
+              setShowPalette(false);
+              setShowWeights(false);
             }}
-            className={`${linarovActive ? "bg-accent" : "bg-surface-2"} flex items-center justify-center cursor-pointer`}
+            className={`${linarovActive ? "bg-accent" : "bg-surface-2"} relative flex items-center justify-center cursor-pointer`}
           >
             <img
               src={Camera}
               className="p-1.5 size-9 w-10 object-cover animate-jitter"
             />
+
+            {showLinarovOpts && (
+              <div className="absolute bottom-full left-0 flex flex-col bg-surface-2 text-background text-sm whitespace-nowrap">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowLinarovOpts(false);
+                    onLinarovToggle();
+                    clearCanvas();
+                  }}
+                  className="px-3 py-1.5 border border-background/20 hover:bg-accent hover:text-white cursor-pointer text-left"
+                >
+                  Edge Reveal
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowLinarovOpts(false);
+                    onLinarovToggle();
+                    clearCanvas();
+                  }}
+                  className="px-3 py-1.5 border border-background/20 hover:bg-accent hover:text-white cursor-pointer text-left"
+                >
+                  Pixelate
+                </button>
+              </div>
+            )}
           </div>
         </div>
 

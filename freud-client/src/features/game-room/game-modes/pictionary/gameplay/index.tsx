@@ -3,8 +3,20 @@ import { usePlayers } from "@/app/context/player-context";
 import { useRoom } from "@/app/context/room-context";
 import { useWS } from "@/app/context/socket-context";
 import type { ProcessedImage } from "@/types/game-actions";
-import type { StrokeConfig, SingleStroke, StrokeGroup, Command } from "@/types/stroke";
-import { type Dispatch, type SetStateAction, useRef, useState, useCallback, useEffect } from "react";
+import type {
+  StrokeConfig,
+  SingleStroke,
+  StrokeGroup,
+  Command,
+} from "@/types/stroke";
+import {
+  type Dispatch,
+  type SetStateAction,
+  useRef,
+  useState,
+  useCallback,
+  useEffect,
+} from "react";
 import { RoundTransition } from "../../../components/round-transition";
 import { PAINT_COLORS } from "../../../constants";
 import { LinarovControls } from "./controls";
@@ -38,6 +50,7 @@ export function PictionaryGameplay({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const canvasContextRef = useRef<CanvasRenderingContext2D>(null);
   const lineSegmentRef = useRef<number[]>([]);
+  const [previewFile, setPreviewFile] = useState<File | null>(null);
   const isHost = myself?.role === "host";
 
   const canvasConfRef = useRef<StrokeConfig>({
@@ -48,15 +61,14 @@ export function PictionaryGameplay({
 
   // Linarov state management
   const [linarovState, setLinarovState] = useState<
-    "idle" | "processing" | "ready" | "tracing"
+    "idle" | "selecting" | "processing" | "ready" | "tracing"
   >("idle");
-  const [linarovActive, setLinarovActive] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleLinarovToggle = () => {
-    if (linarovActive) {
+    if (linarovState !== "idle") {
       // Switching back to manual — cancel any in-flight upload
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
@@ -67,33 +79,39 @@ export function PictionaryGameplay({
         setImagePreview(null);
       }
       setLinarovState("idle");
-      setLinarovActive(false);
     } else {
-      setLinarovActive(true);
+      setLinarovState("selecting");
       // fileInputRef.current?.click();
     }
   };
 
-  const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) {
-      setLinarovActive(false);
+      setLinarovState("idle");
       return;
     }
+
+    setPreviewFile(file);
 
     // Create a preview URL for the selected image
     const previewUrl = URL.createObjectURL(file);
     setImagePreview(previewUrl);
-    setLinarovState("processing");
 
     // Reset the input so the same file can be re-selected
     e.target.value = "";
+  };
+
+  const handleProcessImage = async () => {
+    if (!previewFile) return;
 
     const formData = new FormData();
-    formData.append("linarov-file", file);
+    formData.append("linarov-file", previewFile);
     formData.append("mode", "linarov");
     formData.append("algorithm", "sobel");
     formData.append("roomId", roomCode);
+
+    setLinarovState("processing");
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -114,14 +132,15 @@ export function PictionaryGameplay({
 
       await response.json();
 
-      setLinarovState("ready");
+      // setLinarovState("ready");
+
+      handleEdgeReveal();
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
       }
       console.error("Image processing failed:", err);
       setLinarovState("idle");
-      setLinarovActive(false);
       setMessages((prev) => [
         ...prev,
         {
@@ -628,7 +647,7 @@ export function PictionaryGameplay({
       canvasElem.removeEventListener("pointerup", endDraw);
       // canvasElem.removeEventListener("pointerout", endDraw);
     };
-  }, [playState, linarovActive, linarovState]);
+  }, [playState, linarovState]);
 
   useEffect(() => {
     return subscribe((data) => {
@@ -657,7 +676,6 @@ export function PictionaryGameplay({
   }, [correctWord]);
 
   useEffect(() => {
-    setLinarovActive(false);
     setLinarovState("idle");
 
     if (imagePreview) {
@@ -679,7 +697,7 @@ export function PictionaryGameplay({
 
         {playState === "guessWord" && (
           <>
-            {linarovActive && isHost && linarovState !== "tracing" ? (
+            {isHost && linarovState !== "idle" && linarovState !== "tracing" ? (
               <LinarovUpload
                 linarovState={linarovState}
                 fileInputRef={fileInputRef}
@@ -719,22 +737,23 @@ export function PictionaryGameplay({
         />
       </div>
 
-      {isHost && !linarovActive && (
+      {isHost && linarovState === "idle" && (
         <SketchTools
           configRef={canvasConfRef}
           cRef={canvasRef}
-          linarovActive={linarovActive}
+          linarovActive={linarovState !== "idle"}
           onLinarovToggle={handleLinarovToggle}
         />
       )}
 
-      {isHost && linarovActive && linarovState !== "tracing" && (
+      {isHost && linarovState !== "idle" && linarovState !== "tracing" && (
         <LinarovControls
           linarovState={linarovState}
           fileInputRef={fileInputRef}
           onImageSelect={handleImageSelect}
           onBackToManual={handleLinarovToggle}
-          onImageProcessed={handleEdgeReveal}
+          onProcessImage={handleProcessImage}
+          imageSrc={imagePreview}
         />
       )}
     </>

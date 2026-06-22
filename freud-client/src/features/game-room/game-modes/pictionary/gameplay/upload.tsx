@@ -5,7 +5,7 @@ export function LinarovUpload({
   fileInputRef,
   imagePreview,
 }: {
-  linarovState: "idle" | "processing" | "ready" | "tracing";
+  linarovState: "idle" | "selecting" | "processing" | "ready" | "tracing";
   fileInputRef: RefObject<HTMLInputElement | null>;
   imagePreview: string | null;
 }) {
@@ -14,7 +14,7 @@ export function LinarovUpload({
   return (
     <div
       onClick={() =>
-        !isProcessing && !imagePreview && fileInputRef.current?.click()
+        !isProcessing && fileInputRef.current?.click()
       }
       className={`absolute inset-0 overflow-hidden flex flex-col items-center justify-center border-2 border-dashed rounded ${
         imagePreview
