@@ -24,3 +24,7 @@ export const disconnectTimerMap = new Map<string, NodeJS.Timeout>();
 // in-memory state of the link between room and the respective controller for
 // canceling async round operations
 export const signalMap = new Map<string, AbortController>();
+
+// in-memory state of the link between room and the controller for canceling
+// async pixel reveal operations
+export const pixelRevealSignalMap = new Map<string, AbortController>();

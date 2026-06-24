@@ -25,13 +25,16 @@ export const edgeDetectionResponse = z.object({
   height: z.number(),
 });
 
-export const pixelationResponseSchema = z.object({
+export const pixelationResponse = z.object({
   status: z.string(),
+  mode: z.literal("pixel"),
+  upscaled: z.boolean(),
   pixelate_stages: z.number(),
+  pixel_images: z.array(z.string()),
   width: z.number(),
   height: z.number(),
 });
 
-const imageResponseSchema = edgeDetectionResponse.or(pixelationResponseSchema);
+const imageResponseSchema = edgeDetectionResponse.or(pixelationResponse);
 
 export type ImageProcessRes = z.infer<typeof imageResponseSchema>;

@@ -19,7 +19,7 @@ export function SketchTools({
   configRef: RefObject<StrokeConfig>;
   cRef: RefObject<HTMLCanvasElement | null>;
   linarovActive: boolean;
-  onLinarovToggle: () => void;
+  onLinarovToggle: (mode: "linarov" | "pixel") => void;
 }) {
   const { send } = useWS();
   const { roomCode } = useRoom();
@@ -183,7 +183,7 @@ export function SketchTools({
                   onClick={(e) => {
                     e.stopPropagation();
                     setShowLinarovOpts(false);
-                    onLinarovToggle();
+                    onLinarovToggle("linarov");
                     clearCanvas();
                   }}
                   className="px-3 py-1.5 border border-background/20 hover:bg-accent hover:text-white cursor-pointer text-left"
@@ -194,7 +194,7 @@ export function SketchTools({
                   onClick={(e) => {
                     e.stopPropagation();
                     setShowLinarovOpts(false);
-                    onLinarovToggle();
+                    onLinarovToggle("pixel");
                     clearCanvas();
                   }}
                   className="px-3 py-1.5 border border-background/20 hover:bg-accent hover:text-white cursor-pointer text-left"

@@ -4,6 +4,7 @@ import { CreateHost, CreatePlayer } from "../../schemas/player";
 import { clientQuestionSchema, Question } from "../../schemas/question";
 import { DistributiveOmit, GameMessageRes } from "../../schemas/socket";
 import { SingleDrawGroup } from "../../schemas/stroke";
+import { pixelRevealSignalMap } from "../../sockets/socket-map";
 import * as GameState from "../../state";
 import { Room } from "../../state";
 import { similarity } from "../../utils";
@@ -520,9 +521,9 @@ export const gameService = {
     GameState.updateRoom({ id: roomId, processedImage: p });
   },
   // TODO: contemplate if this bit should be part of the actual game review instead
-  getProcessedImage: (
+  revealProcessedImage: async (
     roomId: string,
-    roundImage: (data: Processed) => void,
+    roundImage: (data: any) => void,
   ) => {
     const room = GameState.getRoom(roomId);
     if (!room) return;
@@ -530,13 +531,37 @@ export const gameService = {
     const pImg = room.processedImage;
     if (!pImg) return;
 
-    // Call the callback to handle the broadcast of the image to the clients
-    roundImage(pImg);
+    if (pImg.mode === "pixel") {
+      // time to delay before broadcasting the next pixelated image in the sequence
+      const totalImages = pImg.pixel_images.length;
+      const delayMs = room.drawTime / totalImages;
+
+      // One controller for the whole sequence — the logical unit being
+      // cancelled is the entire reveal, not a single frame. Aborting it (e.g.
+      // when everyone has answered) must stop the remaining frames from leaking.
+      const controller = new AbortController();
+      pixelRevealSignalMap.set(roomId, controller);
+
+      for (const img of pImg.pixel_images) {
+        if (controller.signal.aborted) break;
+
+        roundImage(img);
+        await abortableDelay(delayMs, controller.signal);
+      }
+
+      pixelRevealSignalMap.delete(roomId);
+    } else {
+      // Call the callback to handle the broadcast of the image to the clients
+      roundImage(pImg);
+    }
   },
   //===================== Image Reveal service actions ====================//
 };
 
 // Not sure where to place this "yet"
+
+// Also, compare this with the case where the same functionality is to be achieved
+// without an abort controller
 function abortableDelay(ms: number, signal?: AbortSignal) {
   return new Promise<void>((resolve) => {
     const timerId = setTimeout(resolve, ms);

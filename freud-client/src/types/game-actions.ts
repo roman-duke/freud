@@ -1,4 +1,8 @@
-import type { CategoryType, FormatType, GameModeType } from "@/app/context/room-context";
+import type {
+  CategoryType,
+  FormatType,
+  GameModeType,
+} from "@/app/context/room-context";
 import type { Question } from "@/features/game-room/lib/schema";
 import type { ChatMessage } from "./chat";
 import type { Command, SingleStroke } from "./stroke";
@@ -269,13 +273,25 @@ export type AppMessageRes =
       };
     };
 
-export type ProcessedImage = {
+export type EdgeResponse = {
   mode: "sobel" | "canny";
   num_contours: number;
   contours: [number, number][][];
   width: number;
   height: number;
 };
+
+// export type PixelResponse = {
+//   mode: "pixel";
+//   upscaled: boolean;
+//   pixel_images: string[];
+//   width: number;
+//   height: number;
+// };
+
+// TODO: for the pixelation sequence reveal, does it make more sense
+// to send over just the base64 string?
+export type ProcessedImage = EdgeResponse | string;
 
 export type Player = {
   id: string;

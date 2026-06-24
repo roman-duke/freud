@@ -2,6 +2,7 @@ import {
   edgeDetectionResponse,
   ImageProcessReq,
   ImageProcessRes,
+  pixelationResponse,
 } from "../../schemas/image";
 import sharp from "sharp";
 
@@ -45,7 +46,10 @@ export async function processImage(
   }
 
   const res = await response.json();
-  const parsedBody = edgeDetectionResponse.safeParse(res);
+  const parsedBody =
+    payload.mode === "linarov"
+      ? edgeDetectionResponse.safeParse(res)
+      : pixelationResponse.safeParse(res);
 
   if (parsedBody.error) {
     const zodErrors = parsedBody.error;

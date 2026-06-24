@@ -5,7 +5,7 @@ import {
   GameSocket,
 } from "../schemas/socket";
 import { gameService } from "../services/game";
-import { socketMap, disconnectTimerMap, signalMap } from "./socket-map";
+import { socketMap, disconnectTimerMap, signalMap, pixelRevealSignalMap } from "./socket-map";
 import { ImageProcessRes } from "../schemas/image";
 // import { chatService } from "../services/chat";
 
@@ -430,10 +430,13 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
       }
 
       if (gameService.allRoomPlayersAnswered(roomId)) {
-        const controller = signalMap.get(roomId);
-        if (!controller) return;
+        const roundController = signalMap.get(roomId);
 
-        controller.abort();
+        if (!roundController) return;
+        roundController.abort();
+
+        const pixelRevealController = pixelRevealSignalMap.get(roomId);
+        pixelRevealController?.abort();
       }
 
       return;
@@ -478,7 +481,7 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
         });
       };
 
-      gameService.getProcessedImage(payload.roomId, revealCallback);
+      gameService.revealProcessedImage(payload.roomId, revealCallback);
       return;
     }
 

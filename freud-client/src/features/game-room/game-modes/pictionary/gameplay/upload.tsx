@@ -4,10 +4,12 @@ export function LinarovUpload({
   linarovState,
   fileInputRef,
   imagePreview,
+  revealMode,
 }: {
-  linarovState: "idle" | "selecting" | "processing" | "ready" | "tracing";
+  linarovState: "idle" | "selecting" | "processing" | "ready" | "revealing";
   fileInputRef: RefObject<HTMLInputElement | null>;
   imagePreview: string | null;
+  revealMode: "linarov" | "pixel";
 }) {
   const isProcessing = linarovState === "processing";
 
@@ -46,7 +48,11 @@ export function LinarovUpload({
           <p className="text-[#1D9E75] text-lg font-bold">
             Tap to upload photo
           </p>
-          <p className="text-[#1D9E75]/60 mt-1">We'll extract the edges</p>
+          <p className="text-[#1D9E75]/60 mt-1">
+            {revealMode === "linarov"
+              ? "We'll trace it edge by edge"
+              : "We'll sharpen it into focus"}
+          </p>
         </>
       )}
     </div>

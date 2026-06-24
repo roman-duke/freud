@@ -2,7 +2,7 @@ import { useChat } from "@/app/context/chat-context";
 import { usePlayers } from "@/app/context/player-context";
 import { useRoom } from "@/app/context/room-context";
 import { useWS } from "@/app/context/socket-context";
-import type { ProcessedImage } from "@/types/game-actions";
+import type { EdgeResponse } from "@/types/game-actions";
 import type {
   StrokeConfig,
   SingleStroke,
@@ -52,6 +52,7 @@ export function PictionaryGameplay({
   const lineSegmentRef = useRef<number[]>([]);
   const [previewFile, setPreviewFile] = useState<File | null>(null);
   const isHost = myself?.role === "host";
+  const [frameSrc, setFrameSrc] = useState<string | null>(null);
 
   const canvasConfRef = useRef<StrokeConfig>({
     color: 0,
@@ -61,13 +62,16 @@ export function PictionaryGameplay({
 
   // Linarov state management
   const [linarovState, setLinarovState] = useState<
-    "idle" | "selecting" | "processing" | "ready" | "tracing"
+    "idle" | "selecting" | "processing" | "ready" | "revealing"
   >("idle");
+  // Which reveal style the host picked from the camera menu. Drives both the
+  // process-image payload and the copy shown during selection.
+  const [revealMode, setRevealMode] = useState<"linarov" | "pixel">("linarov");
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleLinarovToggle = () => {
+  const handleLinarovToggle = (mode?: "linarov" | "pixel") => {
     if (linarovState !== "idle") {
       // Switching back to manual — cancel any in-flight upload
       if (abortControllerRef.current) {
@@ -80,6 +84,7 @@ export function PictionaryGameplay({
       }
       setLinarovState("idle");
     } else {
+      if (mode) setRevealMode(mode);
       setLinarovState("selecting");
       // fileInputRef.current?.click();
     }
@@ -107,9 +112,13 @@ export function PictionaryGameplay({
 
     const formData = new FormData();
     formData.append("linarov-file", previewFile);
-    formData.append("mode", "linarov");
-    formData.append("algorithm", "sobel");
     formData.append("roomId", roomCode);
+    if (revealMode === "linarov") {
+      formData.append("mode", "linarov");
+      formData.append("algorithm", "sobel");
+    } else {
+      formData.append("mode", "pixel");
+    }
 
     setLinarovState("processing");
 
@@ -134,7 +143,7 @@ export function PictionaryGameplay({
 
       // setLinarovState("ready");
 
-      handleEdgeReveal();
+      triggerImageReveal();
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
@@ -160,8 +169,9 @@ export function PictionaryGameplay({
     }
   };
 
-  const handleEdgeReveal = () => {
-    // Trigger the broadcast of the edge reveal here
+  const triggerImageReveal = () => {
+    // Trigger the broadcast of the image reveal here. The server already knows
+    // whether the stored image is an edge-trace or a pixelation sequence.
     send({
       type: "game",
       body: {
@@ -172,7 +182,7 @@ export function PictionaryGameplay({
       },
     });
 
-    setLinarovState("tracing");
+    setLinarovState("revealing");
   };
 
   // Application of the BFS algorithm to find the areas to fill
@@ -353,7 +363,7 @@ export function PictionaryGameplay({
     }
   }, []);
 
-  const automaticTrace = (pImage: ProcessedImage) => {
+  const automaticTrace = (pImage: EdgeResponse) => {
     // For now, this just works for canny and is pretty ishy
     const ctx = canvasContextRef.current;
     const canvasElem = canvasRef.current;
@@ -664,7 +674,17 @@ export function PictionaryGameplay({
         ctx.clearRect(0, 0, canvasElem.width, canvasElem.height);
       } else if (data.type === "imageReveal") {
         const pImage = data.payload.data;
-        automaticTrace(pImage);
+        if (typeof pImage === "string") {
+          // Pixel-reveal frame. Tolerate both a bare base64 payload and a
+          // ready-made data URL coming off the wire.
+          setFrameSrc(
+            pImage.startsWith("data:")
+              ? pImage
+              : `data:image/png;base64,${pImage}`,
+          );
+        } else {
+          automaticTrace(pImage);
+        }
       }
     });
   }, [subscribe]);
@@ -677,6 +697,9 @@ export function PictionaryGameplay({
 
   useEffect(() => {
     setLinarovState("idle");
+    // Drop the last pixel frame so the next round starts on the canvas
+    // (manual draw / edge trace) rather than the previous round's image.
+    setFrameSrc(null);
 
     if (imagePreview) {
       URL.revokeObjectURL(imagePreview);
@@ -697,13 +720,16 @@ export function PictionaryGameplay({
 
         {playState === "guessWord" && (
           <>
-            {isHost && linarovState !== "idle" && linarovState !== "tracing" ? (
+            {isHost &&
+            linarovState !== "idle" &&
+            linarovState !== "revealing" ? (
               <LinarovUpload
                 linarovState={linarovState}
                 fileInputRef={fileInputRef}
                 imagePreview={imagePreview}
+                revealMode={revealMode}
               />
-            ) : (
+            ) : !frameSrc ? (
               <canvas
                 ref={canvasRef}
                 className={`w-full h-full touch-none ${!isHost ? "pointer-events-none cursor-not-allowed" : "cursor-crosshair"}`}
@@ -717,6 +743,11 @@ export function PictionaryGameplay({
                   </p>
                 </div>
               </canvas>
+            ) : (
+              <img
+                src={frameSrc}
+                className="absolute inset-0 w-full h-full object-contain"
+              />
             )}
           </>
         )}
@@ -746,14 +777,15 @@ export function PictionaryGameplay({
         />
       )}
 
-      {isHost && linarovState !== "idle" && linarovState !== "tracing" && (
+      {isHost && linarovState !== "idle" && linarovState !== "revealing" && (
         <LinarovControls
           linarovState={linarovState}
           fileInputRef={fileInputRef}
           onImageSelect={handleImageSelect}
-          onBackToManual={handleLinarovToggle}
+          onBackToManual={() => handleLinarovToggle()}
           onProcessImage={handleProcessImage}
           imageSrc={imagePreview}
+          revealMode={revealMode}
         />
       )}
     </>
