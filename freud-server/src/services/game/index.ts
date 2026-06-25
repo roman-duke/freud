@@ -533,8 +533,11 @@ export const gameService = {
 
     if (pImg.mode === "pixel") {
       // time to delay before broadcasting the next pixelated image in the sequence
+      // use the remaining time for the round
       const totalImages = pImg.pixel_images.length;
-      const delayMs = room.drawTime / totalImages;
+
+      const timeRemaining = room.endAt - Date.now();
+      const delayMs = timeRemaining / totalImages;
 
       // One controller for the whole sequence — the logical unit being
       // cancelled is the entire reveal, not a single frame. Aborting it (e.g.
