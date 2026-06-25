@@ -19,7 +19,7 @@ export function SketchTools({
   configRef: RefObject<StrokeConfig>;
   cRef: RefObject<HTMLCanvasElement | null>;
   linarovActive: boolean;
-  onLinarovToggle: (mode: "linarov" | "pixel") => void;
+  onLinarovToggle: () => void;
 }) {
   const { send } = useWS();
   const { roomCode } = useRoom();
@@ -169,6 +169,7 @@ export function SketchTools({
               setShowLinarovOpts(!showLinarovOpts);
               setShowPalette(false);
               setShowWeights(false);
+              onLinarovToggle();
             }}
             className={`${linarovActive ? "bg-accent" : "bg-surface-2"} relative flex items-center justify-center cursor-pointer`}
           >
@@ -176,33 +177,6 @@ export function SketchTools({
               src={Camera}
               className="p-1.5 size-9 w-10 object-cover animate-jitter"
             />
-
-            {showLinarovOpts && (
-              <div className="absolute bottom-full left-0 flex flex-col bg-surface-2 text-background text-sm whitespace-nowrap">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShowLinarovOpts(false);
-                    onLinarovToggle("linarov");
-                    clearCanvas();
-                  }}
-                  className="px-3 py-1.5 border border-background/20 hover:bg-accent hover:text-white cursor-pointer text-left"
-                >
-                  Edge Reveal
-                </button>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShowLinarovOpts(false);
-                    onLinarovToggle("pixel");
-                    clearCanvas();
-                  }}
-                  className="px-3 py-1.5 border border-background/20 hover:bg-accent hover:text-white cursor-pointer text-left"
-                >
-                  Pixelate
-                </button>
-              </div>
-            )}
           </div>
         </div>
 

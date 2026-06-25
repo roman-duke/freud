@@ -289,9 +289,7 @@ export type EdgeResponse = {
 //   height: number;
 // };
 
-// TODO: for the pixelation sequence reveal, does it make more sense
-// to send over just the base64 string?
-export type ProcessedImage = EdgeResponse | string;
+export type ProcessedImage = EdgeResponse;
 
 export type Player = {
   id: string;

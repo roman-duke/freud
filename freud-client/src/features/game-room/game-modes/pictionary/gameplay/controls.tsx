@@ -8,15 +8,13 @@ export function LinarovControls({
   onBackToManual,
   onProcessImage,
   imageSrc,
-  revealMode,
 }: {
-  linarovState: "idle" | "selecting" | "processing" | "ready" | "revealing";
+  linarovState: "idle" | "selecting" | "processing" | "ready" | "tracing";
   fileInputRef: RefObject<HTMLInputElement | null>;
   onImageSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onBackToManual: () => void;
   onProcessImage: () => void;
   imageSrc: string | null;
-  revealMode: "linarov" | "pixel";
 }) {
   const isImageSelected = linarovState === "selecting" && imageSrc;
 
@@ -49,11 +47,7 @@ export function LinarovControls({
         }`}
         onClick={onProcessImage}
       >
-        {!isImageSelected
-          ? "Waiting for image..."
-          : revealMode === "linarov"
-            ? "Start edge reveal"
-            : "Start pixel reveal"}
+        {!isImageSelected ? "Waiting for image..." : "Start pixel reveal"}
       </button>
     </div>
   );

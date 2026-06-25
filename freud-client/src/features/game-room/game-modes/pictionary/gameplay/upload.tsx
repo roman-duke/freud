@@ -4,20 +4,16 @@ export function LinarovUpload({
   linarovState,
   fileInputRef,
   imagePreview,
-  revealMode,
 }: {
-  linarovState: "idle" | "selecting" | "processing" | "ready" | "revealing";
+  linarovState: "idle" | "selecting" | "processing" | "ready" | "tracing";
   fileInputRef: RefObject<HTMLInputElement | null>;
   imagePreview: string | null;
-  revealMode: "linarov" | "pixel";
 }) {
   const isProcessing = linarovState === "processing";
 
   return (
     <div
-      onClick={() =>
-        !isProcessing && fileInputRef.current?.click()
-      }
+      onClick={() => !isProcessing && fileInputRef.current?.click()}
       className={`absolute inset-0 overflow-hidden flex flex-col items-center justify-center border-2 border-dashed rounded ${
         imagePreview
           ? "border-[#1D9E75]"
@@ -48,11 +44,7 @@ export function LinarovUpload({
           <p className="text-[#1D9E75] text-lg font-bold">
             Tap to upload photo
           </p>
-          <p className="text-[#1D9E75]/60 mt-1">
-            {revealMode === "linarov"
-              ? "We'll trace it edge by edge"
-              : "We'll sharpen it into focus"}
-          </p>
+          <p className="text-[#1D9E75]/60 mt-1">We'll sharpen it into focus</p>
         </>
       )}
     </div>
