@@ -103,7 +103,7 @@ wss.on("connection", (socket: GameSocket) => {
       if (parsedData.type === "game") {
         handleGameAction(parsedData.body, socket);
       } else if (parsedData.type === "chat") {
-        handleChatAction(parsedData.body);
+        handleChatAction(parsedData.body, socket);
       }
     } catch (err) {
       console.error("TODO: Unimplemented error", err);

@@ -44,7 +44,7 @@ export function LinarovUpload({
           <p className="text-[#1D9E75] text-lg font-bold">
             Tap to upload photo
           </p>
-          <p className="text-[#1D9E75]/60 mt-1">We'll sharpen it into focus</p>
+          <p className="text-[#1D9E75]/60 mt-1">We'll extract the edges!</p>
         </>
       )}
     </div>
