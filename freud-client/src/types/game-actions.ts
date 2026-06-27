@@ -202,6 +202,8 @@ export type AppMessageRes =
         round: number;
         gameMode: GameModeType | null;
         status: "idle" | "active" | "finished";
+        drawTime: number;
+        currentDrawerId: string;
       };
     }
   | {

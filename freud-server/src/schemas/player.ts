@@ -9,13 +9,16 @@ const playerSchema = z.object({
   id: z.uuidv4(),
   score: z.number(),
   roomId: z.string(),
+  answered: z.boolean(),
   username: z.string(),
   avatarId: z.number(),
 });
 export type Player = z.infer<typeof playerSchema>;
 
+// `answered` is server-owned round state (always starts false), so it is
+// omitted from the create payloads — clients never send it.
 export const createPlayerSchema = playerSchema
-  .omit({ score: true })
+  .omit({ score: true, answered: true })
   .extend({
     role: z.literal("player"),
   });
@@ -23,6 +26,7 @@ export const createHostSchema = playerSchema
   .omit({
     roomId: true,
     score: true,
+    answered: true,
   })
   .extend({
     role: z.literal("host"),

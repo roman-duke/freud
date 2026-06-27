@@ -20,11 +20,3 @@ export const timerIdsMap = new Map<
 // Grace period timers for disconnected players. If the player reconnects
 // before the timer elapses, they are restored. Otherwise they are evicted.
 export const disconnectTimerMap = new Map<string, NodeJS.Timeout>();
-
-// in-memory state of the link between room and the respective controller for
-// canceling async round operations
-export const signalMap = new Map<string, AbortController>();
-
-// in-memory state of the link between room and the controller for canceling
-// async pixel reveal operations
-export const pixelRevealSignalMap = new Map<string, AbortController>();

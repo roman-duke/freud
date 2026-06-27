@@ -4,9 +4,9 @@ import { CreateHost, CreatePlayer } from "../../schemas/player";
 import { clientQuestionSchema, Question } from "../../schemas/question";
 import { DistributiveOmit, GameMessageRes } from "../../schemas/socket";
 import { SingleDrawGroup } from "../../schemas/stroke";
-import { pixelRevealSignalMap } from "../../sockets/socket-map";
 import * as GameState from "../../state";
 import { Room } from "../../state";
+import { drawWords } from "../../state/draw-words";
 import { similarity } from "../../utils";
 import { chatService } from "../chat";
 
@@ -25,6 +25,7 @@ export const gameService = {
     const host = {
       ...payload,
       score: 0,
+      answered: false,
       roomId,
     };
 
@@ -73,6 +74,7 @@ export const gameService = {
 
     const newPlayer = {
       score: 0,
+      answered: false,
       ...payload,
     };
 
@@ -83,11 +85,12 @@ export const gameService = {
       type: "joinRoom",
     };
 
-    return chatService.postMessage({
-      roomId: newPlayer.roomId,
-      type: "joinRoom",
-      message: newMessage.msg,
-    });
+    return {
+      message: {
+        type: "joinRoom",
+        msg: newMessage.msg,
+      },
+    };
   },
   getRoomDetails: (roomId: string) => {
     const roomPlayers = GameState.getPlayers(roomId).map((player) => ({
@@ -95,6 +98,7 @@ export const gameService = {
       username: player.username,
       avatarId: player.avatarId,
       score: player.score,
+      answered: player.answered,
     }));
 
     const room = GameState.getRoom(roomId);
@@ -108,35 +112,45 @@ export const gameService = {
       gameMode: room.gameMode,
       status: room.status,
       drawTime: room.drawTime,
+      // This is a fragile element that we are currently using
+      // This is due to the fact that the current drawer can
+      // essentially leave mid-round
+      currentDrawerId: room.drawerQueue[0],
     };
 
     return roomDetails;
   },
-  removeRoomPlayer: (payload: { playerId: string }) => {
-    const { playerId } = payload;
-
+  removeRoomPlayer: (playerId: string) => {
     // Get the room that this player belongs to
     const player = GameState.getPlayer(playerId);
     if (!player) return;
 
-    // TODO: If the actual host leaves the room, just set system
-    // to be the new host.
+    // TODO: If the actual host leaves the room in a dirty fashion,
+    // then perform a host transfer to the next person in the room.
+    // For clean leaves, a manual transfer (decided by the host) would
+    // be performed.
 
-    GameState.deletePlayer(player.id, player.roomId);
+    GameState.deletePlayer(player.id);
 
     const newMessage = {
       msg: `${player.username} left the room.`,
       type: "leftRoom",
     };
 
-    // If all players have left the room, then just delete the room
-    const existingRoomPlayers = GameState.getPlayers(player.roomId);
-    if (existingRoomPlayers.length === 0) {
-      GameState.deleteRoom(player.roomId);
+    // Confirm if the player about to leave is a currentDrawer (in pictionary mode)
+    // if true, abort the current asynchronous turn and move to the next drawer in the queue
+    const room = gameService.getRoomDetails(player.roomId);
+    const isCurrentDrawer = room?.currentDrawerId === player.id;
 
-      // This indicates that the last player has just left the room
-      // the controller uses it to perform necessary cleanups
-      return true;
+    // If all players have left the room, then just delete the room
+    const remainingPlayersCount = GameState.getPlayers(player.roomId).length;
+    if (remainingPlayersCount === 0) {
+      GameState.deleteRoom(player.roomId);
+    } else if (remainingPlayersCount === 1) {
+      // Abort any pending asynchronous operations and delete the reference
+      signalMap.get(player.roomId)?.abort();
+      signalMap.delete(player.roomId);
+    } else if (isCurrentDrawer) {
     } else {
       chatService.postMessage({
         roomId: player.roomId,
@@ -144,8 +158,6 @@ export const gameService = {
         message: newMessage.msg,
       });
     }
-
-    return false;
   },
   updateRoom: (roomId: string, props: Partial<Omit<Room, "id">>) => {
     GameState.updateRoom({ id: roomId, ...props });
@@ -176,10 +188,34 @@ export const gameService = {
     const currRound = room.round;
     if (currRound === undefined) return;
 
-    return {
-      word: room.customWords[currRound],
-      drawTime: room.drawTime,
-    };
+    if (room.gameCategory === "personal") {
+      return {
+        word: room.customWords[currRound],
+        drawTime: room.drawTime,
+      };
+    } else if (room.gameCategory === "general") {
+      // For general mode, we pick a random word from our word bank and then
+      // check that the word does not appear in our usedWords field
+      let chosenWord: string;
+
+      do {
+        // Helper function to choose a random element from an array
+        const pick = (arr: string[]) =>
+          arr[Math.floor(Math.random() * arr.length)];
+
+        chosenWord = `${pick(drawWords)}`;
+      } while (room.usedWords.includes(chosenWord));
+
+      gameService.updateRoom(roomId, {
+        usedWords: [...room.usedWords, chosenWord],
+      });
+
+      // This basically turns out to be a system-chosen word
+      return {
+        word: chosenWord,
+        drawTime: room.drawTime,
+      };
+    }
   },
   loadGeneralTrivia: async (
     roomId: string,
@@ -235,14 +271,40 @@ export const gameService = {
   // Game loop logic rewrite
   startGame: async (
     roomId: string,
-    updateRoomAborter: (controller: AbortController) => void,
-    broadcastCallback: (data: GameMessageRes) => void,
+    requesterId: string,
+    broadcastCallback: (
+      data: GameMessageRes,
+      audience?:
+        | {
+            kind: "all";
+          }
+        | {
+            kind: "only";
+            playerId: string;
+          }
+        | {
+            kind: "exclude";
+            playerIds: string[];
+          },
+    ) => void,
   ) => {
     // The delay value is used to accommodate for the "transport-time" buffer
     // and then to do whatever the client wishes (for instance, to show an
     // interim screen)
     const roundStartDelay = 2000;
     const roundEndDelay = 6000;
+
+    const room = GameState.getRoom(roomId);
+    if (!room) return;
+
+    // Authorization: only the room host may start the game
+    if (room.host !== requesterId) return;
+
+    // Idempotency guard: do nothing if a game is already in progress
+    if (room.status === "active") return;
+
+    // Update the status of the room to active before game loop starts
+    gameService.updateRoom(roomId, { status: "active" });
 
     for (;;) {
       const room = GameState.getRoom(roomId);
@@ -253,9 +315,6 @@ export const gameService = {
           ? room.questions.length
           : room.customWords.length;
       if (!room || !(room.round < totalRounds)) break;
-
-      const controller = new AbortController();
-      updateRoomAborter(controller);
 
       //============================== Round Intro ===========================//
       // There should be separate kind of handling for the different game modes
@@ -273,6 +332,10 @@ export const gameService = {
       //=======================================================================//
 
       if (room.gameMode === "trivia") {
+        // Update the signal map
+        const controller = new AbortController();
+        signalMap.set(roomId, controller);
+
         const q = gameService.getRoundQuestion(roomId);
 
         // This validates and then transforms the question object to a form that the client
@@ -301,29 +364,6 @@ export const gameService = {
           },
         });
         await abortableDelay(q.timeLimit, controller.signal);
-
-        // For the pixelation-reveal style questions, put that in a dedicated asynchronous loop
-        // time to delay before broadcasting the next pixelated image in the sequence
-        // use the remaining time for the round
-        // const totalImages = pImg.pixel_images.length;
-
-        // const timeRemaining = room.endAt - Date.now();
-        // const delayMs = timeRemaining / totalImages;
-
-        // // One controller for the whole sequence — the logical unit being
-        // // cancelled is the entire reveal, not a single frame. Aborting it (e.g.
-        // // when everyone has answered) must stop the remaining frames from leaking.
-        // const controller = new AbortController();
-        // pixelRevealSignalMap.set(roomId, controller);
-
-        // for (const img of pImg.pixel_images) {
-        //   if (controller.signal.aborted) break;
-
-        //   roundImage(img);
-        //   await abortableDelay(delayMs, controller.signal);
-        // }
-
-        // pixelRevealSignalMap.delete(roomId);
         //====================================================================//
 
         //============================= Round Outro ==========================//
@@ -339,28 +379,83 @@ export const gameService = {
         //====================================================================//
       } else if (room.gameMode === "pictionary") {
         const w = gameService.getPictionaryWord(roomId);
-        if (!w) break;
+        if (!w?.word) break;
 
-        const startTime = Date.now();
-        // Perhaps we should consider adding a buffer period that uses
-        // their ping for a more relatively network agnostic grading
-        // (to be looked into in the future)
-        const endTime = startTime + w.drawTime;
-        gameService.setGradingWindow(roomId, startTime, endTime);
+        // At the start of a "general" pictionary round, seed the "drawerQueue"
+        // with the list of all players in the room that are drawers (basically
+        // all players in the room).
+        if (room.gameCategory === "general") {
+          const drawers = gameService.getPlayers(roomId).map((p) => p.id);
+          gameService.updateRoom(roomId, { drawerQueue: drawers });
+        } else if (room.gameCategory === "personal") {
+          // For the personal mode, the drawerQueue would contain just the host
+          gameService.updateRoom(roomId, { drawerQueue: [room.host] });
+        }
 
-        broadcastCallback({
-          type: "roundWord",
-          payload: {
-            drawTime: w.drawTime,
-            wordLength: w.word?.length ?? 0,
-          },
-        });
-        await abortableDelay(w.drawTime, controller.signal);
+        // We get a snapshot of the drawerQueue at the start of the round
+        // because in each iteration, we update actual mutate the drawerQueue
+        const queue = room.drawerQueue.slice();
+        for (const currentDrawerId of queue) {
+          const turnController = new AbortController();
+          signalMap.set(roomId, turnController);
 
+          const startTime = Date.now();
+          // Perhaps we should consider adding a buffer period that uses
+          // their ping for a more relatively network agnostic grading
+          // (to be looked into in the future)
+          const endTime = startTime + w.drawTime;
+          gameService.setGradingWindow(roomId, startTime, endTime);
+
+          // Broadcast the actual word to the current drawer, then the
+          // wordlength to the guessers and then a general message to
+          // indicate who the current drawer is
+          broadcastCallback(
+            {
+              type: "roundWord",
+              payload: {
+                drawTime: w.drawTime,
+                word: w.word,
+              },
+            },
+            {
+              kind: "only",
+              playerId: currentDrawerId,
+            },
+          );
+
+          broadcastCallback(
+            {
+              type: "roundWordLength",
+              payload: {
+                drawTime: w.drawTime,
+                wordLength: w.word.length,
+              },
+            },
+            {
+              kind: "exclude",
+              playerIds: [currentDrawerId],
+            },
+          );
+
+          broadcastCallback({
+            type: "playerDrawing",
+            payload: {
+              playerId: currentDrawerId,
+            },
+          });
+
+          await abortableDelay(w.drawTime, turnController.signal);
+
+          // At the end of the round, remove the current drawer from the
+          // drawer queue
+          room.drawerQueue.shift();
+        }
+
+        // Broadcast end of round message to all participants in the room
         broadcastCallback({
           type: "roundOutro",
           payload: {
-            word: w.word ?? "",
+            word: w.word,
             mode: "pictionary",
             players: gameService.getPlayers(roomId),
           },
@@ -371,6 +466,9 @@ export const gameService = {
       // Update the current round of the room
       gameService.nextRound(roomId);
     }
+
+    gameService.updateRoom(roomId, { status: "finished" });
+
     broadcastCallback({
       type: "gameOver",
       payload: {
@@ -395,7 +493,10 @@ export const gameService = {
       endAt: 0,
       commandGroups: [],
       customWords: [],
+      usedWords: [],
       drawTime: 0,
+      targetCycles: 0,
+      drawerQueue: [],
       gameCategory: null,
     });
 
@@ -404,6 +505,9 @@ export const gameService = {
     for (const player of players) {
       GameState.updatePlayer({ id: player.id, score: 0 });
     }
+
+    // Clean up any active game loop abort controller, if any
+    signalMap.delete(roomId);
 
     return gameService.getPlayers(roomId);
   },
@@ -421,38 +525,17 @@ export const gameService = {
   }) => {
     // Get the timestamp of arrival of the player's answer
     const arrivalTimeStamp = Date.now();
-
     const room = GameState.getRoom(roomId);
-
     const currentRound = gameService.getCurrRound(roomId);
-    const currentRoundQuestion = gameService.getRoundQuestion(roomId);
+    const player = GameState.getPlayer(playerId);
 
-    if (!currentRoundQuestion) return;
-    if (!room) return;
-
-    // Block the host from answering in modes where they're not a participant
-    // (e.g. pictionary where the host draws, or personal trivia where the host wrote the questions)
-    if (room.host === playerId && room.gameCategory !== "general") {
-      return;
-    }
-
-    const currentRoundAnswer = currentRoundQuestion.answer;
-
-    // If we are getting the answer for a round that has already passed
-    // Or we are getting the answer outside the timestamp window, then
-    // just ignore
-    const withinWindow =
-      arrivalTimeStamp - room.startAt >= 0 &&
-      room.endAt - arrivalTimeStamp >= 0;
-    if (round !== currentRound || !withinWindow) {
-      return;
-    }
+    if (!player || !room || currentRound === undefined) return;
+    // Ignore the response made by a player who has already responded
+    if (player.answered) return;
 
     // For the grading, higher points are given to quicker correct answers
     // Players get 100 points per correct answer and then a bonus of extra 20 points per
     // 10% of the time left capped at 50%
-    const playerAnswer = answer;
-
     const getBonusPoints = () => {
       // Round the ratio to the nearest tenth decimal
       const timeLeftRatio =
@@ -469,71 +552,131 @@ export const gameService = {
       return timeLeftRatio * 10 * 10;
     };
 
+    // Block the host from answering in modes where they're not a participant
+    // (e.g. pictionary where the host draws, or personal trivia where the host wrote the questions)
+    if (room.host === playerId && room.gameCategory !== "general") {
+      return;
+    }
+
     let playerRoundScore = 0;
+    const playerAnswer = answer;
 
-    if (
-      currentRoundQuestion.type === "multipleChoice" ||
-      currentRoundQuestion.type === "T/F"
-    ) {
-      // Update the player's score accordingly if they got the right option
-      if (playerAnswer === currentRoundAnswer) {
-        playerRoundScore += 100;
+    // If we are getting the answer for a round that has already passed
+    // Or we are getting the answer outside the timestamp window, then
+    // just ignore
+    const withinWindow =
+      arrivalTimeStamp - room.startAt >= 0 &&
+      room.endAt - arrivalTimeStamp >= 0;
+    if (round !== currentRound || !withinWindow) {
+      return;
+    }
 
-        playerRoundScore += getBonusPoints();
-      }
-    } else if (currentRoundQuestion.type === "fillInBlank") {
-      // For the fill in the blank bit, things are a bit tricky as with anything
-      // that involves player input. We would use the string-similarity to give players
-      // points. This is based on the "Dice coefficient" algorithm that I definitely have
-      // to look at later. So only similarity indices above 0.7 would count as the correct
-      // answers (I have only just chosen that arbitrarily)
+    if (room.gameMode == "trivia") {
+      const currentRoundQuestion = gameService.getRoundQuestion(roomId);
+      if (!currentRoundQuestion) return;
 
-      if (currentRoundAnswer.toString().length < 3) {
+      const currentRoundAnswer = currentRoundQuestion.answer;
+
+      if (
+        currentRoundQuestion.type === "multipleChoice" ||
+        currentRoundQuestion.type === "T/F"
+      ) {
+        // Update the player's score accordingly if they got the right option
         if (playerAnswer === currentRoundAnswer) {
+          playerRoundScore += 100;
+
+          playerRoundScore += getBonusPoints();
+        }
+      } else if (currentRoundQuestion.type === "fillInBlank") {
+        // For the fill in the blank bit, things are a bit tricky as with anything
+        // that involves player input. We would use the string-similarity to give players
+        // points. This is based on the "Dice coefficient" algorithm that I definitely have
+        // to look at later. So only similarity indices above 0.7 would count as the correct
+        // answers (I have only just chosen that arbitrarily)
+
+        if (currentRoundAnswer.toString().length < 3) {
+          if (playerAnswer === currentRoundAnswer) {
+            playerRoundScore += 100;
+            playerRoundScore += getBonusPoints();
+          }
+        } else {
+          const similarityIndex = similarity(
+            (playerAnswer as string)?.toLowerCase(),
+            (currentRoundAnswer as string)?.toLowerCase(),
+          );
+
+          if (similarityIndex >= 0.7) {
+            playerRoundScore += 100;
+            playerRoundScore += getBonusPoints();
+          }
+        }
+      }
+
+      // update the flag of the player to "answered"
+      GameState.updatePlayer({ id: player.id, answered: true });
+
+      // Update the room roundAnswers count once an answer has been received
+      GameState.updateRoom({ id: roomId, roundAnswers: room.roundAnswers + 1 });
+    } else if (room.gameMode === "pictionary") {
+      const currentRoundWord = room.customWords[currentRound];
+      if (!currentRoundWord) return;
+
+      if (currentRoundWord.length < 3) {
+        if (playerAnswer.toString().toLowerCase() === currentRoundWord) {
           playerRoundScore += 100;
           playerRoundScore += getBonusPoints();
         }
+      } else {
+        const similarityIndex = similarity(
+          playerAnswer.toString().toLowerCase(),
+          currentRoundWord.toLowerCase(),
+        );
 
-        return;
+        if (similarityIndex >= 0.7) {
+          playerRoundScore += 100 + getBonusPoints();
+        }
       }
 
-      const similarityIndex = similarity(
-        (playerAnswer as string)?.toLowerCase(),
-        (currentRoundAnswer as string)?.toLowerCase(),
-      );
+      if (playerRoundScore !== 0) {
+        // update the flag of the player to "answered"
+        GameState.updatePlayer({ id: player.id, answered: true });
 
-      if (similarityIndex >= 0.7) {
-        playerRoundScore += 100;
-        playerRoundScore += getBonusPoints();
+        // Update the room roundAnswers count
+        GameState.updateRoom({
+          id: roomId,
+          roundAnswers: room.roundAnswers + 1,
+        });
       }
     }
-
-    const player = GameState.getPlayer(playerId);
-    if (!player) return;
 
     GameState.updatePlayer({
       id: playerId,
       score: player.score + playerRoundScore,
     });
 
-    // Update the room roundAnswers count
-    GameState.updateRoom({ id: roomId, roundAnswers: room.roundAnswers + 1 });
+    gameService.endRoundIfAllSubmitted(roomId);
 
-    // For now, we shall just return true/false flags to indicate
-    // that the player either got or failed the question
+    // return true/false flags to indicate that the player
+    // either failed the question or answered it correctly
     return { player, isCorrect: !!playerRoundScore };
   },
-  allRoomPlayersAnswered: (roomId: string) => {
+  endRoundIfAllSubmitted: (roomId: string) => {
     const room = GameState.getRoom(roomId);
     if (!room) return;
 
-    // In general trivia the host participates, so count all players
+    // In general trivia, the host participates, so count all players
     const roomPlayers =
       room.gameCategory === "general"
         ? gameService.getPlayers(roomId)
         : gameService.getPlayers(roomId).filter((p) => p.role === "player");
 
-    return room.roundAnswers === roomPlayers.length ? true : false;
+    const allAnswered = room.roundAnswers === roomPlayers.length ? true : false;
+
+    if (allAnswered) {
+      const roundController = signalMap.get(roomId);
+      if (!roundController) return;
+      roundController.abort();
+    }
   },
 
   //===================== Image Reveal service actions ====================//
@@ -560,7 +703,7 @@ export const gameService = {
   //===================== Image Reveal service actions ====================//
 };
 
-// Not sure where to place this "yet"
+// Not sure where to place these "yet"
 
 // Also, compare this with the case where the same functionality is to be achieved
 // without an abort controller
@@ -578,3 +721,11 @@ function abortableDelay(ms: number, signal?: AbortSignal) {
 }
 
 type Processed = DistributiveOmit<ImageProcessRes, "status">;
+
+// in-memory state of the link between room and the respective controller for
+// canceling async round operations
+const signalMap = new Map<string, AbortController>();
+
+// in-memory state of the link between room and the controller for canceling
+// async pixel reveal operations
+// const pixelRevealSignalMap = new Map<string, AbortController>();

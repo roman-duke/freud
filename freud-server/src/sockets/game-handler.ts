@@ -5,8 +5,9 @@ import {
   GameSocket,
 } from "../schemas/socket";
 import { gameService } from "../services/game";
-import { socketMap, disconnectTimerMap, signalMap, pixelRevealSignalMap } from "./socket-map";
+import { socketMap, disconnectTimerMap } from "./socket-map";
 import { ImageProcessRes } from "../schemas/image";
+import { chatService } from "../services/chat";
 // import { chatService } from "../services/chat";
 
 async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
@@ -121,6 +122,8 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
             },
           },
         });
+
+        return;
       }
 
       // Update the socket map
@@ -141,6 +144,7 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
             avatarId: payload.avatarId,
             username: payload.username,
             score: 0,
+            answered: false,
           },
         },
         ignoreRecipients: [payload.id],
@@ -184,11 +188,7 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
       const playerToExit = gameService.getPlayer(playerId);
       if (!playerToExit) return;
 
-      const shouldCleanup = gameService.removeRoomPlayer({ playerId });
-
-      if (shouldCleanup) {
-        signalMap.delete(playerToExit.roomId);
-      }
+      gameService.removeRoomPlayer(playerId);
 
       broadcastMessage({
         type: "multiple",
@@ -254,8 +254,20 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
     }
 
     case "configPictionary": {
-      const { roomId, ...rest } = payload;
-      const room = gameService.updateRoom(roomId, rest);
+      const { roomId } = payload;
+
+      // Branch on category: personal stores the host's words; general stores
+      // the cycle count (system supplies words per turn via the word bank).
+      const room =
+        payload.category === "personal"
+          ? gameService.updateRoom(roomId, {
+              drawTime: payload.drawTime,
+              customWords: payload.customWords,
+            })
+          : gameService.updateRoom(roomId, {
+              drawTime: payload.drawTime,
+              targetCycles: payload.targetCycles,
+            });
 
       if (!room) return;
 
@@ -342,43 +354,71 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
       return;
     }
 
-    case "createQuestions": {
-      const roomId = payload.roomId;
-      gameService.createQuiz(roomId, payload.questions);
-      gameService.updateRoom(roomId, { gameCategory: "personal" });
+    case "createQuestions":
+      {
+        const roomId = payload.roomId;
+        gameService.createQuiz(roomId, payload.questions);
+        gameService.updateRoom(roomId, { gameCategory: "personal" });
 
-      broadcastMessage({
-        type: "single",
-        socket,
-        message: {
-          type: "questionsCreated",
-          message: "Questions successfully created",
-        },
-      });
+        broadcastMessage({
+          type: "single",
+          socket,
+          message: {
+            type: "questionsCreated",
+            message: "Questions successfully created",
+          },
+        });
 
-      return;
-    }
+        return;
+      }
 
-    // Ideally, there are meant to be two modes. There is the automatic mode
-    // and then the manual mode. In the automatic mode, the whole game play
-    // (the automatic switching of the rounds) is done without input from the
-    // game host.
+      // Ideally, there are meant to be two modes. There is the automatic mode
+      // and then the manual mode. In the automatic mode, the whole game play
+      // (the automatic switching of the rounds) is done without input from the
+      // game host.
+      type Audience =
+        | {
+            kind: "all";
+          }
+        | {
+            kind: "only";
+            playerId: string;
+          }
+        | {
+            kind: "exclude";
+            playerIds: string[];
+          };
     case "startGame": {
       const roomId = payload.roomId;
-
-      const abortUpdaterCallback = (c: AbortController) => {
-        signalMap.set(roomId, c);
+      const broadcastCallback = (
+        d: GameMessageRes,
+        audience: Audience = { kind: "all" },
+      ) => {
+        switch (audience.kind) {
+          case "only":
+            const s = socketMap.get(audience.playerId);
+            if (s) broadcastMessage({ type: "single", socket: s, message: d });
+            return;
+          case "exclude":
+            broadcastMessage({
+              type: "multiple",
+              roomId,
+              message: d,
+              ignoreRecipients: audience.playerIds,
+            });
+            return;
+          case "all":
+            broadcastMessage({
+              type: "multiple",
+              roomId,
+              message: d,
+              ignoreRecipients: [],
+            });
+            return;
+        }
       };
 
-      const broadcastCallback = (d: GameMessageRes) => {
-        broadcastMessage({
-          type: "multiple",
-          roomId,
-          message: d,
-        });
-      };
-
-      gameService.startGame(roomId, abortUpdaterCallback, broadcastCallback);
+      gameService.startGame(roomId, socket.playerId ?? "", broadcastCallback);
       return;
     }
 
@@ -388,8 +428,7 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
       const gradeResponse = gameService.gradeAnswer({ ...payload });
       if (!gradeResponse) return;
 
-      const { isCorrect, player: correctAnswerPlayer } = gradeResponse;
-      const players = gameService.getPlayers(roomId);
+      const { isCorrect, player } = gradeResponse;
 
       // Send the answer status back to the user
       broadcastMessage({
@@ -405,38 +444,18 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
 
       if (isCorrect) {
         // Broadcast to all members that this user has answered the question correctly
-        players.forEach((player) => {
-          const s = socketMap.get(player.id);
-          if (!s) return;
-
-          const messageBodyBank = [
-            "nailed it",
-            "got it right!",
-            "aced it!",
-            "got the answer!",
-          ];
-          const message = `${correctAnswerPlayer.username} ${messageBodyBank[Math.floor(Math.random() * messageBodyBank.length)]}`;
-
-          s.send(
-            JSON.stringify({
-              type: "chatMessage",
-              payload: {
-                type: "correctGuess",
-                msg: message,
-              },
-            }),
-          );
+        broadcastMessage({
+          type: "multiple",
+          roomId,
+          message: {
+            type: "chatMessage",
+            payload: {
+              type: "correctGuess",
+              // @ts-ignore
+              msg: chatService.correctGuessMessage(player.username),
+            },
+          },
         });
-      }
-
-      if (gameService.allRoomPlayersAnswered(roomId)) {
-        const roundController = signalMap.get(roomId);
-
-        if (!roundController) return;
-        roundController.abort();
-
-        const pixelRevealController = pixelRevealSignalMap.get(roomId);
-        pixelRevealController?.abort();
       }
 
       return;
@@ -444,9 +463,6 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
 
     case "resetRoom": {
       const players = gameService.resetRoom(payload.roomId);
-
-      // Clean up any active game loop abort controller, if any
-      signalMap.delete(payload.roomId);
 
       broadcastMessage({
         type: "multiple",

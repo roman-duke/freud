@@ -48,13 +48,23 @@ const gameMessageSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("configPictionary"),
-    payload: z.object({
-      roomId: z.string(),
-      drawTime: z.number(),
-      customWords: z.string().array(),
-      // TODO: This is to be updated to be part of the room object
-      // wordSelectTime: z.number()
-    }),
+    // For "personal" game category, host supplies the words.
+    // For "general", the host supplies a cycle count and the system
+    // picks words per turn.
+    payload: z.discriminatedUnion("category", [
+      z.object({
+        roomId: z.string(),
+        drawTime: z.number(),
+        category: z.literal("personal"),
+        customWords: z.string().min(1).array().min(1),
+      }),
+      z.object({
+        roomId: z.string(),
+        drawTime: z.number(),
+        category: z.literal("general"),
+        targetCycles: z.number().int().min(1),
+      }),
+    ]),
   }),
   z.object({
     type: z.literal("configGeneralTrivia"),
@@ -203,6 +213,11 @@ export type RoundQuestion = {
   payload: QuestionRound;
 };
 
+export type RoundWordQuestion = {
+  type: "roundWordLength";
+  payload: WordQuestionRound;
+};
+
 export type RoundWord = {
   type: "roundWord";
   payload: WordRound;
@@ -225,11 +240,12 @@ export type GameMessageRes =
       type: "roomSetting";
       payload: {
         maxPlayers: number;
-      }
+      };
     }
   | RoundIntro
   | RoundQuestion
   | RoundWord
+  | RoundWordQuestion
   | RoundOutro
   | {
       type: "roomJoin";
@@ -279,12 +295,19 @@ export type GameMessageRes =
       };
     }
   | {
+      type: "playerDrawing";
+      payload: {
+        playerId: string;
+      };
+    }
+  | {
       type: "playerJoin";
       payload: {
         id: string;
         avatarId: number;
         username: string;
         score: number;
+        answered: boolean;
       };
     }
   | {
@@ -320,9 +343,18 @@ type QuestionRound = {
   question: DistributiveOmit<Question, "answer" | "hint">;
 };
 
-type WordRound = {
+type WordQuestionRound = {
   drawTime: number;
   wordLength: number;
+};
+
+type WordRound = {
+  drawTime: number;
+  word: string;
+};
+
+type WordHint = {
+  hint: string;
 };
 
 // Utility Type

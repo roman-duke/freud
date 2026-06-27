@@ -6,6 +6,7 @@
 // currently no need for any form of game history or analytics.
 
 import { ImageProcessRes } from "../schemas/image";
+import type { Player as PlayerDTO } from "../schemas/player";
 import { Question } from "../schemas/question";
 import { DistributiveOmit, GameMode } from "../schemas/socket";
 import { DrawGroup } from "../schemas/stroke";
@@ -42,11 +43,15 @@ const createRoom = () => {
     gameMode: null,
     gameCategory: null,
     gameFormat: null,
-    //================ These three properties should be grouped ==========//
+    //================== These properties should be grouped ==============//
     //==================== into the "pictionaryConfig" ===================//
-    commandGroups: [],
     drawTime: 0,
+    usedWords: [],
     customWords: [],
+    drawerQueue: [],
+    targetCycles: 0,
+    commandGroups: [],
+    // currentDrawer: [],
     //====================================================================//
   };
 
@@ -125,7 +130,7 @@ const updatePlayer = (partialPlayer: Partial<Player>) => {
   };
 };
 
-const deletePlayer = (playerId: string, roomId: string) => {
+const deletePlayer = (playerId: string) => {
   // Now perform the deletion without using splice (which mutates the array in place)
   // The newer and more modern method of doing this deletion is the "toSpliced" method
   // which is viewed as an immutable splice (available in Node 20+)
@@ -193,14 +198,9 @@ const getLastMessage = (roomId: string) => {
 //===============================================================================//
 
 //====================================== TYPES ==================================//
-export type Player = {
-  id: string;
-  score: number;
-  roomId: string;
-  username: string;
-  avatarId: number;
-  role: "host" | "player";
-};
+// The in-memory player: the wire shape (PlayerDTO) plus server-only fields
+// like `role` that never cross the boundary.
+export type Player = PlayerDTO & { role: "host" | "player" };
 
 type ProcessedImage = DistributiveOmit<ImageProcessRes, "status">;
 
@@ -221,7 +221,12 @@ export type Room = {
   gameFormat: "individual" | "team" | null;
   commandGroups: DrawGroup[];
   customWords: string[];
+  drawerQueue: string[];
+  usedWords: string[];
   drawTime: number;
+  // Number of full draw cycles (everyone draws once per cycle) for turn-based
+  // "general" Draw & Guess. Unused by personal/trivia.
+  targetCycles: number;
   processedImage?: ProcessedImage;
 
   // I think the "idle" state should represent the initial case where a host just created a room
