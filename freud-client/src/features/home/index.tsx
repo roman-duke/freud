@@ -94,7 +94,7 @@ function Menu() {
     // Write this value to localStorage
     localStorage.setItem(import.meta.env.VITE_FREUD_USERNAME_KEY, username);
 
-    const myself = { id, username, avatarId: avatarIdx, role };
+    const myself = { id, username, avatarId: avatarIdx, role, answered: false };
     setMyself(myself);
   };
 
