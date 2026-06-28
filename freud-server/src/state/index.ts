@@ -121,6 +121,10 @@ const updatePlayer = (partialPlayer: Partial<Player>) => {
   // Retrieve the details of the curent player to update
   const targetIdx = players.findIndex((val) => val.id === partialPlayer.id);
 
+  if (targetIdx === -1) {
+    throw new Error(`updatePlayer: no player with id ${partialPlayer.id}`);
+  }
+
   // Ideally, there's meant to validation across the preceding levels
   // so by the time we get to this point, we can be certain that the
   // intended data indeed does exist
@@ -152,7 +156,11 @@ const getQuestion = (questionId: number, roomId: string) => {
 };
 
 // For now, we only add questions in batches
-const addQuestions = (questions: Question[], roomId: string, replace = false) => {
+const addQuestions = (
+  questions: Question[],
+  roomId: string,
+  replace = false,
+) => {
   const room = rooms.get(roomId);
   if (!room) return;
 

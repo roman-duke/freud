@@ -8,16 +8,17 @@ import { useRoom } from "@/app/context/room-context";
 import { useWS } from "@/app/context/socket-context";
 import { useChat } from "@/app/context/chat-context";
 import DeleteIcon from "@/assets/icons/delete.svg?react";
-import { useMusicTheme } from "@/app/context/home-theme";
 import { usePlayers } from "@/app/context/player-context";
-import { type PartialPictonaryConfig, pictionaryConfigSchema } from "@/features/game-room/lib/schema";
+import {
+  type PartialPictonaryConfig,
+  pictionaryConfigSchema,
+} from "@/features/game-room/lib/schema";
 
 export function PictionarySetup() {
   const { send, subscribe } = useWS();
-  const { roomCode, setRoomState } = useRoom();
+  const { roomCode, setRoomState, gameCategory } = useRoom();
   const { roomPlayers } = usePlayers();
   const { copyRoomLink, setMessages } = useChat();
-  const { pauseAudio } = useMusicTheme();
   const [drawTime, setDrawTime] = useState<number | "">(60);
   const [customWords, setCustomWords] = useState<string[]>(["", "", ""]);
 
@@ -53,12 +54,15 @@ export function PictionarySetup() {
       return;
     }
 
+    if (!gameCategory) return;
+
     send({
       type: "game",
       body: {
         type: "configPictionary",
         payload: {
           roomId: roomCode,
+          category: gameCategory,
           drawTime: parseResult.data.drawTime * 1000,
           customWords: parseResult.data.customWords,
         },
@@ -81,8 +85,6 @@ export function PictionarySetup() {
             },
           },
         });
-
-        pauseAudio();
       }
     });
   }, [subscribe]);

@@ -10,13 +10,13 @@ import type { Command, SingleStroke } from "./stroke";
 export type GameActions =
   | {
       type: "createRoom";
-      payload: Omit<Player, "score"> & {
+      payload: Omit<Player, "score" | "answered"> & {
         role: "host";
       };
     }
   | {
       type: "joinRoom";
-      payload: Omit<Player, "score"> & {
+      payload: Omit<Player, "score" | "answered"> & {
         roomId: string;
         role: "player";
       };
@@ -49,6 +49,7 @@ export type GameActions =
         roomId: string;
         drawTime: number;
         customWords: string[];
+        category: "personal" | "general";
       };
     }
   | {
@@ -158,6 +159,14 @@ type RoundQuestion = {
   payload: QuestionRound;
 };
 
+type RoundWordQuestion = {
+  type: "roundWordLength";
+  payload: {
+    drawTime: number;
+    wordLength: number;
+  };
+};
+
 type RoundWord = {
   type: "roundWord";
   payload: WordRound;
@@ -192,6 +201,7 @@ export type AppMessageRes =
   | RoundIntro
   | RoundQuestion
   | RoundWord
+  | RoundWordQuestion
   | RoundOutro
   | {
       type: "roomJoin";
@@ -247,6 +257,14 @@ export type AppMessageRes =
         avatarId: number;
         username: string;
         score: number;
+        answered: boolean;
+      };
+    }
+  | {
+      type: "playerDrawing";
+      payload: {
+        delay: number;
+        playerId: string;
       };
     }
   | {
@@ -298,6 +316,7 @@ export type Player = {
   avatarId: number;
   username: string;
   score: number;
+  answered: boolean;
 };
 
 type QuestionRound = {
@@ -311,7 +330,7 @@ type QuestionWithAnswer = RemoveNullish<Question>;
 
 type WordRound = {
   drawTime: number;
-  wordLength: number;
+  word: string;
 };
 
 // Utility Type

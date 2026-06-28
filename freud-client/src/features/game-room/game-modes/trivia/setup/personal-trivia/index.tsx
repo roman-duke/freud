@@ -1,5 +1,4 @@
 import { useChat } from "@/app/context/chat-context";
-import { useMusicTheme } from "@/app/context/home-theme";
 import { usePlayers } from "@/app/context/player-context";
 import { useRoom } from "@/app/context/room-context";
 import { useWS } from "@/app/context/socket-context";
@@ -12,7 +11,6 @@ export function PersonalTriviaSetup({ mobileMode }: { mobileMode: boolean }) {
   const { send, subscribe } = useWS();
   const { roomCode } = useRoom();
   const { setMessages } = useChat();
-  const { pauseAudio } = useMusicTheme();
   const { myself, roomPlayers } = usePlayers();
 
   // State variable to hold the created questions
@@ -72,7 +70,6 @@ export function PersonalTriviaSetup({ mobileMode }: { mobileMode: boolean }) {
             },
           },
         });
-        pauseAudio();
       }
     });
   }, [subscribe]);

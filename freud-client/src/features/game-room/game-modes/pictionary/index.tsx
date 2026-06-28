@@ -5,11 +5,14 @@ import { play } from "@/features/home/hooks/sound-effects";
 import { useState, useEffect } from "react";
 import { PictionaryGameplay } from "./gameplay";
 import { PictionarySetup } from "./setup/personal";
+import { useMusicTheme } from "@/app/context/home-theme";
 
 export function PictionaryMode() {
   const { subscribe } = useWS();
   const { setRoomPlayers } = usePlayers();
-  const { roomState, setRoomState, round, setRound } = useRoom();
+  const { roomState, setRoomState, round, setRound, setCurrentDrawerId } =
+    useRoom();
+  const { pauseAudio } = useMusicTheme();
 
   const [roundWordLength, setRoundWordLength] = useState<number>(0);
   const [roundWord, setRoundWord] = useState<string | null>(null);
@@ -33,12 +36,24 @@ export function PictionaryMode() {
         setRoundIntroTime(data.payload.roundStartDelay);
         setRoundOutroTime(data.payload.roundEndDelay);
 
+        // stop the music theme from playing once the game starts
+        pauseAudio();
+
         setGameplayState("round");
 
         // play the round transition audio
         play("roundTransition");
       } else if (data.type === "roundWord") {
+        setRoundWord(data.payload.word);
+        setGameplayState("guessWord");
+      } else if (data.type === "roundWordLength") {
         setRoundWordLength(data.payload.wordLength);
+      } else if (data.type === "playerDrawing") {
+        // Track the current drawer so the canvas/tools gate on them
+        setCurrentDrawerId(data.payload.playerId);
+        // Everyone enters the play view now; the turn-intro beat (rendered in
+        // gameplay) overlays the canvas while the server holds the intro delay.
+        // Guessers otherwise never leave "round" since they skip `roundWord`.
         setGameplayState("guessWord");
       } else if (data.type === "roundOutro") {
         // Update the player list (to reflect the latest scores)

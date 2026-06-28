@@ -375,6 +375,11 @@ export const gameService = {
             players: gameService.getPlayers(roomId),
           },
         });
+
+        // Reset the "answered" field to false at the end of each round
+        gameService.getPlayers(roomId).forEach((p) => {
+          GameState.updatePlayer({ id: p.id, answered: false });
+        });
         await abortableDelay(roundEndDelay);
         //====================================================================//
       } else if (room.gameMode === "pictionary") {
@@ -392,23 +397,20 @@ export const gameService = {
           gameService.updateRoom(roomId, { drawerQueue: [room.host] });
         }
 
+        const updatedRoom = GameState.getRoom(roomId);
+        if (!updatedRoom) break;
+
         // We get a snapshot of the drawerQueue at the start of the round
-        // because in each iteration, we update actual mutate the drawerQueue
-        const queue = room.drawerQueue.slice();
+        // because in each iteration, we actually mutate the drawerQueue
+        const queue = updatedRoom.drawerQueue.slice();
         for (const currentDrawerId of queue) {
           const turnController = new AbortController();
           signalMap.set(roomId, turnController);
 
-          const startTime = Date.now();
-          // Perhaps we should consider adding a buffer period that uses
-          // their ping for a more relatively network agnostic grading
-          // (to be looked into in the future)
-          const endTime = startTime + w.drawTime;
-          gameService.setGradingWindow(roomId, startTime, endTime);
+          // Broadcast the actual word to the current drawer (should act as turn intro)
+          // and then broadcast to everyone in the room that the player is drawing
 
-          // Broadcast the actual word to the current drawer, then the
-          // wordlength to the guessers and then a general message to
-          // indicate who the current drawer is
+          const turnIntroDelay = 3000;
           broadcastCallback(
             {
               type: "roundWord",
@@ -423,6 +425,26 @@ export const gameService = {
             },
           );
 
+          broadcastCallback({
+            type: "playerDrawing",
+            payload: {
+              delay: turnIntroDelay,
+              playerId: currentDrawerId,
+            },
+          });
+
+          // Forced delay to enable the turn intro to be shown to both the drawer
+          // and the guessers
+          await abortableDelay(turnIntroDelay);
+
+          const startTime = Date.now();
+          // Perhaps we should consider adding a buffer period that uses
+          // their ping for a more relatively network agnostic grading
+          // (to be looked into in the future)
+          const endTime = startTime + w.drawTime;
+          gameService.setGradingWindow(roomId, startTime, endTime);
+
+          // Broadcast the length of the word to the guessers in the room
           broadcastCallback(
             {
               type: "roundWordLength",
@@ -437,29 +459,30 @@ export const gameService = {
             },
           );
 
-          broadcastCallback({
-            type: "playerDrawing",
-            payload: {
-              playerId: currentDrawerId,
-            },
-          });
-
           await abortableDelay(w.drawTime, turnController.signal);
 
           // At the end of the round, remove the current drawer from the
           // drawer queue
           room.drawerQueue.shift();
+
+          // Broadcast end of round message to all participants in the room
+          // in the case of "general" game category, this is not exactly
+          // a "roundOutro" in the typical sense. It is a turn outro, but they
+          // serve the same purpose of revealing the word to all members of the
+          // room.
+          broadcastCallback({
+            type: "roundOutro",
+            payload: {
+              word: w.word,
+              mode: "pictionary",
+              players: gameService.getPlayers(roomId),
+            },
+          });
+          gameService.getPlayers(roomId).forEach((p) => {
+            GameState.updatePlayer({ id: p.id, answered: false });
+          });
         }
 
-        // Broadcast end of round message to all participants in the room
-        broadcastCallback({
-          type: "roundOutro",
-          payload: {
-            word: w.word,
-            mode: "pictionary",
-            players: gameService.getPlayers(roomId),
-          },
-        });
         await abortableDelay(roundEndDelay);
       }
 

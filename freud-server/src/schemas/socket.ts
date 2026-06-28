@@ -297,6 +297,7 @@ export type GameMessageRes =
   | {
       type: "playerDrawing";
       payload: {
+        delay: number;
         playerId: string;
       };
     }

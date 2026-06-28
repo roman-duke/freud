@@ -18,6 +18,7 @@ import {
   useEffect,
 } from "react";
 import { RoundTransition } from "../../../components/round-transition";
+import { TurnIntro } from "../../../components/turn-intro";
 import { PAINT_COLORS } from "../../../constants";
 import { LinarovControls } from "./controls";
 import { SketchTools } from "./sketch-tools";
@@ -43,21 +44,32 @@ export function PictionaryGameplay({
   correctWord: string | null;
   currentWordLength: number;
 }) {
-  const { send, subscribe } = useWS();
+  const { myself, roomPlayers } = usePlayers();
   const { setMessages } = useChat();
-  const { roomCode, strokesGroupsRef } = useRoom();
-  const { myself } = usePlayers();
+  const { send, subscribe } = useWS();
+  const lineSegmentRef = useRef<number[]>([]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const canvasContextRef = useRef<CanvasRenderingContext2D>(null);
-  const lineSegmentRef = useRef<number[]>([]);
+  const { roomCode, strokesGroupsRef, currentDrawerId, gameCategory } =
+    useRoom();
   const [previewFile, setPreviewFile] = useState<File | null>(null);
   const isHost = myself?.role === "host";
+  const isDrawer = myself?.id === currentDrawerId;
 
-  const canvasConfRef = useRef<StrokeConfig>({
+  const drawerName =
+    roomPlayers.find((p) => p.id === currentDrawerId)?.username ?? "Someone";
+
+  // Drives the per-turn "beat" overlay shown while the server holds the
+  // turn-intro delay. `nonce` forces a fresh mount (and dismiss timer) per turn.
+  const [turnIntro, setTurnIntro] = useState<number | null>(null);
+
+  const canvasDefaults = {
     color: 0,
     lineWidth: 12,
     drawingMode: "brush",
-  });
+  } as const;
+
+  const canvasConfRef = useRef<StrokeConfig>(canvasDefaults);
 
   // Linarov state management
   const [linarovState, setLinarovState] = useState<
@@ -449,6 +461,9 @@ export function PictionaryGameplay({
 
     let lineSegment = lineSegmentRef.current;
 
+    // Reset the canvas config to default each time this effect runs
+    canvasConfRef.current = canvasDefaults;
+
     if (!canvasElem || !ctx) return;
 
     canvasContextRef.current = ctx;
@@ -668,6 +683,11 @@ export function PictionaryGameplay({
       } else if (data.type === "imageReveal") {
         const pImage = data.payload.data;
         automaticTrace(pImage);
+      } else if (data.type === "playerDrawing") {
+        // Kick off the per-turn beat. The drawer already has the word (via
+        // `roundWord`); guessers learn who's up. A fresh nonce remounts the
+        // overlay so its dismiss timer restarts each turn.
+        setTurnIntro(data.payload.delay);
       }
     });
   }, [subscribe]);
@@ -700,7 +720,9 @@ export function PictionaryGameplay({
 
         {playState === "guessWord" && (
           <>
-            {isHost && linarovState !== "idle" && linarovState !== "tracing" ? (
+            {isDrawer &&
+            linarovState !== "idle" &&
+            linarovState !== "tracing" ? (
               <LinarovUpload
                 linarovState={linarovState}
                 fileInputRef={fileInputRef}
@@ -738,9 +760,20 @@ export function PictionaryGameplay({
           correctWord={correctWord ?? "Balablu!"}
           shouldShow={playState === "answerReveal"}
         />
+
+        {turnIntro && (
+          <TurnIntro
+            delay={turnIntro}
+            word={correctWord}
+            isDrawer={isDrawer}
+            isPersonal={gameCategory === "personal"}
+            drawerName={drawerName}
+            onDone={() => setTurnIntro(null)}
+          />
+        )}
       </div>
 
-      {isHost && linarovState === "idle" && (
+      {isDrawer && linarovState === "idle" && playState === "guessWord" && (
         <SketchTools
           configRef={canvasConfRef}
           cRef={canvasRef}

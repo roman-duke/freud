@@ -16,7 +16,8 @@ function useJoinRoom() {
   const [invalidCode, setInvalidCode] = useState(false);
   const [joinRejected, setJoinRejected] = useState(false);
   const { myself, setRoomPlayers, setHostId } = usePlayers();
-  const { roomCode, setRoomCode, setRoomState, setGameMode } = useRoom();
+  const { roomCode, setRoomCode, setRoomState, setGameMode } =
+    useRoom();
 
   const createOrJoinGame = () => {
     if (!enabled) return;

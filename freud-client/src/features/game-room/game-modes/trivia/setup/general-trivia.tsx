@@ -5,7 +5,6 @@ import { useChat } from "@/app/context/chat-context";
 import { useRoom } from "@/app/context/room-context";
 import { usePlayers } from "@/app/context/player-context";
 import { useWS } from "@/app/context/socket-context";
-import { useMusicTheme } from "@/app/context/home-theme";
 import { play } from "@/features/home/hooks/sound-effects";
 import { multiPlayerReminderBank } from "@/lib";
 
@@ -30,7 +29,6 @@ export function GeneralTriviaSetup() {
   const { send, subscribe } = useWS();
   const { roomCode, setRoomState } = useRoom();
   const { setMessages, copyRoomLink } = useChat();
-  const { pauseAudio } = useMusicTheme();
   const { roomPlayers } = usePlayers();
 
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
@@ -102,7 +100,6 @@ export function GeneralTriviaSetup() {
             },
           },
         });
-        pauseAudio();
       }
     });
   }, [subscribe]);

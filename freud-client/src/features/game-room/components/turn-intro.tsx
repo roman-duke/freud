@@ -1,0 +1,77 @@
+import { useEffect } from "react";
+
+// The role-aware intro screen shown to everyone in the game room
+// Ideally, there would be no need for a onDone callback. This would
+// just be hidden on the next server event. But I have chosen this
+// route just for exploration purposes.
+export function TurnIntro({
+  isDrawer,
+  isPersonal,
+  word,
+  drawerName,
+  delay,
+  onDone,
+}: {
+  isDrawer: boolean;
+  isPersonal: boolean;
+  word: string | null;
+  drawerName: string;
+  delay: number;
+  onDone: () => void;
+}) {
+
+  useEffect(() => {
+    const timer = setTimeout(onDone, delay);
+    return () => clearTimeout(timer);
+  }, [delay]);
+
+  if (isDrawer) {
+    const revealWord = word ?? "";
+    // Personal mode: the host draws every round, so "YOUR TURN!" (which implies
+    // a rotation) doesn't fit — lead with the action instead.
+    const headline = isPersonal ? "TIME TO DRAW!" : "YOUR TURN!";
+    return (
+      <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-y-8 bg-white text-center">
+        <span
+          className="font-ps2p text-4xl md:text-5xl text-accent"
+          style={{ animation: "pop-in 0.45s ease-out both" }}
+        >
+          {headline}
+        </span>
+
+        <div className="flex flex-col items-center gap-y-4">
+          <span
+            className="font-ps2p text-xs md:text-sm text-[#4A4A4A]"
+            style={{ animation: "fade-in 0.3s 0.4s ease-out both" }}
+          >
+            Your word is
+          </span>
+          <span
+            className="inline-block overflow-hidden whitespace-nowrap border-r-4 border-accent text-4xl md:text-6xl font-bold tracking-wide text-[#1A1A1A]"
+            style={{
+              animation: `word-reveal 0.8s steps(${Math.max(
+                revealWord.length,
+                1,
+              )}, end) 0.6s both, blink 0.4s step-end 0.6s 6`,
+            }}
+          >
+            {revealWord}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="absolute inset-0 z-20 flex items-center justify-center bg-surface/90 text-center">
+      <span
+        className="font-ps2p text-base md:text-2xl text-text-primary"
+        style={{ animation: "pop-in 0.4s ease-out both" }}
+      >
+        <span className="text-accent">{drawerName}</span>
+        <span> is about to draw</span>
+        <span className="animate-ellipsis" />
+      </span>
+    </div>
+  );
+}

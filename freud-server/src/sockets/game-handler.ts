@@ -354,40 +354,27 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
       return;
     }
 
-    case "createQuestions":
-      {
-        const roomId = payload.roomId;
-        gameService.createQuiz(roomId, payload.questions);
-        gameService.updateRoom(roomId, { gameCategory: "personal" });
+    case "createQuestions": {
+      const roomId = payload.roomId;
+      gameService.createQuiz(roomId, payload.questions);
+      gameService.updateRoom(roomId, { gameCategory: "personal" });
 
-        broadcastMessage({
-          type: "single",
-          socket,
-          message: {
-            type: "questionsCreated",
-            message: "Questions successfully created",
-          },
-        });
+      broadcastMessage({
+        type: "single",
+        socket,
+        message: {
+          type: "questionsCreated",
+          message: "Questions successfully created",
+        },
+      });
 
-        return;
-      }
+      return;
+    }
 
-      // Ideally, there are meant to be two modes. There is the automatic mode
-      // and then the manual mode. In the automatic mode, the whole game play
-      // (the automatic switching of the rounds) is done without input from the
-      // game host.
-      type Audience =
-        | {
-            kind: "all";
-          }
-        | {
-            kind: "only";
-            playerId: string;
-          }
-        | {
-            kind: "exclude";
-            playerIds: string[];
-          };
+    // Ideally, there are meant to be two modes. There is the automatic mode
+    // and then the manual mode. In the automatic mode, the whole game play
+    // (the automatic switching of the rounds) is done without input from the
+    // game host.
     case "startGame": {
       const roomId = payload.roomId;
       const broadcastCallback = (
@@ -507,6 +494,19 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
       );
   }
 }
+
+type Audience =
+  | {
+      kind: "all";
+    }
+  | {
+      kind: "only";
+      playerId: string;
+    }
+  | {
+      kind: "exclude";
+      playerIds: string[];
+    };
 
 // Helper function that handles broadcasting messages to the room
 export function broadcastMessage(arg: MessageBroadcast) {

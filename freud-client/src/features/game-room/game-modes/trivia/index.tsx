@@ -8,11 +8,14 @@ import type { Question, QuestionAnswer } from "../../lib/schema";
 import { TriviaGameplay } from "./gameplay";
 import { PersonalTriviaSetup } from "./setup/personal-trivia";
 import { GeneralTriviaSetup } from "./setup/general-trivia";
+import { useMusicTheme } from "@/app/context/home-theme";
 
 export function TriviaMode() {
   const { subscribe } = useWS();
   const { setRoomPlayers } = usePlayers();
-  const { roomState, setRoomState, round, setRound, gameCategory, isMobile } = useRoom();
+  const { roomState, setRoomState, round, setRound, gameCategory, isMobile } =
+    useRoom();
+  const { pauseAudio } = useMusicTheme();
 
   const [roundQuestion, setRoundQuestion] =
     useState<DistributiveOmit<Question, "answer" | "hint">>();
@@ -36,8 +39,10 @@ export function TriviaMode() {
         setRoundIntroTime(data.payload.roundStartDelay);
         setRoundOutroTime(data.payload.roundEndDelay);
 
-        setGameplayState("round");
+        // Stop the theme song from playing
+        pauseAudio();
 
+        setGameplayState("round");
         // Play the round transition audio
         play("roundTransition");
       } else if (data.type === "roundQuestion") {

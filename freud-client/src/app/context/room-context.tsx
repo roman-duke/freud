@@ -26,6 +26,7 @@ const RoomContext = createContext<{
   gameCategory: CategoryType | null;
   maxPlayers: string;
   isMobile: boolean;
+  currentDrawerId: string | null;
   setRound: Dispatch<SetStateAction<number>>;
   setRoomCode: Dispatch<SetStateAction<RoomCode>>;
   setRoomState: Dispatch<SetStateAction<RoomStateType>>;
@@ -34,6 +35,7 @@ const RoomContext = createContext<{
   setGameCategory: Dispatch<SetStateAction<CategoryType | null>>;
   setMaxPlayers: Dispatch<SetStateAction<string>>;
   setIsMobile: Dispatch<SetStateAction<boolean>>;
+  setCurrentDrawerId: Dispatch<SetStateAction<string | null>>;
 } | null>(null);
 
 function RoomProvider({ children }: { children: ReactNode }) {
@@ -47,6 +49,7 @@ function RoomProvider({ children }: { children: ReactNode }) {
   const [gameCategory, setGameCategory] = useState<CategoryType | null>(null);
   const [gameFormat, setGameFormat] = useState<FormatType | null>(null);
   const [isMobile, setIsMobile] = useState(false);
+  const [currentDrawerId, setCurrentDrawerId] = useState<string | null>(null);
 
   const strokesGroupsRef = useRef<StrokeGroup[]>([]);
 
@@ -70,6 +73,8 @@ function RoomProvider({ children }: { children: ReactNode }) {
         setGameFormat,
         isMobile,
         setIsMobile,
+        currentDrawerId,
+        setCurrentDrawerId,
       }}
     >
       {children}
