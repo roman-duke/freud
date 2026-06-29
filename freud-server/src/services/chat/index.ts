@@ -43,9 +43,9 @@ export const chatService = {
           regularMessage = false;
         }
       }
+    } else {
+      GameState.updateChat(roomId, message);
     }
-
-    GameState.updateChat(roomId, message);
 
     const newMessage = {
       type: payload.type,

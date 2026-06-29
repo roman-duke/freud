@@ -53,7 +53,6 @@ export function PictionaryGameplay({
   const { roomCode, strokesGroupsRef, currentDrawerId, gameCategory } =
     useRoom();
   const [previewFile, setPreviewFile] = useState<File | null>(null);
-  const isHost = myself?.role === "host";
   const isDrawer = myself?.id === currentDrawerId;
 
   const drawerName =
@@ -569,7 +568,7 @@ export function PictionaryGameplay({
     }
 
     function startStroke(e: PointerEvent) {
-      if (!ctx || !isHost || !canvasElem) return;
+      if (!ctx || !isDrawer || !canvasElem) return;
 
       if (canvasConfRef.current.drawingMode === "brush") {
         canvasElem.setPointerCapture(e.pointerId);
@@ -604,7 +603,7 @@ export function PictionaryGameplay({
     }
 
     function interactiveDraw(e: PointerEvent) {
-      if (!ctx || !isHost || canvasConfRef.current.drawingMode === "fill")
+      if (!ctx || !isDrawer || canvasConfRef.current.drawingMode === "fill")
         return;
 
       if (isThrottled) return;
@@ -643,7 +642,7 @@ export function PictionaryGameplay({
     }
 
     function endDraw() {
-      if (!ctx || !isHost) return;
+      if (!ctx || !isDrawer) return;
 
       // Send over the lingering "line segment" (close it to form a point)
       if (canvasConfRef.current.drawingMode === "brush") {
@@ -665,7 +664,7 @@ export function PictionaryGameplay({
       canvasElem.removeEventListener("pointerup", endDraw);
       // canvasElem.removeEventListener("pointerout", endDraw);
     };
-  }, [playState, linarovState]);
+  }, [playState, isDrawer, linarovState]);
 
   useEffect(() => {
     return subscribe((data) => {
@@ -731,7 +730,7 @@ export function PictionaryGameplay({
             ) : (
               <canvas
                 ref={canvasRef}
-                className={`w-full h-full touch-none ${!isHost ? "pointer-events-none cursor-not-allowed" : "cursor-crosshair"}`}
+                className={`w-full h-full touch-none ${!isDrawer ? "pointer-events-none cursor-not-allowed" : "cursor-crosshair"}`}
                 width={900}
                 height={600}
               >
@@ -782,7 +781,7 @@ export function PictionaryGameplay({
         />
       )}
 
-      {isHost && linarovState !== "idle" && linarovState !== "tracing" && (
+      {isDrawer && linarovState !== "idle" && linarovState !== "tracing" && (
         <LinarovControls
           linarovState={linarovState}
           fileInputRef={fileInputRef}

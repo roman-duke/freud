@@ -37,18 +37,6 @@ function handleChatAction(data: ChatMessage, socket: GameSocket) {
     });
   } else {
     broadcastMessage({
-      type: "single",
-      socket,
-      message: {
-        type: "chatMessage",
-        payload: {
-          type: "correctGuess",
-          msg: data.message,
-        } as any,
-      },
-    });
-
-    broadcastMessage({
       type: "multiple",
       roomId: data.roomId,
       message: {
@@ -59,7 +47,6 @@ function handleChatAction(data: ChatMessage, socket: GameSocket) {
           msg: chatService.correctGuessMessage(player?.username ?? "Someone"),
         },
       },
-      ignoreRecipients: [socket.playerId ?? ""],
     });
   }
   //===================================================================//

@@ -80,9 +80,29 @@ export const pictionaryConfigSchema = z.object({
   // wordSelectTime: z.number()
 });
 
+// General mode draws its words from the system bank, so instead of custom
+// words the host only picks how many rounds to play (targetCycles).
+export const generalPictionaryConfigSchema = pictionaryConfigSchema
+  .omit({ customWords: true })
+  .extend({
+    targetCycles: z
+      .number({ error: "Enter the number of rounds" })
+      .int()
+      .min(1, { error: "Play at least 1 round" })
+      .max(10, { error: "You can play at most 10 rounds" }),
+  });
+
 export type PictionaryConfig = z.infer<typeof pictionaryConfigSchema>;
+export type GeneralPictionaryConfig = z.infer<
+  typeof generalPictionaryConfigSchema
+>;
 export type PartialPictonaryConfig = Partial<
   Record<AllKeys<PictionaryConfig>, string[] | undefined>
+>;
+
+// Field-level validation errors spanning both personal and general configs.
+export type PictionaryFieldErrors = Partial<
+  Record<"drawTime" | "customWords" | "targetCycles", string[]>
 >;
 
 // Utility type (to be extracted from here in due time)

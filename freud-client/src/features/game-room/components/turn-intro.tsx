@@ -47,7 +47,7 @@ export function TurnIntro({
             Your word is
           </span>
           <span
-            className="inline-block overflow-hidden whitespace-nowrap border-r-4 border-accent text-4xl md:text-6xl font-bold tracking-wide text-[#1A1A1A]"
+            className="inline-block overflow-hidden whitespace-nowrap border-r-4 border-accent mx-auto text-4xl md:text-6xl font-bold tracking-wide text-[#1A1A1A]"
             style={{
               animation: `word-reveal 0.8s steps(${Math.max(
                 revealWord.length,
@@ -63,15 +63,21 @@ export function TurnIntro({
   }
 
   return (
-    <div className="absolute inset-0 z-20 flex items-center justify-center bg-surface/90 text-center">
-      <span
-        className="font-ps2p text-base md:text-2xl text-text-primary"
+    <div className="absolute inset-0 z-20 flex items-center justify-center px-6 bg-surface/90 text-center">
+      <div
+        className="flex flex-col items-center gap-y-2"
         style={{ animation: "pop-in 0.4s ease-out both" }}
       >
-        <span className="text-accent">{drawerName}</span>
-        <span> is about to draw</span>
-        <span className="animate-ellipsis" />
-      </span>
+        {/* Name on its own line so its length never reflows the phrase below. */}
+        <span className="font-ps2p text-base md:text-2xl text-accent wrap-break-word">
+          {drawerName}
+        </span>
+        <span className="font-ps2p text-sm md:text-lg text-text-primary">
+          is about to draw
+          {/* Fixed width so the cycling dots don't re-center the line. */}
+          <span className="animate-ellipsis inline-block w-[3ch] text-left" />
+        </span>
+      </div>
     </div>
   );
 }

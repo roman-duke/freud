@@ -170,6 +170,7 @@ export function SketchTools({
               setShowPalette(false);
               setShowWeights(false);
               onLinarovToggle();
+              clearCanvas();
             }}
             className={`${linarovActive ? "bg-accent" : "bg-surface-2"} relative flex items-center justify-center cursor-pointer`}
           >

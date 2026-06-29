@@ -45,12 +45,19 @@ export type GameActions =
     }
   | {
       type: "configPictionary";
-      payload: {
-        roomId: string;
-        drawTime: number;
-        customWords: string[];
-        category: "personal" | "general";
-      };
+      payload:
+        | {
+            roomId: string;
+            drawTime: number;
+            customWords: string[];
+            category: "personal";
+          }
+        | {
+            roomId: string;
+            drawTime: number;
+            targetCycles: number;
+            category: "general";
+          };
     }
   | {
       type: "configGeneralTrivia";

@@ -265,8 +265,14 @@ export const gameService = {
     const room = GameState.getRoom(roomId);
     if (!room) return;
 
-    // Update the round and also reset the roundAnswers to 0
-    GameState.updateRoom({ id: roomId, round: ++room.round, roundAnswers: 0 });
+    // Update the round
+    GameState.updateRoom({ id: roomId, round: ++room.round });
+  },
+  resetRoomAnswers: (roomId: string) => {
+    const room = GameState.getRoom(roomId);
+    if (!room) return;
+
+    GameState.updateRoom({ id: roomId, roundAnswers: 0 });
   },
   // Game loop logic rewrite
   startGame: async (
@@ -313,7 +319,9 @@ export const gameService = {
       const totalRounds =
         room.gameMode === "trivia"
           ? room.questions.length
-          : room.customWords.length;
+          : room.gameCategory === "general"
+            ? room.targetCycles
+            : room.customWords.length;
       if (!room || !(room.round < totalRounds)) break;
 
       //============================== Round Intro ===========================//
@@ -383,9 +391,6 @@ export const gameService = {
         await abortableDelay(roundEndDelay);
         //====================================================================//
       } else if (room.gameMode === "pictionary") {
-        const w = gameService.getPictionaryWord(roomId);
-        if (!w?.word) break;
-
         // At the start of a "general" pictionary round, seed the "drawerQueue"
         // with the list of all players in the room that are drawers (basically
         // all players in the room).
@@ -406,6 +411,19 @@ export const gameService = {
         for (const currentDrawerId of queue) {
           const turnController = new AbortController();
           signalMap.set(roomId, turnController);
+
+          // Get the word for each turn
+          const w = gameService.getPictionaryWord(roomId);
+          if (!w?.word) break;
+
+          // Now, add it to our customWords field on the room object
+          // in the general mode case
+          // TODO: Code smell. Not obvious to a reader why this is here
+          if (room.gameCategory === "general") {
+            gameService.updateRoom(roomId, {
+              customWords: [...updatedRoom.customWords, w.word],
+            });
+          }
 
           // Broadcast the actual word to the current drawer (should act as turn intro)
           // and then broadcast to everyone in the room that the player is drawing
@@ -463,7 +481,7 @@ export const gameService = {
 
           // At the end of the round, remove the current drawer from the
           // drawer queue
-          room.drawerQueue.shift();
+          updatedRoom.drawerQueue.shift();
 
           // Broadcast end of round message to all participants in the room
           // in the case of "general" game category, this is not exactly
@@ -481,13 +499,17 @@ export const gameService = {
           gameService.getPlayers(roomId).forEach((p) => {
             GameState.updatePlayer({ id: p.id, answered: false });
           });
-        }
+          await abortableDelay(roundEndDelay);
 
-        await abortableDelay(roundEndDelay);
+          gameService.resetRoomAnswers(roomId);
+        }
       }
 
       // Update the current round of the room
       gameService.nextRound(roomId);
+
+      // Reset the count of submitted answers
+      gameService.resetRoomAnswers(roomId);
     }
 
     gameService.updateRoom(roomId, { status: "finished" });
@@ -575,12 +597,6 @@ export const gameService = {
       return timeLeftRatio * 10 * 10;
     };
 
-    // Block the host from answering in modes where they're not a participant
-    // (e.g. pictionary where the host draws, or personal trivia where the host wrote the questions)
-    if (room.host === playerId && room.gameCategory !== "general") {
-      return;
-    }
-
     let playerRoundScore = 0;
     const playerAnswer = answer;
 
@@ -595,6 +611,11 @@ export const gameService = {
     }
 
     if (room.gameMode == "trivia") {
+      // Block the host from answering in personal mode of trivia
+      if (room.host === playerId && room.gameCategory !== "general") {
+        return;
+      }
+
       const currentRoundQuestion = gameService.getRoundQuestion(roomId);
       if (!currentRoundQuestion) return;
 
@@ -641,6 +662,9 @@ export const gameService = {
       // Update the room roundAnswers count once an answer has been received
       GameState.updateRoom({ id: roomId, roundAnswers: room.roundAnswers + 1 });
     } else if (room.gameMode === "pictionary") {
+      const currentDrawerId = room.drawerQueue[0];
+      if (playerId === currentDrawerId) return;
+
       const currentRoundWord = room.customWords[currentRound];
       if (!currentRoundWord) return;
 
@@ -687,11 +711,23 @@ export const gameService = {
     const room = GameState.getRoom(roomId);
     if (!room) return;
 
-    // In general trivia, the host participates, so count all players
-    const roomPlayers =
-      room.gameCategory === "general"
-        ? gameService.getPlayers(roomId)
-        : gameService.getPlayers(roomId).filter((p) => p.role === "player");
+    // In all personal game categories, the host does not participate
+    // In general trivia, everyone participates
+    // In general pictionary, the drawer does not participate
+
+    const roomPlayers = gameService.getPlayers(roomId).filter((p) => {
+      if (room.gameCategory === "personal") {
+        return p.role === "player";
+      } else if (
+        room.gameMode === "pictionary" &&
+        room.gameCategory === "general"
+      ) {
+        const currentDrawerId = room.drawerQueue[0];
+        return p.id !== currentDrawerId;
+      } else {
+        return true;
+      }
+    });
 
     const allAnswered = room.roundAnswers === roomPlayers.length ? true : false;
 

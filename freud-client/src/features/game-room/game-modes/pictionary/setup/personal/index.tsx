@@ -10,8 +10,9 @@ import { useChat } from "@/app/context/chat-context";
 import DeleteIcon from "@/assets/icons/delete.svg?react";
 import { usePlayers } from "@/app/context/player-context";
 import {
-  type PartialPictonaryConfig,
+  type PictionaryFieldErrors,
   pictionaryConfigSchema,
+  generalPictionaryConfigSchema,
 } from "@/features/game-room/lib/schema";
 
 export function PictionarySetup() {
@@ -20,23 +21,60 @@ export function PictionarySetup() {
   const { roomPlayers } = usePlayers();
   const { copyRoomLink, setMessages } = useChat();
   const [drawTime, setDrawTime] = useState<number | "">(60);
+
+  // Ideally, the whole pictionary setup state is meant to be in one object
+  // whose type is a discriminated union on the category key. Essentially, if
+  // the type is "personal", then customWords would be a required property while
+  // if type is "general", then targetCycles would be required instead.
+
+  // For now, we just leave everything top-level and do it naively.
   const [customWords, setCustomWords] = useState<string[]>(["", "", ""]);
+  const [targetCycles, setTargetCycles] = useState<number | "">(3);
 
   const [validationErrors, setValidationErrors] =
-    useState<PartialPictonaryConfig>();
+    useState<PictionaryFieldErrors>();
 
   const configurePictionary = () => {
-    const config = {
-      drawTime,
-      customWords,
-    };
+    if (!gameCategory) return;
 
-    const parseResult = pictionaryConfigSchema.safeParse(config);
+    // Personal mode validates the custom word list; general mode validates the
+    // round count instead (its words come from the system bank). Each branch
+    // flattens its own concrete error — `z.flattenError` can't take the union.
+    let payload:
+      | { category: "personal"; drawTime: number; customWords: string[] }
+      | { category: "general"; drawTime: number; targetCycles: number };
 
-    if (!parseResult.success) {
-      setValidationErrors(z.flattenError(parseResult.error).fieldErrors);
-      return;
+    if (gameCategory === "personal") {
+      const result = pictionaryConfigSchema.safeParse({
+        drawTime,
+        customWords,
+      });
+      if (!result.success) {
+        setValidationErrors(z.flattenError(result.error).fieldErrors);
+        return;
+      }
+      payload = {
+        category: "personal",
+        drawTime: result.data.drawTime * 1000,
+        customWords: result.data.customWords,
+      };
+    } else {
+      const result = generalPictionaryConfigSchema.safeParse({
+        drawTime,
+        targetCycles,
+      });
+      if (!result.success) {
+        setValidationErrors(z.flattenError(result.error).fieldErrors);
+        return;
+      }
+      payload = {
+        category: "general",
+        drawTime: result.data.drawTime * 1000,
+        targetCycles: result.data.targetCycles,
+      };
     }
+
+    setValidationErrors(undefined);
 
     if (roomPlayers.length < 2) {
       const message =
@@ -54,18 +92,11 @@ export function PictionarySetup() {
       return;
     }
 
-    if (!gameCategory) return;
-
     send({
       type: "game",
       body: {
         type: "configPictionary",
-        payload: {
-          roomId: roomCode,
-          category: gameCategory,
-          drawTime: parseResult.data.drawTime * 1000,
-          customWords: parseResult.data.customWords,
-        },
+        payload: { roomId: roomCode, ...payload },
       },
     });
   };
@@ -101,7 +132,9 @@ export function PictionarySetup() {
         </button>
         <h2 className="text-2xl leading-4">Configure Draw & Guess Mode</h2>
         <span className="text-text-secondary font-bold">
-          Set the draw time and add words for your friends to guess.
+          {gameCategory === "personal"
+            ? "Set the draw time and add words for your friends to guess."
+            : "Set the draw time and choose how many rounds you'd like to play."}
         </span>
       </div>
 
@@ -144,57 +177,109 @@ export function PictionarySetup() {
             )}
           </div>
 
-          {/* Custom Words */}
-          <div className="space-y-2">
-            <h3 className="text-text-secondary-2">Custom Words</h3>
+          {/* Custom Words (personal mode) */}
+          {gameCategory === "personal" ? (
+            <div className="space-y-2">
+              <h3 className="text-text-secondary-2">Custom Words</h3>
 
-            {customWords.map((word, idx) => (
-              <div key={`word-${idx}`} className="flex items-center gap-x-2">
-                <div className="flex items-center gap-x-2 w-full">
-                  <label>Word {idx + 1}</label>
+              {customWords.map((word, idx) => (
+                <div key={`word-${idx}`} className="flex items-center gap-x-2">
+                  <div className="flex items-center gap-x-2 w-full">
+                    <label>Word {idx + 1}</label>
+                    <input
+                      key={word}
+                      defaultValue={word}
+                      onBlur={(e) => {
+                        const updated = [...customWords];
+                        updated[idx] = e.target.value;
+                        setCustomWords(updated);
+                      }}
+                      className="flex-1 border border-text-secondary px-2 text-lg outline-0"
+                      placeholder={`Enter word ${idx + 1}...`}
+                    />
+                  </div>
+
+                  {customWords.length > 3 && (
+                    <div
+                      onClick={() => {
+                        setCustomWords(customWords.filter((_, i) => i !== idx));
+                      }}
+                      className="animate-jitter cursor-pointer"
+                    >
+                      <DeleteIcon className="size-4" />
+                    </div>
+                  )}
+                </div>
+              ))}
+
+              {validationErrors?.customWords && (
+                <div className="max-h-8">
+                  <p className="text-sm text-failure">
+                    {validationErrors.customWords[0]}
+                  </p>
+                </div>
+              )}
+
+              {customWords.length < 6 && (
+                <div
+                  onClick={() => setCustomWords([...customWords, ""])}
+                  className="text-lg cursor-pointer"
+                >
+                  [+ Add Word (max of 6)]
+                </div>
+              )}
+            </div>
+          ) : (
+            /* Number of Rounds (general mode) */
+            <div className="space-y-3.5">
+              <div>
+                <div className="flex flex-col">
+                  <span className="text-text-secondary-2">
+                    Number of Rounds (1 - 10)
+                  </span>
                   <input
-                    key={word}
-                    defaultValue={word}
-                    onBlur={(e) => {
-                      const updated = [...customWords];
-                      updated[idx] = e.target.value;
-                      setCustomWords(updated);
+                    min={1}
+                    max={10}
+                    type="number"
+                    placeholder="3"
+                    value={targetCycles}
+                    className="px-3 text-lg border border-text-secondary w-fit outline-0"
+                    onChange={(e) => {
+                      const value = parseInt(e.target.value);
+                      if (isNaN(value)) {
+                        setTargetCycles("");
+                        return;
+                      }
+                      setTargetCycles(value);
                     }}
-                    className="flex-1 border border-text-secondary px-2 text-lg outline-0"
-                    placeholder={`Enter word ${idx + 1}...`}
+                    onBlur={() => {
+                      if (targetCycles === "") return;
+                      if (targetCycles >= 1 && targetCycles <= 10) return;
+                      setTargetCycles(clamp(targetCycles as number, 1, 10));
+                    }}
                   />
                 </div>
-
-                {customWords.length > 3 && (
-                  <div
-                    onClick={() => {
-                      setCustomWords(customWords.filter((_, i) => i !== idx));
-                    }}
-                    className="animate-jitter cursor-pointer"
-                  >
-                    <DeleteIcon className="size-4" />
+                {validationErrors?.targetCycles && (
+                  <div className="max-h-8">
+                    <p className="text-sm text-failure">
+                      {validationErrors.targetCycles[0]}
+                    </p>
                   </div>
                 )}
               </div>
-            ))}
 
-            {validationErrors?.customWords && (
-              <div className="max-h-8">
-                <p className="text-sm text-failure">
-                  {validationErrors.customWords[0]}
+              <div className="surface-pixel-border bg-surface p-3 space-y-1.5">
+                <h3 className="text-text-secondary-2">
+                  How general mode works
+                </h3>
+                <p className="text-text-secondary leading-snug">
+                  Words are picked for you from our word bank — no need to add
+                  your own. In each round, every player takes a turn drawing
+                  while everyone else races to guess.
                 </p>
               </div>
-            )}
-
-            {customWords.length < 6 && (
-              <div
-                onClick={() => setCustomWords([...customWords, ""])}
-                className="text-lg cursor-pointer"
-              >
-                [+ Add Word (max of 6)]
-              </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         <div className="flex">
