@@ -496,6 +496,9 @@ export function PictionaryGameplay({
       let command: Command;
 
       if (opts.type === "brush") {
+        // This is actually critical code, we shall come back to this
+        if (lineSegment.length === 0) return;
+
         // If the startPoint does not have a corresponding endPoint, then
         // complete it by duplicating
         const points =
@@ -570,21 +573,21 @@ export function PictionaryGameplay({
     function startStroke(e: PointerEvent) {
       if (!ctx || !isDrawer || !canvasElem) return;
 
+      canvasElem.setPointerCapture(e.pointerId);
+      isDrawing = true;
+      isPenLifted = false;
+
+      // Call the pen configuration function
+      configurePen(ctx);
+
+      // Create a new stroke group
+      ctx.beginPath();
+      createNewGroup();
+
+      const coord = getScaledCoordinates({ x: e.offsetX, y: e.offsetY });
+      if (!coord) return;
+
       if (canvasConfRef.current.drawingMode === "brush") {
-        canvasElem.setPointerCapture(e.pointerId);
-        isDrawing = true;
-        isPenLifted = false;
-
-        // Call the pen configuration function
-        configurePen(ctx);
-
-        // Create a new stroke group
-        ctx.beginPath();
-        createNewGroup();
-
-        const coord = getScaledCoordinates({ x: e.offsetX, y: e.offsetY });
-        if (!coord) return;
-
         // Batch the line segments immediately
         batchPointsToSegment(coord.x, coord.y);
         batchPointsToSegment(coord.x, coord.y);
@@ -594,9 +597,6 @@ export function PictionaryGameplay({
         ctx.stroke();
       } else {
         // If in fill mode, then apply a fill to the enclosed area
-        const coord = getScaledCoordinates({ x: e.offsetX, y: e.offsetY });
-        if (!coord) return;
-
         floodFill(canvasElem, canvasConfRef.current.color, [coord.x, coord.y]);
         updateAndSendCommand({ type: "fill", x: coord.x, y: coord.y });
       }
