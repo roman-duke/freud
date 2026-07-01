@@ -9,6 +9,10 @@ const baseQuestionSchema = z.object({
     .string()
     .min(5, { error: "Question description is too short!" }),
   difficulty: z.enum(["EASY", "MEDIUM", "HARD"]),
+  // how the question is presented (orthogonal to `type`, the answer mechanic)
+  format: z.enum(["text", "image", "rebus", "reveal"]).default("text"),
+  // asset for image / rebus / reveal formats (null for plain text)
+  imageUrl: z.string().nullish(),
 });
 
 export const questionSchema = z.discriminatedUnion("type", [
@@ -29,6 +33,12 @@ export const questionSchema = z.discriminatedUnion("type", [
 
 export const clientQuestionSchema = questionSchema.transform((qs) => {
   const { answer: _, hint: __, ...rest } = qs;
+
+  // For the image reveal bit, remove the imageUrl field from the question
+  if (qs.format === "reveal") {
+    const { imageUrl: _, ...subRest } = rest;
+    return { ...subRest };
+  }
   return { ...rest };
 });
 

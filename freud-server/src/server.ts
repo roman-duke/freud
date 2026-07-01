@@ -16,6 +16,13 @@ import { toCyan } from "./utils";
 import cors from "cors";
 import routes from "./routes";
 
+// Last-resort net: a stray unhandled promise rejection (e.g. deep in an async
+// game loop that nobody awaited) would otherwise crash the whole process. Log
+// it instead so the server stays up.
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled promise rejection:", reason);
+});
+
 const DISCONNECT_GRACE_PERIOD = 10_000;
 const HEARTBEAT_INTERVAL = 5_000;
 

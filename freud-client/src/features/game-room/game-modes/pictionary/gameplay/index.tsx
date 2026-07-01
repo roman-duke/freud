@@ -681,7 +681,10 @@ export function PictionaryGameplay({
         ctx.clearRect(0, 0, canvasElem.width, canvasElem.height);
       } else if (data.type === "imageReveal") {
         const pImage = data.payload.data;
-        automaticTrace(pImage);
+
+        if (typeof pImage !== "string") {
+          automaticTrace(pImage);
+        }
       } else if (data.type === "playerDrawing") {
         // Kick off the per-turn beat. The drawer already has the word (via
         // `roundWord`); guessers learn who's up. A fresh nonce remounts the

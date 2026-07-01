@@ -7,6 +7,7 @@ import { usePlayers } from "@/app/context/player-context";
 import { useWS } from "@/app/context/socket-context";
 import { play } from "@/features/home/hooks/sound-effects";
 import { multiPlayerReminderBank } from "@/lib";
+import { NotificationModal } from "@/components/ui/notification-modal";
 
 const CATEGORIES = [
   "Math",
@@ -18,12 +19,23 @@ const CATEGORIES = [
   "Food & Drink",
   "Animals & Nature",
   "Pop Culture",
+  "Art",
+  // Brain Teasers (rebus, Raven's matrices, etc.) — uncomment once questions are seeded
+  // "Brain Teasers",
+] as const;
+
+const FORMATS = [
+  { value: "text", label: "Text" },
+  { value: "image", label: "Image" },
+  { value: "reveal", label: "Reveal" },
+  // { value: "rebus", label: "Puzzles" },
 ] as const;
 
 const DIFFICULTIES = ["EASY", "MEDIUM", "HARD", "HEALTHY MIX"] as const;
 const QUESTION_COUNTS = [5, 10, 15, 20] as const;
 
 type Difficulty = (typeof DIFFICULTIES)[number];
+type Format = (typeof FORMATS)[number]["value"];
 
 export function GeneralTriviaSetup() {
   const { send, subscribe } = useWS();
@@ -32,10 +44,13 @@ export function GeneralTriviaSetup() {
   const { roomPlayers } = usePlayers();
 
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedFormats, setSelectedFormats] = useState<Format[]>([]);
   const [difficulty, setDifficulty] = useState<Difficulty>("HEALTHY MIX");
   const [questionCount, setQuestionCount] = useState<number>(10);
   const [loading, setLoading] = useState(false);
-  const canStart = selectedCategories.length > 0 && !loading;
+  const [error, setError] = useState<string | null>(null);
+  const canStart =
+    selectedCategories.length > 0 && selectedFormats.length > 0 && !loading;
 
   const toggleCategory = (category: string) => {
     play("optionClick");
@@ -46,11 +61,21 @@ export function GeneralTriviaSetup() {
     );
   };
 
+  const toggleFormat = (format: Format) => {
+    play("optionClick");
+    setSelectedFormats((prev) =>
+      prev.includes(format)
+        ? prev.filter((f) => f !== format)
+        : [...prev, format],
+    );
+  };
+
   const startGame = () => {
     if (canStart && roomPlayers.length >= 2) {
       // TODO: Send config to server and start game
       // For now, this will send a startGame message
       // once the server-side general trivia is wired up
+      setError(null);
       setLoading(true);
       send({
         type: "game",
@@ -59,6 +84,7 @@ export function GeneralTriviaSetup() {
           payload: {
             roomId: roomCode,
             categories: selectedCategories,
+            formats: selectedFormats,
             difficulty: difficulty === "HEALTHY MIX" ? "MIX" : difficulty,
             totalQuestions: questionCount,
           },
@@ -100,6 +126,12 @@ export function GeneralTriviaSetup() {
             },
           },
         });
+      }
+
+      // zero-guard: the selection matched no questions — let the host adjust
+      if (data.type === "triviaConfigError") {
+        setLoading(false);
+        setError(data.payload.message);
       }
     });
   }, [subscribe]);
@@ -146,6 +178,31 @@ export function GeneralTriviaSetup() {
           </div>
         </div>
 
+        {/* Formats */}
+        <div>
+          <h3 className="text-text-secondary-2 mb-2">
+            Formats ({selectedFormats.length} selected)
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            {FORMATS.map(({ value, label }) => {
+              const isSelected = selectedFormats.includes(value);
+              return (
+                <div
+                  key={value}
+                  onClick={() => toggleFormat(value)}
+                  className={`px-3 py-1 border cursor-pointer text-lg ${
+                    isSelected
+                      ? "border-accent shadow-[3px_3px_0px_#FF6B35] text-accent"
+                      : "shadow-[3px_3px_0px_black]"
+                  }`}
+                >
+                  {label}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Difficulty */}
         <div>
           <h3 className="text-text-secondary-2 mb-2">Difficulty</h3>
@@ -166,7 +223,7 @@ export function GeneralTriviaSetup() {
         {/* Question Count */}
         <div>
           <h3 className="text-text-secondary-2 mb-2">Number of Questions</h3>
-          <div className="flex gap-2.5">
+          <div className="flex gap-2.5 pb-1">
             {QUESTION_COUNTS.map((count) => (
               <div
                 key={count}
@@ -186,6 +243,14 @@ export function GeneralTriviaSetup() {
           </div>
         </div>
       </div>
+
+      {error && (
+        <NotificationModal
+          title="No Questions Found"
+          message={error}
+          handleModalVisibility={() => setError(null)}
+        />
+      )}
 
       <div className="flex mt-3">
         <button

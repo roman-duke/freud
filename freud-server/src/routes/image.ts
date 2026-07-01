@@ -32,7 +32,7 @@ imageRouter.post(
     // upload to the server is done or wait for the full round trip (also including
     // the call to the contour service for relevant opencv image processing for edge
     // detection, contour finding, pixelation, etc)
-    const result = await processImage(uploadedFile, req.body);
+    const result = await processImage(uploadedFile.buffer, req.body);
     const { status, ...p } = result;
 
     // Call the gameService to add this result to the current room in order to be used

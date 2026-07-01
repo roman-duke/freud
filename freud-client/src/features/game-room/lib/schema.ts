@@ -13,6 +13,10 @@ const baseQuestionSchema = z.object({
     .max(60, { error: "Enter a time limit between 15 and 60" }),
   difficulty: z.enum(["EASY", "MEDIUM", "HARD"]).optional(),
   hint: z.string().min(5, { error: "Hint is too short" }).optional(),
+  // how the question is presented (orthogonal to `type`, the answer mechanic)
+  format: z.enum(["text", "image", "rebus", "reveal"]).default("text"),
+  // asset for image / rebus / reveal formats (absent for plain text)
+  imageUrl: z.string().nullish(),
 });
 
 const questionSchema = z.discriminatedUnion("type", [
@@ -119,6 +123,8 @@ export const defaultQuestion = (
     timeLimit: current?.timeLimit ?? 30,
     difficulty: current?.difficulty,
     hint: current?.hint,
+    format: current?.format ?? "text",
+    imageUrl: current?.imageUrl,
   } as const;
 
   switch (type) {

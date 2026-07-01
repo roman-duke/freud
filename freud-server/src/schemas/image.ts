@@ -8,7 +8,7 @@ export const processImageSchema = z.object({
       roomId: z.string(),
     }),
     z.object({
-      mode: z.literal("pixel"),
+      mode: z.enum(["pixel", "blur"]),
       roomId: z.string(),
     }),
   ]),
@@ -25,16 +25,26 @@ export const edgeDetectionResponse = z.object({
   height: z.number(),
 });
 
-export const pixelationResponse = z.object({
+const baseRevealResponse = z.object({
   status: z.string(),
-  mode: z.literal("pixel"),
   upscaled: z.boolean(),
-  pixelate_stages: z.number(),
-  pixel_images: z.array(z.string()),
   width: z.number(),
   height: z.number(),
-});
+})
 
-const imageResponseSchema = edgeDetectionResponse.or(pixelationResponse);
+export const revealResponseSchema = z.discriminatedUnion("mode", [
+  baseRevealResponse.extend({
+    mode: z.literal("pixel"),
+    pixelate_stages: z.number(),
+    pixel_images: z.array(z.string()),
+  }),
+  baseRevealResponse.extend({
+    mode: z.literal("blur"),
+    blur_stages: z.number(),
+    blur_images: z.array(z.string()),
+  }),
+]);
+
+const imageResponseSchema = edgeDetectionResponse.or(revealResponseSchema);
 
 export type ImageProcessRes = z.infer<typeof imageResponseSchema>;

@@ -18,7 +18,7 @@ export function TriviaMode() {
   const { pauseAudio } = useMusicTheme();
 
   const [roundQuestion, setRoundQuestion] =
-    useState<DistributiveOmit<Question, "answer" | "hint">>();
+    useState<DistributiveOmit<Question, "answer" | "hint"> | null>(null);
   const [qSolution, setQSolution] = useState<QuestionAnswer | null>(null);
   const [roundIntroTime, setRoundIntroTime] = useState<number>(0);
   const [roundOutroTime, setRoundOutroTime] = useState<number>(0);
@@ -27,6 +27,11 @@ export function TriviaMode() {
   // state is the screen that shows the animation for the current round
   // that the players are on, the second is the actual display of the
   // questions and the third is the answerReveal.
+
+  // This playState is ideally meant to be discriminated union that basically
+  // has the currentQuestion property when the "state" field is not round.
+  // With the modeling done that way, typescript can easily handle the narrowing
+  // as opposed to the monstrosity that we have in the jsx below.
   const [gameplayState, setGameplayState] = useState<
     "round" | "question" | "answerReveal"
   >("round");
@@ -99,7 +104,7 @@ export function TriviaMode() {
           setPlayState={setGameplayState}
           introTime={roundIntroTime}
           outroTime={roundOutroTime}
-          currentQuestion={roundQuestion!}
+          currentQuestion={roundQuestion}
           // Question solution only exists at the end of each round
           questionSolution={qSolution}
         />

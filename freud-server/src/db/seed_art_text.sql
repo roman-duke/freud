@@ -1,0 +1,32 @@
+-- Text-based Art trivia (Art was newly added as a category; it previously
+-- had only image questions). format = 'text', image_url defaults NULL.
+
+INSERT INTO questions (category, type, format, difficulty, description, options, answer, explanation, time_limit) VALUES
+  ('Art', 'multipleChoice', 'text', 'EASY', 'Which art movement is Claude Monet most associated with?', ARRAY['Impressionism', 'Baroque', 'Cubism', 'Surrealism'], '0', 'Claude Monet was a founder of French Impressionism.', 20000),
+  ('Art', 'multipleChoice', 'text', 'EASY', 'Which artist famously cut off part of his own ear?', ARRAY['Claude Monet', 'Salvador Dali', 'Pablo Picasso', 'Vincent van Gogh'], '3', 'Van Gogh cut off part of his ear in 1888 during a mental-health crisis.', 20000),
+  ('Art', 'multipleChoice', 'text', 'EASY', 'In which museum is the Mona Lisa displayed?', ARRAY['The Uffizi', 'The Met', 'The Prado', 'The Louvre'], '3', 'The Mona Lisa hangs in the Louvre in Paris.', 20000),
+  ('Art', 'multipleChoice', 'text', 'MEDIUM', 'Which artist is famous for his Campbell''s Soup Cans?', ARRAY['Andy Warhol', 'Jasper Johns', 'Jackson Pollock', 'Roy Lichtenstein'], '0', 'Andy Warhol''s Campbell''s Soup Cans (1962) is a Pop Art landmark.', 20000),
+  ('Art', 'multipleChoice', 'text', 'MEDIUM', 'Which technique builds an image from tiny dots of colour?', ARRAY['Fresco', 'Chiaroscuro', 'Pointillism', 'Impasto'], '2', 'Pointillism, pioneered by Georges Seurat, uses small dots of pure colour.', 20000),
+  ('Art', 'multipleChoice', 'text', 'MEDIUM', 'Who sculpted the marble statue of David in Florence?', ARRAY['Michelangelo', 'Donatello', 'Gian Lorenzo Bernini', 'Auguste Rodin'], '0', 'Michelangelo carved David between 1501 and 1504.', 20000),
+  ('Art', 'multipleChoice', 'text', 'MEDIUM', 'To which movement did Salvador Dali belong?', ARRAY['Realism', 'Surrealism', 'Cubism', 'Fauvism'], '1', 'Dali was a leading Surrealist.', 20000),
+  ('Art', 'multipleChoice', 'text', 'MEDIUM', 'Who painted the ceiling of the Sistine Chapel?', ARRAY['Raphael', 'Sandro Botticelli', 'Leonardo da Vinci', 'Michelangelo'], '3', 'Michelangelo painted the Sistine Chapel ceiling (1508-1512).', 20000),
+  ('Art', 'multipleChoice', 'text', 'MEDIUM', 'Which Dutch master painted ''The Night Watch''?', ARRAY['Rembrandt', 'Johannes Vermeer', 'Vincent van Gogh', 'Piet Mondrian'], '0', 'Rembrandt completed The Night Watch in 1642.', 20000),
+  ('Art', 'multipleChoice', 'text', 'MEDIUM', 'Pablo Picasso co-founded which art movement?', ARRAY['Cubism', 'Impressionism', 'Dadaism', 'Pop Art'], '0', 'Picasso and Georges Braque founded Cubism around 1907-1908.', 20000),
+  ('Art', 'multipleChoice', 'text', 'HARD', 'What is the term for painting onto wet plaster?', ARRAY['Tempera', 'Fresco', 'Encaustic', 'Gouache'], '1', 'Fresco is painting on freshly laid wet lime plaster.', 25000),
+  ('Art', 'multipleChoice', 'text', 'MEDIUM', 'Who painted ''The Birth of Venus''?', ARRAY['Raphael', 'Sandro Botticelli', 'Caravaggio', 'Titian'], '1', 'Botticelli painted The Birth of Venus around 1485.', 20000),
+  ('Art', 'multipleChoice', 'text', 'EASY', 'The artist Frida Kahlo was from which country?', ARRAY['Spain', 'Colombia', 'Mexico', 'Argentina'], '2', 'Frida Kahlo was a Mexican painter known for her self-portraits.', 20000),
+  ('Art', 'multipleChoice', 'text', 'HARD', 'Jackson Pollock is associated with which movement?', ARRAY['Cubism', 'Abstract Expressionism', 'Impressionism', 'Pop Art'], '1', 'Pollock pioneered ''drip painting'' within Abstract Expressionism.', 25000),
+  ('Art', 'fillInBlank', 'text', 'MEDIUM', 'What was Pablo Picasso''s nationality?', NULL, 'Spanish', 'Picasso was a Spanish painter who spent much of his life in France.', 25000),
+  ('Art', 'fillInBlank', 'text', 'EASY', 'Which Italian polymath painted ''The Last Supper''?', NULL, 'Leonardo da Vinci', 'Leonardo da Vinci painted The Last Supper in Milan (c. 1495-1498).', 25000),
+  ('Art', 'fillInBlank', 'text', 'MEDIUM', 'The 1960s movement using everyday consumer imagery is called ___ Art.', NULL, 'Pop', 'Pop Art drew on advertising, comics and consumer products.', 25000),
+  ('Art', 'fillInBlank', 'text', 'HARD', 'The prized blue pigment ultramarine was historically ground from the gemstone lapis ___.', NULL, 'lazuli', 'Ultramarine was made from ground lapis lazuli, once costlier than gold.', 25000),
+  ('Art', 'fillInBlank', 'text', 'MEDIUM', '''The Creation of Adam'' fresco is on the ceiling of the ___ Chapel.', NULL, 'Sistine', 'The Creation of Adam is part of Michelangelo''s Sistine Chapel ceiling.', 25000),
+  ('Art', 'fillInBlank', 'text', 'MEDIUM', 'Vincent van Gogh was born in which country?', NULL, 'Netherlands', 'Van Gogh was Dutch, born in the Netherlands in 1853.', 25000),
+  ('Art', 'fillInBlank', 'text', 'HARD', 'The bold contrast of light and dark in painting is called ___ (an Italian term).', NULL, 'chiaroscuro', 'Chiaroscuro, mastered by Caravaggio, uses strong light-dark contrast.', 25000),
+  ('Art', 'fillInBlank', 'text', 'HARD', 'Impressionism takes its name from Monet''s painting ''Impression, ___''.', NULL, 'Sunrise', '''Impression, Sunrise'' (1872) gave the Impressionist movement its name.', 25000),
+  ('Art', 'T/F', 'text', 'EASY', 'True or False: Leonardo da Vinci painted the Mona Lisa.', NULL, 'true', 'True - Leonardo da Vinci painted the Mona Lisa in the early 1500s.', 15000),
+  ('Art', 'T/F', 'text', 'MEDIUM', 'True or False: Impressionism originated in Germany.', NULL, 'false', 'False - Impressionism began in France in the 1860s-70s.', 15000),
+  ('Art', 'T/F', 'text', 'EASY', 'True or False: Andy Warhol was a leading figure of Pop Art.', NULL, 'true', 'True - Warhol was the most famous Pop artist.', 15000),
+  ('Art', 'T/F', 'text', 'MEDIUM', 'True or False: Auguste Rodin sculpted ''The Thinker''.', NULL, 'true', 'True - Rodin created The Thinker, originally part of ''The Gates of Hell''.', 15000),
+  ('Art', 'T/F', 'text', 'MEDIUM', 'True or False: Edvard Munch painted ''The Scream''.', NULL, 'true', 'True - Norwegian artist Edvard Munch created The Scream in 1893.', 15000),
+  ('Art', 'T/F', 'text', 'MEDIUM', 'True or False: Cubism was pioneered by Claude Monet.', NULL, 'false', 'False - Cubism was pioneered by Picasso and Braque; Monet was an Impressionist.', 15000);

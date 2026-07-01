@@ -15,10 +15,10 @@ export function AnswerReveal({
   // }[];
 }) {
   return (
-    <div className="flex flex-col md:flex-row gap-4 p-5 h-full">
+    <div className="w-full flex flex-col md:flex-row gap-4 p-5 h-full">
       {/* Question with correct answer highlighted (Stacked on mobile and on the left column on desktop) */}
       <div className="flex-1 flex flex-col space-y-1">
-        <h1 className="py-3 text-success text-center font-bold text-xl">
+        <h1 className="pb-3 text-success text-center font-bold text-xl">
           Correct Answer:
         </h1>
 

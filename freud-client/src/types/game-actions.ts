@@ -64,6 +64,8 @@ export type GameActions =
       payload: {
         roomId: string;
         categories: string[];
+        // empty / omitted = all formats (the "mix" case)
+        formats?: ("text" | "image" | "rebus" | "reveal")[];
         totalQuestions: number;
         difficulty: "EASY" | "MEDIUM" | "HARD" | "MIX";
       };
@@ -234,6 +236,12 @@ export type AppMessageRes =
       message: string;
     }
   | {
+      type: "triviaConfigError";
+      payload: {
+        message: string;
+      };
+    }
+  | {
       type: "gameOver";
       payload: {
         players: Player[];
@@ -290,7 +298,7 @@ export type AppMessageRes =
   | {
       type: "imageReveal";
       payload: {
-        data: ProcessedImage;
+        data: ProcessedImage | string;
       };
     }
   | {

@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { fetchQuestions } from "../../db/questions";
 import { ImageProcessRes } from "../../schemas/image";
 import { CreateHost, CreatePlayer } from "../../schemas/player";
@@ -9,6 +11,21 @@ import { Room } from "../../state";
 import { drawWords } from "../../state/draw-words";
 import { similarity } from "../../utils";
 import { chatService } from "../chat";
+import { processImage } from "../image";
+
+// Where the trivia images live on disk (the server reads them to pixelate the
+// reveal frames). In dev, Vite serves them from freud-client/public; in prod,
+// Vite builds public/ -> dist/, so they live in freud-client/dist (the same
+// base your express.static serves). Assumes cwd = freud-server; override with
+// TRIVIA_IMAGE_DIR if you launch the process from somewhere else.
+const TRIVIA_IMAGE_DIR =
+  process.env.TRIVIA_IMAGE_DIR ??
+  path.join(
+    process.cwd(),
+    "..",
+    "freud-client",
+    process.env.NODE_ENV === "production" ? "dist" : "public",
+  );
 
 export const gameService = {
   createGameRoom: (payload: CreateHost) => {
@@ -221,23 +238,31 @@ export const gameService = {
     roomId: string,
     categories: string[],
     questionsCount: number,
+    formats?: string[],
     difficulty?: "EASY" | "MEDIUM" | "HARD" | "MIX",
-  ) => {
+  ): Promise<{ ok: true } | { ok: false; reason: "empty" | "error" }> => {
     try {
       const questions = await fetchQuestions({
         categories,
         count: questionsCount,
+        // empty selection = all formats (the "mix" case)
+        formats: formats && formats.length > 0 ? formats : undefined,
         difficulty: difficulty === "MIX" ? undefined : difficulty,
       });
+
+      // Guard against an empty draw (e.g. Math + Image): don't start a game
+      // with no questions — let the host broaden their selection instead.
+      if (questions.length === 0) {
+        return { ok: false, reason: "empty" };
+      }
 
       gameService.createQuiz(roomId, questions, true);
       gameService.updateRoom(roomId, { gameCategory: "general" });
 
-      // We should use a better return type
-      return true;
+      return { ok: true };
     } catch {
-      console.error("Unimplemented error");
-      return false;
+      console.error("Failed to load general trivia");
+      return { ok: false, reason: "error" };
     }
   },
   createQuiz: (roomId: string, questions: Question[], replace = false) => {
@@ -357,21 +382,77 @@ export const gameService = {
           break;
         }
 
-        const startTime = Date.now();
-        // Perhaps we should consider adding a buffer period that uses
-        // their ping for a more relatively network agnostic grading
-        // (to be looked into in the future)
-        const endTime = startTime + q.timeLimit;
-        gameService.setGradingWindow(roomId, startTime, endTime);
+        const openQuestion = () => {
+          const startTime = Date.now();
+          // Perhaps we should consider adding a buffer period that uses
+          // their ping for a more relatively network agnostic grading
+          // (to be looked into in the future)
+          const endTime = startTime + q.timeLimit;
+          gameService.setGradingWindow(roomId, startTime, endTime);
+
+          //============================== Round Question ======================//
+          broadcastCallback({
+            type: "roundQuestion",
+            payload: {
+              question: parsedClientQuestion.data,
+            },
+          });
+        };
 
         //============================== Round Question ======================//
-        broadcastCallback({
-          type: "roundQuestion",
-          payload: {
-            question: parsedClientQuestion.data,
-          },
-        });
-        await abortableDelay(q.timeLimit, controller.signal);
+        // If the selected question has the "reveal" format, then call the python service
+        // to perform the reveal encoding ("pixelation" or "blur" at random)
+        if (parsedClientQuestion.data.format === "reveal") {
+          const reviewStyle = ["pixel", "blur"] as const;
+          const randomizedReviewStyle =
+            reviewStyle[Math.floor(Math.random() * reviewStyle.length)] ??
+            "pixel";
+
+          // Wrap potential throwables in a try/catch
+          let frames: string[] = [];
+          try {
+            const fileBuffer = await readFile(
+              `${TRIVIA_IMAGE_DIR}${q.imageUrl}`,
+            );
+            const p = await processImage(fileBuffer, {
+              roomId,
+              mode: randomizedReviewStyle,
+            });
+            frames =
+              p.mode === "pixel"
+                ? p.pixel_images
+                : p.mode === "blur"
+                  ? p.blur_images
+                  : [];
+          } catch (err) {
+            console.error(
+              `Reveal processing failed for room ${roomId}; running a plain round instead:`,
+              err,
+            );
+          }
+
+          openQuestion();
+
+          const c = (f: string) => {
+            broadcastCallback({
+              type: "imageReveal",
+              payload: {
+                data: f,
+              },
+            });
+          };
+
+          // If for some reason there are no frames to be streamed here, then skip to the next round.
+          if (frames.length > 0) {
+            await streamRevealFrames(q.timeLimit, frames, controller.signal, c);
+          } else {
+            continue;
+          }
+        } else {
+          openQuestion();
+          await abortableDelay(q.timeLimit, controller.signal);
+        }
+
         //====================================================================//
 
         //============================= Round Outro ==========================//
@@ -777,6 +858,22 @@ function abortableDelay(ms: number, signal?: AbortSignal) {
       resolve();
     });
   });
+}
+
+async function streamRevealFrames(
+  totalMs: number,
+  frames: string[],
+  signal: AbortSignal,
+  callback: (f: string) => void,
+) {
+  const framesLength = frames.length;
+  const delayMs = totalMs / framesLength;
+
+  for (const frame of frames) {
+    if (signal.aborted) break;
+    callback(frame);
+    await abortableDelay(delayMs, signal);
+  }
 }
 
 type Processed = DistributiveOmit<ImageProcessRes, "status">;

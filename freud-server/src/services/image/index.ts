@@ -2,7 +2,7 @@ import {
   edgeDetectionResponse,
   ImageProcessReq,
   ImageProcessRes,
-  pixelationResponse,
+  revealResponseSchema,
 } from "../../schemas/image";
 import sharp from "sharp";
 
@@ -10,12 +10,11 @@ const CONTOUR_SERVICE_URL =
   process.env.CONTOUR_SERVICE_URL || "http://localhost:5000";
 
 export async function processImage(
-  imageFile: Express.Multer.File,
+  imageBuffer: Buffer,
   payload: ImageProcessReq["body"],
 ): Promise<ImageProcessRes> {
   // Use sharp for quick pre-processing before encoding and sending to the
   // contour service
-  const imageBuffer = imageFile.buffer;
   const compressedImage = await imagePreProcess(imageBuffer);
 
   let endPoint: string;
@@ -29,9 +28,10 @@ export async function processImage(
       mode: payload.algorithm,
     });
   } else {
-    endPoint = "/pixelate";
+    endPoint = "/reveal";
     body = JSON.stringify({
       image_data,
+      mode: payload.mode
     });
   }
 
@@ -49,7 +49,7 @@ export async function processImage(
   const parsedBody =
     payload.mode === "linarov"
       ? edgeDetectionResponse.safeParse(res)
-      : pixelationResponse.safeParse(res);
+      : revealResponseSchema.safeParse(res);
 
   if (parsedBody.error) {
     const zodErrors = parsedBody.error;

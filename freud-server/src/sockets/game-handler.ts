@@ -283,18 +283,31 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
     }
 
     case "configGeneralTrivia": {
-      const { roomId, categories, totalQuestions, difficulty } = payload;
+      const { roomId, categories, totalQuestions, formats, difficulty } =
+        payload;
 
-      const status = await gameService.loadGeneralTrivia(
+      const result = await gameService.loadGeneralTrivia(
         roomId,
         categories,
         totalQuestions,
+        formats,
         difficulty,
       );
 
-      if (!status) {
-        // TODO: Ideally, we return an error message to the user if
-        // someething unexpected happened
+      if (!result.ok) {
+        broadcastMessage({
+          type: "single",
+          socket,
+          message: {
+            type: "triviaConfigError",
+            payload: {
+              message:
+                result.reason === "empty"
+                  ? "No questions match that selection. Try more categories, formats, or difficulties."
+                  : "Something went wrong creating the trivia. Please try again.",
+            },
+          },
+        });
         return;
       }
 
@@ -405,7 +418,7 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
         }
       };
 
-      gameService.startGame(roomId, socket.playerId ?? "", broadcastCallback);
+      await gameService.startGame(roomId, socket.playerId ?? "", broadcastCallback);
       return;
     }
 

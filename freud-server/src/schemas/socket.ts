@@ -72,6 +72,8 @@ const gameMessageSchema = z.discriminatedUnion("type", [
       roomId: z.string(),
       totalQuestions: z.number(),
       categories: z.array(z.string()),
+      // empty / omitted = all formats (the "mix" case)
+      formats: z.array(z.enum(["text", "image", "rebus", "reveal"])).optional(),
       difficulty: z.enum(["EASY", "MEDIUM", "HARD", "MIX"]),
     }),
   }),
@@ -267,6 +269,12 @@ export type GameMessageRes =
       message: string;
     }
   | {
+      type: "triviaConfigError";
+      payload: {
+        message: string;
+      };
+    }
+  | {
       type: "pictionarySet";
       message: string;
     }
@@ -327,7 +335,7 @@ export type GameMessageRes =
   | {
       type: "imageReveal";
       payload: {
-        data: DistributiveOmit<ImageProcessRes, "status">;
+        data: DistributiveOmit<ImageProcessRes, "status"> | string;
       };
     }
   | {
