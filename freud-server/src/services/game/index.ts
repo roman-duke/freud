@@ -127,6 +127,8 @@ export const gameService = {
       round: room.round,
       users: roomPlayers,
       gameMode: room.gameMode,
+      gameFormat: room.gameFormat,
+      gameCategory: room.gameCategory,
       status: room.status,
       drawTime: room.drawTime,
       // This is a fragile element that we are currently using
@@ -405,8 +407,7 @@ export const gameService = {
         if (parsedClientQuestion.data.format === "reveal") {
           const reviewStyle = ["pixel", "blur"] as const;
           const randomizedReviewStyle =
-            reviewStyle[Math.floor(Math.random() * reviewStyle.length)] ??
-            "pixel";
+            reviewStyle[Math.floor(Math.random() * reviewStyle.length)]!;
 
           // Wrap potential throwables in a try/catch
           let frames: string[] = [];
@@ -549,7 +550,12 @@ export const gameService = {
               type: "roundWordLength",
               payload: {
                 drawTime: w.drawTime,
-                wordLength: w.word.length,
+                // One length per word so the client can render separated blank
+                // groups; trim/collapse whitespace to avoid zero-length words.
+                wordLengths: w.word
+                  .trim()
+                  .split(/\s+/)
+                  .map((seg) => seg.length),
               },
             },
             {

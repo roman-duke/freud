@@ -256,6 +256,10 @@ export type GameMessageRes =
         roomCode: string;
         users: Player[];
         round: number;
+        // Update this typing later
+        gameCategory: string;
+        gameFormat: string;
+        gameMode: string;
       };
     }
   | {
@@ -354,7 +358,9 @@ type QuestionRound = {
 
 type WordQuestionRound = {
   drawTime: number;
-  wordLength: number;
+  // Per-word character counts, e.g. "Albert Einstein" -> [6, 8]. Preserves the
+  // word boundaries a single total length would collapse.
+  wordLengths: number[];
 };
 
 type WordRound = {

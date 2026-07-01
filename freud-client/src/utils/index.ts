@@ -58,6 +58,30 @@ export function toOrdinal(n: number): string {
   }
 }
 
+// Tie-aware "standard competition ranking" (1224): players with equal scores
+// share the same rank, and the next distinct score skips accordingly.
+//   scores [100, 100, 50, 40]  ->  ranks [1, 1, 3, 4]
+// Returns a map of playerId -> rank. Input order doesn't matter.
+export function computeRanks(
+  players: { id: string; score: number }[],
+): Map<string, number> {
+  const sorted = [...players].sort((a, b) => b.score - a.score);
+  const ranks = new Map<string, number>();
+
+  sorted.forEach((player, i) => {
+    const prev = sorted[i - 1];
+    // Same score as the player above -> inherit their rank; otherwise the rank
+    // is this player's 1-based position (which is what creates the gap on ties).
+    if (prev && player.score === prev.score) {
+      ranks.set(player.id, ranks.get(prev.id)!);
+    } else {
+      ranks.set(player.id, i + 1);
+    }
+  });
+
+  return ranks;
+}
+
 export function extractGameCode(input: string): string {
   try {
     const url = new URL(input);

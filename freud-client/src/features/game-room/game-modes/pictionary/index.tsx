@@ -14,7 +14,7 @@ export function PictionaryMode() {
     useRoom();
   const { pauseAudio } = useMusicTheme();
 
-  const [roundWordLength, setRoundWordLength] = useState<number>(0);
+  const [roundWordLengths, setRoundWordLengths] = useState<number[]>([]);
   const [roundWord, setRoundWord] = useState<string | null>(null);
 
   const [roundIntroTime, setRoundIntroTime] = useState<number>(0);
@@ -47,7 +47,7 @@ export function PictionaryMode() {
         setRoundWord(data.payload.word);
         setGameplayState("guessWord");
       } else if (data.type === "roundWordLength") {
-        setRoundWordLength(data.payload.wordLength);
+        setRoundWordLengths(data.payload.wordLengths);
       } else if (data.type === "playerDrawing") {
         // Track the current drawer so the canvas/tools gate on them
         setCurrentDrawerId(data.payload.playerId);
@@ -80,7 +80,7 @@ export function PictionaryMode() {
           setPlayState={setGameplayState}
           introTime={roundIntroTime}
           outroTime={roundOutroTime}
-          currentWordLength={roundWordLength}
+          wordSegments={roundWordLengths}
           correctWord={roundWord}
         />
       )}

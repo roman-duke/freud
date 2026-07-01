@@ -10,6 +10,7 @@ export function Player({
   username,
   avatarIdx,
   score,
+  rank,
   hostParticipating,
   chatMessage,
 }: {
@@ -19,6 +20,8 @@ export function Player({
   username: string;
   avatarIdx: number;
   score: number;
+  // null for a non-participating host (no score, no rank)
+  rank: number | null;
   hostParticipating: boolean;
   chatMessage?: ChatMessage;
 }) {
@@ -41,7 +44,7 @@ export function Player({
       ref={ref}
       className={`relative flex items-center justify-between gap-x-3 bg-surface-2 px-2 md:px-3 py-1 md:py-1 pixel-border ${isMyself ? "text-cyan-600" : ""}`}
     >
-      <span>#1</span>
+      <span>{rank !== null ? `#${rank}` : ""}</span>
 
       <div className="flex flex-col flex-1">
         <span className="text-sm md:text-base leading-3">

@@ -16,8 +16,14 @@ function useJoinRoom() {
   const [invalidCode, setInvalidCode] = useState(false);
   const [joinRejected, setJoinRejected] = useState(false);
   const { myself, setRoomPlayers, setHostId } = usePlayers();
-  const { roomCode, setRoomCode, setRoomState, setGameMode } =
-    useRoom();
+  const {
+    roomCode,
+    setRoomCode,
+    setRoomState,
+    setGameMode,
+    setGameCategory,
+    setGameFormat,
+  } = useRoom();
 
   const createOrJoinGame = () => {
     if (!enabled) return;
@@ -90,6 +96,8 @@ function useJoinRoom() {
 
         // Update the gameMode and the roomState as received from the server
         setGameMode(data.payload.gameMode);
+        setGameCategory(data.payload.gameCategory);
+        setGameFormat(data.payload.gameFormat);
 
         setRoomState(() => {
           if (data.payload.status === "idle") {

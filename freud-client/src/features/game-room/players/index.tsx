@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRoom } from "@/app/context/room-context";
 import { usePlayers } from "@/app/context/player-context";
 import { useChat } from "@/app/context/chat-context";
+import { computeRanks } from "@/utils";
 
 export function PlayersList() {
   const { messages } = useChat();
@@ -18,6 +19,17 @@ export function PlayersList() {
   const endIdx = activePage * maxP + maxP;
 
   const lastMessage = messages.filter((m) => m.type === "userMessage").at(-1);
+
+  // Rank is computed over the whole roster (not just the visible page). When the
+  // host isn't participating (non-general categories) they hold no score, so we
+  // leave them out of the ranking and their badge stays blank.
+  const hostParticipating = gameCategory === "general";
+  const ranks = computeRanks(
+    (hostParticipating
+      ? roomPlayers
+      : roomPlayers.filter((p) => p.id !== hostId)
+    ).map((p) => ({ id: p.id, score: p.score ?? 0 })),
+  );
 
   useEffect(() => {
     if (isMobile) return;
@@ -58,8 +70,9 @@ export function PlayersList() {
           username={player.username}
           avatarIdx={player.avatarId}
           score={player.score ?? 0}
+          rank={ranks.get(player.id) ?? null}
           isHost={hostId === player.id}
-          hostParticipating={gameCategory === "general"}
+          hostParticipating={hostParticipating}
           chatMessage={
             lastMessage?.playerId === player.id && !isMobile
               ? lastMessage

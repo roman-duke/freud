@@ -31,7 +31,7 @@ export function PictionaryGameplay({
   introTime,
   // outroTime,
   currentRound,
-  currentWordLength,
+  wordSegments,
   correctWord,
 }: {
   playState: "round" | "guessWord" | "answerReveal";
@@ -42,7 +42,7 @@ export function PictionaryGameplay({
   outroTime: number;
   currentRound: number;
   correctWord: string | null;
-  currentWordLength: number;
+  wordSegments: number[];
 }) {
   const { myself, roomPlayers } = usePlayers();
   const { setMessages } = useChat();
@@ -758,7 +758,7 @@ export function PictionaryGameplay({
         )}
 
         <WordBlanks
-          length={currentWordLength}
+          segments={wordSegments}
           correctWord={correctWord ?? "Balablu!"}
           shouldShow={playState === "answerReveal"}
         />

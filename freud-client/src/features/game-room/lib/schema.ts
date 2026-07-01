@@ -76,7 +76,7 @@ export const pictionaryConfigSchema = z.object({
       z
         .string()
         .min(1, { error: "Custom word option can not be empty" })
-        .max(12, { error: "One of the custom words is too long :(" }),
+        .max(20, { error: "One of the custom words is too long :(" }),
     )
     .min(3)
     .max(6),

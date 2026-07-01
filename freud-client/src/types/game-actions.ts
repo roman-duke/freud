@@ -172,7 +172,9 @@ type RoundWordQuestion = {
   type: "roundWordLength";
   payload: {
     drawTime: number;
-    wordLength: number;
+    // Per-word character counts, e.g. "Albert Einstein" -> [6, 8]. Preserves the
+    // word boundaries a single total length would collapse.
+    wordLengths: number[];
   };
 };
 
@@ -220,6 +222,8 @@ export type AppMessageRes =
         users: Player[];
         round: number;
         gameMode: GameModeType | null;
+        gameFormat: FormatType | null;
+        gameCategory: CategoryType | null;
         status: "idle" | "active" | "finished";
         drawTime: number;
         currentDrawerId: string;

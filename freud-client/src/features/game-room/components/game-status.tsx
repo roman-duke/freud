@@ -101,9 +101,11 @@ function Timer() {
 
   useEffect(() => {
     if (timeCount > 0) {
-      // Play the sound when timer gets to 10
+      // Play the sound when timer gets to 10. Track the source so a later
+      // stop("tickTock") on roundOutro can actually halt it — an untracked
+      // source can't be stopped and would ring out past the round's end.
       if (timeCount === 10) {
-        play("tickTock");
+        play("tickTock", { shouldTrack: true });
       }
 
       timeoutRef.current = setTimeout(decreaseTime, 1000);
@@ -114,13 +116,23 @@ function Timer() {
 
   useEffect(() => {
     return subscribe((data) => {
-      if (data.type === "roundQuestion") {
-        const maxTime = data.payload.question.timeLimit / 1000;
+      if (data.type === "roundQuestion" || data.type === "roundWord") {
+        let maxTime = 0;
+        if (data.type === "roundQuestion") {
+          maxTime = data.payload.question.timeLimit / 1000;
+        } else {
+          maxTime = data.payload.drawTime / 1000;
+        }
         setTimeCount(maxTime);
       } else if (data.type === "roundOutro") {
         // Stop the tick tock if the round is over (by natural means or by everyone answering on time)
         stop("tickTock");
         clearTimeout(timeoutRef.current);
+        // Reset to 0 rather than leaving the count frozen. The outro lands right
+        // on top of the final "1 -> 0" tick and clearTimeout would otherwise
+        // cancel it, stranding the display at "01". Driving it to 0 also means
+        // the next round always sets 0 -> maxTime (no equal-value bailout).
+        setTimeCount(0);
       }
     });
   }, [subscribe]);
@@ -135,7 +147,7 @@ function Timer() {
       <img src={Clock} className="size-8 md:size-10 animate-jitter" />
 
       <div className="flex items-center justify-center absolute size-5 md:size-6.5 translate-x-px translate-y-px rounded-full bg-white text-sm md:text-base">
-        {pad(timeCount)}
+        {timeCount > 0 ? pad(timeCount) : ":"}
       </div>
     </div>
   );
