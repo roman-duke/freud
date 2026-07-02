@@ -125,8 +125,11 @@ function MusicThemeProvider({
 
   const resumeAudioLoop = () => {
     if (isPlayingRef.current) return;
-    isPlayingRef.current = true;
-    playOnce();
+
+    if (bufferRef.current) {
+      isPlayingRef.current = true;
+      playOnce();
+    }
   };
 
   const pauseAudio = () => {

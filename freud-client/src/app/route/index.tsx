@@ -11,18 +11,44 @@ import { useChat } from "@/app/context/chat-context";
 import { NotificationModal } from "@/components/ui/notification-modal";
 import { images as sprites } from "@/lib";
 import { useRoom } from "../context/room-context";
+import { useMusicTheme } from "../context/home-theme";
+import { unlock } from "@/features/home/hooks/sound-effects";
 
 function Route() {
   const { myself } = usePlayers();
-  const { setRoomCode } = useRoom();
+  const { roomState, setRoomCode } = useRoom();
   const { clearMessages } = useChat();
   const { status, send, subscribe } = useWS();
   const { route, setRoute } = usePesudoRoute();
+  const { resumeAudioLoop } = useMusicTheme();
   const [disconnectReason, setDisconnectReason] = useState<
     "connectionLost" | "serverDown" | null
   >(null);
   const disconnectTimerRef = useRef<number | undefined>(undefined);
   const wasDisconnectedRef = useRef(false);
+
+  // Based on the current implementation, this is necessary to prevent
+  // the stale closure bug with the roomState state variable
+  const roomStateRef = useRef(roomState);
+  roomStateRef.current = roomState;
+
+  useEffect(() => {
+    const audioLoop = () => {
+      if (roomStateRef.current !== "active") {
+        resumeAudioLoop();
+      }
+    };
+    // Unlock and start the background music loop on user click
+    document.addEventListener("click", audioLoop);
+
+    // Also, unlock all the sound effects on click
+    document.addEventListener("click", unlock);
+
+    return () => {
+      document.removeEventListener("click", unlock);
+      document.removeEventListener("click", audioLoop);
+    };
+  }, []);
 
   useEffect(() => {
     return subscribe((data) => {

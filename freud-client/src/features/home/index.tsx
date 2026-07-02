@@ -6,8 +6,6 @@ import { usePlayers } from "@/app/context/player-context";
 import { usePesudoRoute } from "@/app/context/pseudo-route-context";
 import { getRandomUsername, uuid as uuidv4 } from "@/utils";
 import EnteringRoom from "./components/loading-state";
-import { useMusicTheme } from "@/app/context/home-theme";
-import { unlock } from "./hooks/sound-effects";
 import { useJoinRoom } from "@/hooks/join-room";
 import { useRoom } from "@/app/context/room-context";
 import {
@@ -16,21 +14,6 @@ import {
 } from "@/components/ui/notification-modal";
 
 export default function Home() {
-  const { resumeAudioLoop } = useMusicTheme();
-
-  useEffect(() => {
-    // Unlock and start the background music loop on user click
-    document.addEventListener("click", resumeAudioLoop);
-
-    // Also, unlock all the sound effects on click
-    document.addEventListener("click", unlock);
-
-    return () => {
-      document.removeEventListener("click", unlock);
-      document.removeEventListener("click", resumeAudioLoop);
-    };
-  }, []);
-
   return (
     <>
       <Menu />
