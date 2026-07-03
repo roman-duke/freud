@@ -481,6 +481,44 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
       return;
     }
 
+    case "requestRoundState": {
+      // A late joiner has mounted into an active room and wants the in-flight
+      // question. 
+      const roundState = gameService.getResyncQuestion(payload.roomId);
+      if (!roundState) return;
+
+      broadcastMessage({
+        type: "single",
+        socket,
+        message: {
+          type: "roundQuestion",
+          payload: {
+            question: roundState.question,
+            remainingMs: roundState.remainingMs,
+          },
+        },
+      });
+
+      // For a reveal question, follow up with the frame the room is currently
+      // showing so the joiner isn't staring at an empty media box until the
+      // next live frame lands. Reuses the same imageReveal message the client
+      // already consumes mid-stream.
+      if (roundState.revealFrame) {
+        broadcastMessage({
+          type: "single",
+          socket,
+          message: {
+            type: "imageReveal",
+            payload: {
+              data: roundState.revealFrame,
+            },
+          },
+        });
+      }
+
+      return;
+    }
+
     case "startImageReveal": {
       const revealCallback = (
         data: DistributiveOmit<ImageProcessRes, "status">,

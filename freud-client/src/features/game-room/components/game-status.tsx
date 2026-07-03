@@ -119,7 +119,10 @@ function Timer() {
       if (data.type === "roundQuestion" || data.type === "roundWord") {
         let maxTime = 0;
         if (data.type === "roundQuestion") {
-          maxTime = data.payload.question.timeLimit / 1000;
+          // A late-joiner resync carries remainingMs so the countdown resumes
+          // partway through; a normal round start omits it and uses the full limit.
+          const ms = data.payload.remainingMs ?? data.payload.question.timeLimit;
+          maxTime = Math.ceil(ms / 1000);
         } else {
           maxTime = data.payload.drawTime / 1000;
         }

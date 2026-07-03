@@ -235,7 +235,9 @@ export type Room = {
   // Number of full draw cycles (everyone draws once per cycle) for turn-based
   // "general" Draw & Guess. Unused by personal/trivia.
   targetCycles: number;
-  processedImage?: ProcessedImage;
+  // `| undefined` so it can be explicitly cleared between reveal rounds under
+  // exactOptionalPropertyTypes (a stale image must never resync to a joiner).
+  processedImage?: ProcessedImage | undefined;
 
   // I think the "idle" state should represent the initial case where a host just created a room
   // The "active" state should represent when the game session is currently ongoing

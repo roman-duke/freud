@@ -4,7 +4,11 @@ import { fetchQuestions } from "../../db/questions";
 import { ImageProcessRes } from "../../schemas/image";
 import { CreateHost, CreatePlayer } from "../../schemas/player";
 import { clientQuestionSchema, Question } from "../../schemas/question";
-import { DistributiveOmit, GameMessageRes } from "../../schemas/socket";
+import {
+  DistributiveOmit,
+  GameMessageRes,
+  QuestionAnswer,
+} from "../../schemas/socket";
 import { SingleDrawGroup } from "../../schemas/stroke";
 import * as GameState from "../../state";
 import { Room } from "../../state";
@@ -288,6 +292,46 @@ export const gameService = {
 
     return GameState.getQuestion(currRound, roomId);
   },
+  // This gets the catch-up question for a late joiner with the time remaining
+  // If the gradeWindow has been exceeded, then basically do nothing. The client
+  // just waits for the next round to start.
+  getResyncQuestion: (roomId: string) => {
+    const room = GameState.getRoom(roomId);
+    if (!room || room.status !== "active") return null;
+
+    const q = gameService.getRoundQuestion(roomId);
+    const parsedClientQuestion = clientQuestionSchema.safeParse(q);
+    if (!q || !parsedClientQuestion.success) return null;
+
+    const remainingMs = room.endAt - Date.now();
+    if (remainingMs <= 0) return null;
+
+    // Reveal questions withhold the imageUrl and render purely from streamed
+    // frames, so a joiner needs the frame the room is currently on — otherwise
+    // they'd see an empty media box. We calculate how much time has elapsed and
+    // use that to figure out the current frame that the rest of the room sees.
+    let revealFrame: string | undefined;
+    const processed = room.processedImage;
+    if (parsedClientQuestion.data.format === "reveal" && processed) {
+      const frames =
+        processed.mode === "pixel"
+          ? processed.pixel_images
+          : processed.mode === "blur"
+            ? processed.blur_images
+            : [];
+
+      if (frames.length > 0) {
+        const elapsed = Date.now() - room.startAt;
+        const idx = Math.min(
+          frames.length - 1,
+          Math.floor((elapsed / q.timeLimit) * frames.length),
+        );
+        revealFrame = frames[idx];
+      }
+    }
+
+    return { question: parsedClientQuestion.data, remainingMs, revealFrame };
+  },
   nextRound: (roomId: string) => {
     const room = GameState.getRoom(roomId);
     if (!room) return;
@@ -409,6 +453,9 @@ export const gameService = {
           const randomizedReviewStyle =
             reviewStyle[Math.floor(Math.random() * reviewStyle.length)]!;
 
+          // Drop any prior round's frames up front.
+          GameState.updateRoom({ id: roomId, processedImage: undefined });
+
           // Wrap potential throwables in a try/catch
           let frames: string[] = [];
           try {
@@ -425,6 +472,11 @@ export const gameService = {
                 : p.mode === "blur"
                   ? p.blur_images
                   : [];
+
+            // Store the processed image so that we can easily review it later
+            // on. This would exactly come in handy when we wish to send the image
+            // to a late joiner.
+            gameService.storeProcessedImage(roomId, p);
           } catch (err) {
             console.error(
               `Reveal processing failed for room ${roomId}; running a plain round instead:`,
@@ -460,7 +512,7 @@ export const gameService = {
         broadcastCallback({
           type: "roundOutro",
           payload: {
-            question: q,
+            qAnswer: toQuestionAnswer(q),
             mode: "trivia",
             players: gameService.getPlayers(roomId),
           },
@@ -848,6 +900,21 @@ export const gameService = {
   },
   //===================== Image Reveal service actions ====================//
 };
+
+// Trims a full question down to the answer-reveal payload. The per-branch
+// switch is deliberate: reading q.type / q.answer into a fresh object literal
+// would widen them independently and sever the discriminated-union link between
+// them, so narrowing here keeps each returned shape assignable to one branch.
+function toQuestionAnswer(q: Question): QuestionAnswer {
+  switch (q.type) {
+    case "multipleChoice":
+      return { type: q.type, answer: q.answer, imageUrl: q.imageUrl };
+    case "fillInBlank":
+      return { type: q.type, answer: q.answer, imageUrl: q.imageUrl };
+    case "T/F":
+      return { type: q.type, answer: q.answer, imageUrl: q.imageUrl };
+  }
+}
 
 // Not sure where to place these "yet"
 

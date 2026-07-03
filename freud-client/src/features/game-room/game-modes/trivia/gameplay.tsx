@@ -2,7 +2,7 @@ import { usePlayers } from "@/app/context/player-context";
 import { useRoom } from "@/app/context/room-context";
 import { useWS } from "@/app/context/socket-context";
 import { play } from "@/features/home/hooks/sound-effects";
-import type { DistributiveOmit } from "@/types/game-actions";
+import type { DistributiveOmit, QuestionAnswer } from "@/types/game-actions";
 import {
   type Dispatch,
   type SetStateAction,
@@ -11,7 +11,7 @@ import {
   useMemo,
 } from "react";
 import { RoundTransition } from "../../components/round-transition";
-import type { QuestionAnswer, Question } from "../../lib/schema";
+import type { Question } from "../../lib/schema";
 import { AnswerReveal } from "./answer-reveal";
 import { FillInBlankQuestion } from "./questions/fill-in-blank";
 import { MultipleChoiceQuestion } from "./questions/multiple-choice";
@@ -50,7 +50,7 @@ export function TriviaGameplay({
   // reveal questions actually don't carry an image during the reveal process
   // but we shall reserve a space for an image to be rendered because images would
   // be streamed to the client by the server
-  const hasImage = currentQuestion?.format !== "text";
+  const hasImage = currentQuestion && currentQuestion.format !== "text";
 
   // reveal questions have their imageUrl withheld and instead receive the
   // progressively-clearer frames streamed over the socket; image / rebus
@@ -149,7 +149,11 @@ export function TriviaGameplay({
       {playState === "answerReveal" && currentQuestion && questionSolution && (
         <div className="flex flex-col items-center space-y-2 p-5">
           {/* show the last (clearest) streamed frame / static image with the answer */}
-          {hasImage && <QuestionImage src={mediaSrc} />}
+          {hasImage && (
+            <QuestionImage
+              src={questionSolution.imageUrl ?? null}
+            />
+          )}
           <AnswerReveal question={currentQuestion} answer={questionSolution} />
         </div>
       )}

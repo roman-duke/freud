@@ -1,5 +1,5 @@
-import type { DistributiveOmit } from "@/types/game-actions";
-import type { Question, QuestionAnswer } from "../../lib/schema";
+import type { DistributiveOmit, QuestionAnswer } from "@/types/game-actions";
+import type { Question } from "../../lib/schema";
 
 export function AnswerReveal({
   question,

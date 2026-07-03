@@ -2,9 +2,9 @@ import { usePlayers } from "@/app/context/player-context";
 import { useRoom } from "@/app/context/room-context";
 import { useWS } from "@/app/context/socket-context";
 import { play } from "@/features/home/hooks/sound-effects";
-import type { DistributiveOmit } from "@/types/game-actions";
+import type { DistributiveOmit, QuestionAnswer } from "@/types/game-actions";
 import { useState, useEffect } from "react";
-import type { Question, QuestionAnswer } from "../../lib/schema";
+import type { Question } from "../../lib/schema";
 import { TriviaGameplay } from "./gameplay";
 import { PersonalTriviaSetup } from "./setup/personal-trivia";
 import { GeneralTriviaSetup } from "./setup/general-trivia";
@@ -60,27 +60,10 @@ export function TriviaMode() {
         setRoomPlayers([...data.payload.players]);
 
         if (data.payload.mode !== "trivia") return;
-        const questionWithAnswer = data.payload.question;
+        const qA = data.payload.qAnswer;
 
         // Hmmm, this seems really really messy
-        setQSolution(() => {
-          if (questionWithAnswer.type === "multipleChoice") {
-            return {
-              type: "multipleChoice",
-              answer: questionWithAnswer.answer,
-            };
-          } else if (questionWithAnswer.type === "T/F") {
-            return {
-              type: "T/F",
-              answer: questionWithAnswer.answer,
-            };
-          } else {
-            return {
-              type: "fillInBlank",
-              answer: questionWithAnswer.answer,
-            };
-          }
-        });
+        setQSolution(qA);
         setGameplayState("answerReveal");
       } else if (data.type === "gameOver") {
         setRoomState("finished");

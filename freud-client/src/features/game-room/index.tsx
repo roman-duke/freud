@@ -15,15 +15,17 @@ import { PictionaryMode } from "./game-modes/pictionary";
 
 export default function GameRoom() {
   const gameRoomRef = useRef<HTMLDivElement | null>(null);
-  const { subscribe } = useWS();
+  const { send, subscribe } = useWS();
   const {
-    setMaxPlayers,
-    setRoomState,
+    round,
+    roomCode,
     setRound,
-    setGameCategory,
-    setGameFormat,
-    setGameMode,
     setIsMobile,
+    setGameMode,
+    setRoomState,
+    setMaxPlayers,
+    setGameFormat,
+    setGameCategory,
   } = useRoom();
   const { setRoomPlayers } = usePlayers();
 
@@ -47,6 +49,22 @@ export default function GameRoom() {
       }
     });
   }, [subscribe]);
+
+  useEffect(() => {
+    // If the game room component has mounted and the round state does not read 0,
+    // then it means this is a late join. In that case, we request for latest question
+    if (round !== 0) {
+      send({
+        type: "game",
+        body: {
+          type: "requestRoundState",
+          payload: {
+            roomId: roomCode,
+          },
+        },
+      });
+    }
+  }, []);
 
   // Register resize observer callback and also play the sound effect
   // for joining a room

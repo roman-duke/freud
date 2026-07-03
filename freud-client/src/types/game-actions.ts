@@ -117,6 +117,14 @@ export type GameActions =
       payload: {
         roomId: string;
       };
+    }
+  | {
+      // Sent by a late joiner that wishes to get the current
+      // state of question so as to catch-up mid round.
+      type: "requestRoundState";
+      payload: {
+        roomId: string;
+      };
     };
 
 // Message requests via the web socket
@@ -153,7 +161,7 @@ type PictionaryOutro = {
 
 type TriviaOutro = {
   mode: "trivia";
-  question: QuestionWithAnswer;
+  qAnswer: QuestionAnswer;
 };
 
 type RoundOutro = {
@@ -343,9 +351,14 @@ type QuestionRound = {
   // roundStartDelay: number;
   // roundEndDelay: number;
   question: DistributiveOmit<Question, "answer" | "hint">;
+  // Present only when replaying an in-flight question to a late joiner. The
+  // client resumes its display timer from this rather than the full timeLimit.
+  remainingMs?: number;
 };
 
-type QuestionWithAnswer = RemoveNullish<Question>;
+export type QuestionAnswer = RemoveNullish<
+  DistributivePick<Question, "answer" | "imageUrl" | "type">
+>;
 
 type WordRound = {
   drawTime: number;
@@ -355,6 +368,10 @@ type WordRound = {
 // Utility Type
 export type DistributiveOmit<T, K extends PropertyKey> = T extends T
   ? Omit<T, K>
+  : never;
+
+export type DistributivePick<T, K extends keyof T> = T extends T
+  ? Pick<T, K>
   : never;
 
 export type RemoveNullish<T> = {

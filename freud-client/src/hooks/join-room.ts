@@ -18,11 +18,12 @@ function useJoinRoom() {
   const { myself, setRoomPlayers, setHostId } = usePlayers();
   const {
     roomCode,
+    setRound,
     setRoomCode,
-    setRoomState,
     setGameMode,
-    setGameCategory,
+    setRoomState,
     setGameFormat,
+    setGameCategory,
   } = useRoom();
 
   const createOrJoinGame = () => {
@@ -98,6 +99,9 @@ function useJoinRoom() {
         setGameMode(data.payload.gameMode);
         setGameCategory(data.payload.gameCategory);
         setGameFormat(data.payload.gameFormat);
+
+        // Update the current round
+        setRound(data.payload.round + 1);
 
         setRoomState(() => {
           if (data.payload.status === "idle") {

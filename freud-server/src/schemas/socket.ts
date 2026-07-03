@@ -126,6 +126,14 @@ const gameMessageSchema = z.discriminatedUnion("type", [
       roomId: z.string(),
     }),
   }),
+  z.object({
+    // Sent by a late joiner once it has mounted into an active game room, to
+    // pull the in-flight round so it can catch up mid-round.
+    type: z.literal("requestRoundState"),
+    payload: z.object({
+      roomId: z.string(),
+    }),
+  }),
 ]);
 
 export type GameMessageReq = z.infer<typeof gameMessageSchema>;
@@ -198,9 +206,14 @@ type PictionaryOutro = {
   word: string;
 };
 
+export type QuestionAnswer = DistributivePick<
+  Question,
+  "answer" | "imageUrl" | "type"
+>;
+
 type TriviaOutro = {
   mode: "trivia";
-  question: Question;
+  qAnswer: QuestionAnswer;
 };
 
 export type RoundOutro = {
@@ -354,6 +367,9 @@ type QuestionRound = {
   // roundStartDelay: number;
   // roundEndDelay: number;
   question: DistributiveOmit<Question, "answer" | "hint">;
+  // Present only when replaying an in-flight question to a late joiner. The
+  // client resumes its display timer from this rather than the full timeLimit.
+  remainingMs?: number;
 };
 
 type WordQuestionRound = {
@@ -375,4 +391,8 @@ type WordHint = {
 // Utility Type
 export type DistributiveOmit<T, K extends PropertyKey> = T extends T
   ? Omit<T, K>
+  : never;
+
+export type DistributivePick<T, K extends keyof T> = T extends T
+  ? Pick<T, K>
   : never;
