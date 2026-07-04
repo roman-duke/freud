@@ -84,7 +84,7 @@ export function PictionaryGameplay({
 
   const canvasDefaults = {
     color: 0,
-    lineWidth: 12,
+    lineWidth: 8,
     drawingMode: "brush",
   } as const;
 
@@ -390,8 +390,17 @@ export function PictionaryGameplay({
         const color = PAINT_COLORS[s.command[1]];
         ctx.strokeStyle = `rgba(${color[0]}, ${color[1]}, ${color[2]}, ${color[3]})`;
       }
-      ctx.lineTo(s.command[3], s.command[4]);
-      ctx.lineTo(s.command[5], s.command[6]);
+
+      const [x1, x2, y1, y2] = [
+        s.command[3],
+        s.command[5],
+        s.command[4],
+        s.command[6],
+      ];
+
+      ctx.lineTo(x1, y1);
+      // Temporary fix for dots on mobile
+      ctx.lineTo(x2 + (x1 === x2 ? 0.01 : 0), y2 + (y1 === y2 ? 0.01 : 0));
       ctx.stroke();
     } else {
       floodFill(canvasElem, s.command[1], [s.command[2], s.command[3]]);

@@ -120,7 +120,7 @@ function RoomSettings({ onBack }: { onBack: () => void }) {
   const increaseMaxPlayers = () => {
     const parsedVal = parseInt(maxPlayers);
     if (isNaN(parsedVal)) return;
-    const val = (parsedVal !== 12 ? parsedVal + 1 : parsedVal).toString();
+    const val = (parsedVal !== 20 ? parsedVal + 1 : parsedVal).toString();
     setMaxPlayers(val);
     triggerSocketSend(val);
   };
@@ -141,11 +141,11 @@ function RoomSettings({ onBack }: { onBack: () => void }) {
   const handleInputBlur = () => {
     const maxPlayersNum = Number(maxPlayers);
 
-    if (maxPlayersNum >= 2 && maxPlayersNum <= 12) {
+    if (maxPlayersNum >= 2 && maxPlayersNum <= 20) {
       return;
     }
 
-    setMaxPlayers(clamp(maxPlayersNum, 2, 12).toString());
+    setMaxPlayers(clamp(maxPlayersNum, 2, 20).toString());
   };
 
   return (
@@ -163,7 +163,7 @@ function RoomSettings({ onBack }: { onBack: () => void }) {
           <input
             type="number"
             min={2}
-            max={12}
+            max={20}
             value={maxPlayers}
             onChange={handleMaxPlayersInput}
             onBlur={handleInputBlur}

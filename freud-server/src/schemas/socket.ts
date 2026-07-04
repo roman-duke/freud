@@ -36,7 +36,7 @@ const gameMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("updateMaxPlayers"),
     payload: z.object({
       roomId: z.string(),
-      maxPlayers: z.number().min(2).max(12),
+      maxPlayers: z.number().min(2).max(20),
     }),
   }),
   z.object({
