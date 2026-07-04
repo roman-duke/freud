@@ -613,10 +613,6 @@ export const gameService = {
                   .map((seg) => seg.length),
               },
             },
-            {
-              kind: "exclude",
-              playerIds: [currentDrawerId],
-            },
           );
 
           await abortableDelay(w.drawTime, turnController.signal);

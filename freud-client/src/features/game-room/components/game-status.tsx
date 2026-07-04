@@ -116,7 +116,7 @@ function Timer() {
 
   useEffect(() => {
     return subscribe((data) => {
-      if (data.type === "roundQuestion" || data.type === "roundWord" || data.type === "roundWordLength") {
+      if (data.type === "roundQuestion" || data.type === "roundWordLength") {
         let maxTime = 0;
         if (data.type === "roundQuestion") {
           // A late-joiner resync carries remainingMs so the countdown resumes
