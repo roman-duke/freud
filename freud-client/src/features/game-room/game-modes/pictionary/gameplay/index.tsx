@@ -717,9 +717,6 @@ export function PictionaryGameplay({
           automaticTrace(pImage);
         }
       } else if (data.type === "playerDrawing") {
-        // Kick off the per-turn beat. The drawer already has the word (via
-        // `roundWord`); guessers learn who's up. A fresh nonce remounts the
-        // overlay so its dismiss timer restarts each turn.
         setTurnIntro(data.payload.delay);
       }
     });
@@ -808,7 +805,7 @@ export function PictionaryGameplay({
           </div>
         )}
 
-        {isDrawer && (
+        {!isDrawer && (
           <WordBlanks
             segments={wordSegments}
             correctWord={correctWord ?? "Balablu!"}

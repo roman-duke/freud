@@ -19,7 +19,6 @@ export function TurnIntro({
   delay: number;
   onDone: () => void;
 }) {
-
   useEffect(() => {
     const timer = setTimeout(onDone, delay);
     return () => clearTimeout(timer);
@@ -27,8 +26,6 @@ export function TurnIntro({
 
   if (isDrawer) {
     const revealWord = word ?? "";
-    // Personal mode: the host draws every round, so "YOUR TURN!" (which implies
-    // a rotation) doesn't fit — lead with the action instead.
     const headline = isPersonal ? "TIME TO DRAW!" : "YOUR TURN!";
     return (
       <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-y-8 bg-white text-center">
@@ -47,7 +44,7 @@ export function TurnIntro({
             Your word is
           </span>
           <span
-            className="inline-block overflow-hidden whitespace-nowrap border-r-4 border-accent mx-auto text-4xl md:text-6xl font-bold tracking-wide text-[#1A1A1A]"
+            className="inline-block overflow-hidden whitespace-nowrap border-r-4 border-accent mx-auto text-2xl md:text-6xl font-bold tracking-wide text-[#1A1A1A]"
             style={{
               animation: `word-reveal 0.8s steps(${Math.max(
                 revealWord.length,
