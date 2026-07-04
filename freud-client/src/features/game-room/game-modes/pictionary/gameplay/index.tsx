@@ -797,11 +797,13 @@ export function PictionaryGameplay({
           </div>
         )}
 
-        <WordBlanks
-          segments={wordSegments}
-          correctWord={correctWord ?? "Balablu!"}
-          shouldShow={playState === "answerReveal"}
-        />
+        {isDrawer && (
+          <WordBlanks
+            segments={wordSegments}
+            correctWord={correctWord ?? "Balablu!"}
+            shouldShow={playState === "answerReveal"}
+          />
+        )}
 
         {turnIntro && (
           <TurnIntro
