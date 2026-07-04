@@ -13,6 +13,7 @@ import { useWS } from "@/app/context/socket-context";
 import { useChat } from "@/app/context/chat-context";
 import { usePlayers } from "@/app/context/player-context";
 import { play } from "@/features/home/hooks/sound-effects";
+import { useMusicTheme } from "@/app/context/home-theme";
 
 type SetupStep = "mode" | "category" | "format";
 
@@ -20,6 +21,7 @@ export function GameSetup() {
   const { copyRoomLink } = useChat();
   const { myself } = usePlayers();
   const { send, subscribe } = useWS();
+  const { pauseAudio } = useMusicTheme();
   const {
     gameMode,
     setGameMode,
@@ -143,6 +145,7 @@ export function GameSetup() {
     return subscribe((data) => {
       if (data.type === "roundIntro") {
         setRound(data.payload.round + 1);
+        pauseAudio();
         // Route the user to the active gameplay once the room state changes
         if (myRole === "player") {
           setRoomState("active");
