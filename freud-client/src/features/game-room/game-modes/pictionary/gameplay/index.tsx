@@ -624,7 +624,7 @@ export function PictionaryGameplay({
         batchPointsToSegment(coord.x, coord.y);
 
         ctx.moveTo(coord.x, coord.y);
-        ctx.lineTo(coord.x, coord.y);
+        ctx.lineTo(coord.x + 0.01, coord.y + 0.01);
         ctx.stroke();
       } else {
         // If in fill mode, then apply a fill to the enclosed area
