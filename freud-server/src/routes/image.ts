@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type RequestHandler } from "express";
 import multer from "multer";
 import { processImage } from "../services/image";
 import { validate } from "../middleware";
@@ -15,9 +15,34 @@ const fileUpload = multer({
 
 const imageRouter = Router();
 
+// Wraps multer's single-file middleware so its errors — surface as clean JSON
+// rather than falling through to the default HTML error page.
+function uploadSingle(field: string): RequestHandler {
+  const upload = fileUpload.single(field);
+
+  return (req, res, next) => {
+    upload(req, res, (err: unknown) => {
+      if (err instanceof multer.MulterError) {
+        const tooLarge = err.code === "LIMIT_FILE_SIZE";
+        res
+          .status(tooLarge ? 413 : 400)
+          .json({ message: tooLarge ? "Selected image too large" : err.message });
+        return;
+      }
+
+      if (err) {
+        next(err);
+        return;
+      }
+
+      next();
+    });
+  };
+}
+
 imageRouter.post(
   "/processImage",
-  fileUpload.single("linarov-file"),
+  uploadSingle("linarov-file"),
   validate(processImageSchema),
   async (req, res) => {
     const { roomId } = req.body;

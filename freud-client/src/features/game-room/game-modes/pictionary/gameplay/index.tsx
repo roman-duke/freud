@@ -19,7 +19,7 @@ import {
 } from "react";
 import { RoundTransition } from "../../../components/round-transition";
 import { TurnIntro } from "../../../components/turn-intro";
-import { PAINT_COLORS } from "../../../constants";
+import { MAX_UPLOAD_BYTES, PAINT_COLORS } from "../../../constants";
 import { LinarovControls } from "./controls";
 import { SketchTools } from "./sketch-tools";
 import { LinarovUpload } from "./upload";
@@ -122,6 +122,17 @@ export function PictionaryGameplay({
     const file = e.target.files?.[0];
     if (!file) {
       setLinarovState("idle");
+      return;
+    }
+
+    // Reject oversized files before the upload round-trip; mirrors the server's
+    // multer cap. Reset the input so the same (or a resized) file can be re-picked.
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setMessages((prev) => [
+        ...prev,
+        { type: "imageProcessingError", msg: "Selected image too large" },
+      ]);
+      e.target.value = "";
       return;
     }
 

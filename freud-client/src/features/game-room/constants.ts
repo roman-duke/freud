@@ -1,3 +1,9 @@
+// Mirrors the server-side multer fileSize cap (freud-server src/routes/image.ts).
+// Keep the two in sync — this is the client-side guard so oversized files are
+// rejected before the upload round-trip.
+export const MAX_UPLOAD_MB = 5;
+export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
+
 export const PAINT_COLORS: [number, number, number, number][] = [
   // Basics
   [0, 0, 0, 255], // Black

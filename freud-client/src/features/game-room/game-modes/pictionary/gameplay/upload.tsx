@@ -1,4 +1,5 @@
 import type { RefObject } from "react";
+import { MAX_UPLOAD_MB } from "../../../constants";
 
 export function LinarovUpload({
   linarovState,
@@ -45,6 +46,9 @@ export function LinarovUpload({
             Tap to upload photo
           </p>
           <p className="text-[#1D9E75]/60 mt-1">We'll extract the edges!</p>
+          <p className="text-[#1D9E75]/60 mt-1 text-sm">
+            Max size: {MAX_UPLOAD_MB}MB
+          </p>
         </>
       )}
     </div>
