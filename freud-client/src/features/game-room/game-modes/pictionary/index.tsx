@@ -16,6 +16,7 @@ export function PictionaryMode() {
 
   const [roundWordLengths, setRoundWordLengths] = useState<number[]>([]);
   const [roundWord, setRoundWord] = useState<string | null>(null);
+  const [roundImage, setRoundImage] = useState<string | null>(null);
 
   const [roundIntroTime, setRoundIntroTime] = useState<number>(0);
   const [roundOutroTime, setRoundOutroTime] = useState<number>(0);
@@ -40,6 +41,8 @@ export function PictionaryMode() {
         pauseAudio();
 
         setGameplayState("round");
+        // Drop the previous turn's reveal image so it can't flash on the next
+        setRoundImage(null);
 
         // play the round transition audio
         play("roundTransition");
@@ -62,6 +65,7 @@ export function PictionaryMode() {
 
         if (data.payload.mode !== "pictionary") return;
         setRoundWord(data.payload.word);
+        setRoundImage(data.payload.roundImage ?? null);
         setGameplayState("answerReveal");
       } else if (data.type === "gameOver") {
         setRoomState("finished");
@@ -82,6 +86,7 @@ export function PictionaryMode() {
           outroTime={roundOutroTime}
           wordSegments={roundWordLengths}
           correctWord={roundWord}
+          roundImage={roundImage}
         />
       )}
     </>

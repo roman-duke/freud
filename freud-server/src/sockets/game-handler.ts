@@ -483,7 +483,7 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
 
     case "requestRoundState": {
       // A late joiner has mounted into an active room and wants the in-flight
-      // question. 
+      // question.
       const roundState = gameService.getResyncQuestion(payload.roomId);
       if (!roundState) return;
 

@@ -4,7 +4,7 @@ export const processImageSchema = z.object({
   body: z.discriminatedUnion("mode", [
     z.object({
       mode: z.literal("linarov"),
-      algorithm: z.enum(["canny", "sobel"]),
+      algorithm: z.enum(["canny", "sobel", "informative"]),
       roomId: z.string(),
     }),
     z.object({
@@ -16,14 +16,23 @@ export const processImageSchema = z.object({
 
 export type ImageProcessReq = z.infer<typeof processImageSchema>;
 
-export const edgeDetectionResponse = z.object({
+const baseEdgeDetectionResponse = z.object({
   status: z.string(),
-  mode: z.union([z.literal("canny"), z.literal("sobel")]),
   num_contours: z.number(),
-  contours: z.array(z.array(z.tuple([z.number(), z.number()]))),
   width: z.number(),
   height: z.number(),
-});
+  contours: z.array(z.array(z.tuple([z.number(), z.number()]))),
+})
+
+export const edgeDetectionResponse = z.discriminatedUnion("mode", [
+  baseEdgeDetectionResponse.extend({
+    mode: z.union([z.literal("canny"), z.literal("sobel")]),
+  }),
+  baseEdgeDetectionResponse.extend({
+    mode: z.literal("informative"),
+    reveal_image: z.string(),
+  })
+]);
 
 const baseRevealResponse = z.object({
   status: z.string(),

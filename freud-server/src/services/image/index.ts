@@ -1,3 +1,4 @@
+import z from "zod";
 import {
   edgeDetectionResponse,
   ImageProcessReq,
@@ -31,7 +32,7 @@ export async function processImage(
     endPoint = "/reveal";
     body = JSON.stringify({
       image_data,
-      mode: payload.mode
+      mode: payload.mode,
     });
   }
 
@@ -53,6 +54,7 @@ export async function processImage(
 
   if (parsedBody.error) {
     const zodErrors = parsedBody.error;
+    console.error(zodErrors);
     throw new Error(`Validation Error:`, zodErrors);
   }
 

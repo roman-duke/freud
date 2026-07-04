@@ -29,10 +29,11 @@ export function PictionaryGameplay({
   playState,
   setPlayState,
   introTime,
-  // outroTime,
+  outroTime,
   currentRound,
   wordSegments,
   correctWord,
+  roundImage,
 }: {
   playState: "round" | "guessWord" | "answerReveal";
   setPlayState: Dispatch<
@@ -43,6 +44,7 @@ export function PictionaryGameplay({
   currentRound: number;
   correctWord: string | null;
   wordSegments: number[];
+  roundImage: string | null;
 }) {
   const { myself, roomPlayers } = usePlayers();
   const { setMessages } = useChat();
@@ -58,9 +60,27 @@ export function PictionaryGameplay({
   const drawerName =
     roomPlayers.find((p) => p.id === currentDrawerId)?.username ?? "Someone";
 
-  // Drives the per-turn "beat" overlay shown while the server holds the
-  // turn-intro delay. `nonce` forces a fresh mount (and dismiss timer) per turn.
   const [turnIntro, setTurnIntro] = useState<number | null>(null);
+  const [revealPhase, setRevealPhase] = useState<"word" | "image">("word");
+
+  const revealImageSrc = roundImage
+    ? roundImage.startsWith("data:")
+      ? roundImage
+      : `data:image/png;base64,${roundImage}`
+    : null;
+
+  useEffect(() => {
+    // Only sequence when this outro actually has an image to reveal; otherwise
+    // the word simply holds the stage for the whole outro.
+    if (playState !== "answerReveal" || !revealImageSrc) {
+      setRevealPhase("word");
+      return;
+    }
+
+    setRevealPhase("word");
+    const id = setTimeout(() => setRevealPhase("image"), outroTime / 3);
+    return () => clearTimeout(id);
+  }, [playState, revealImageSrc, outroTime]);
 
   const canvasDefaults = {
     color: 0,
@@ -122,7 +142,7 @@ export function PictionaryGameplay({
     formData.append("linarov-file", previewFile);
     formData.append("roomId", roomCode);
     formData.append("mode", "linarov");
-    formData.append("algorithm", "sobel");
+    formData.append("algorithm", "informative");
 
     setLinarovState("processing");
 
@@ -749,11 +769,31 @@ export function PictionaryGameplay({
         )}
 
         {playState === "answerReveal" && (
-          <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
-            <span className="text-text-secondary font-bold">The word was</span>
-            <div className="text-4xl font-bold tracking-widest px-4 py-2 dark-pixel-border">
-              {correctWord ?? "Balablu!"}
+          <div className="absolute inset-0">
+            <div
+              className={`absolute inset-0 flex flex-col items-center justify-center text-center space-y-4 transition-opacity duration-500 ${
+                revealImageSrc && revealPhase === "image"
+                  ? "opacity-0"
+                  : "opacity-100"
+              }`}
+            >
+              <span className="text-text-secondary font-bold">
+                The word was
+              </span>
+              <div className="text-4xl font-bold tracking-widest px-4 py-2 dark-pixel-border">
+                {correctWord ?? "Balablu!"}
+              </div>
             </div>
+
+            {revealImageSrc && (
+              <img
+                src={revealImageSrc}
+                alt="The traced image"
+                className={`absolute inset-0 h-full w-full object-contain p-2 transition-opacity duration-500 ${
+                  revealPhase === "image" ? "opacity-100" : "opacity-0"
+                }`}
+              />
+            )}
           </div>
         )}
 

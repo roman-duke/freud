@@ -543,6 +543,9 @@ export const gameService = {
         // because in each iteration, we actually mutate the drawerQueue
         const queue = updatedRoom.drawerQueue.slice();
         for (const currentDrawerId of queue) {
+          // Drop any prior round's frames up front.
+          GameState.updateRoom({ id: roomId, processedImage: undefined });
+
           const turnController = new AbortController();
           signalMap.set(roomId, turnController);
 
@@ -626,13 +629,18 @@ export const gameService = {
           // in the case of "general" game category, this is not exactly
           // a "roundOutro" in the typical sense. It is a turn outro, but they
           // serve the same purpose of revealing the word to all members of the
-          // room.
+          // room. If the client opted to use the linarov tool, reveal the image
+          // that was uploaded to everyone.
+
+          const r = GameState.getRoom(roomId);
+
           broadcastCallback({
             type: "roundOutro",
             payload: {
               word: w.word,
               mode: "pictionary",
               players: gameService.getPlayers(roomId),
+              roundImage: revealImageOf(r?.processedImage),
             },
           });
           gameService.getPlayers(roomId).forEach((p) => {
@@ -914,6 +922,13 @@ function toQuestionAnswer(q: Question): QuestionAnswer {
     case "T/F":
       return { type: q.type, answer: q.answer, imageUrl: q.imageUrl };
   }
+}
+
+// Surface the processed image (if the processing algorithm was via the neural model)
+// at roundOutro during pictionary mode. The other processing algorithms do not have
+// reveal_image field
+function revealImageOf(processed: Room["processedImage"]): string | undefined {
+  return processed?.mode === "informative" ? processed.reveal_image : undefined;
 }
 
 // Not sure where to place these "yet"

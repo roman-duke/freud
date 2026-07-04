@@ -157,6 +157,7 @@ type RoundIntro = {
 type PictionaryOutro = {
   mode: "pictionary";
   word: string;
+  roundImage?: string | undefined;
 };
 
 type TriviaOutro = {
