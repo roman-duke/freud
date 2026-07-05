@@ -8,6 +8,7 @@ import express, {
 } from "express";
 import { GameSocket, socketMessageReqSchema } from "./schemas/socket";
 import { handleGameAction } from "./sockets/game-handler";
+import { gameService } from "./services/game";
 import "dotenv/config";
 import { handleChatAction } from "./sockets/chat-handler";
 import { disconnectTimerMap, socketMap } from "./sockets/socket-map";
@@ -23,7 +24,6 @@ process.on("unhandledRejection", (reason) => {
   console.error("Unhandled promise rejection:", reason);
 });
 
-const DISCONNECT_GRACE_PERIOD = 10_000;
 const HEARTBEAT_INTERVAL = 5_000;
 
 const app: Express = express();
@@ -146,7 +146,7 @@ wss.on("connection", (socket: GameSocket) => {
       disconnectTimerMap.delete(playerId);
 
       handleGameAction(action, socket);
-    }, DISCONNECT_GRACE_PERIOD);
+    }, gameService.getDisconnectGracePeriod(playerId));
 
     disconnectTimerMap.set(playerId, timerId);
   });

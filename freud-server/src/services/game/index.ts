@@ -31,6 +31,13 @@ const TRIVIA_IMAGE_DIR =
     process.env.NODE_ENV === "production" ? "dist" : "public",
   );
 
+// Disconnect grace windows (ms). A mid-game drop can stall the round (a stalled
+// drawer, or an unanswered question), so keep that window tight. Pre-game and
+// post-game have nothing to stall, so give a generous window — someone who
+// briefly backgrounds the app while the room fills shouldn't get evicted.
+const LOBBY_GRACE_PERIOD = 180_000;
+const ACTIVE_GRACE_PERIOD = 10_000;
+
 export const gameService = {
   createGameRoom: (payload: CreateHost) => {
     if (GameState.getPlayer(payload.id)) {
@@ -142,6 +149,17 @@ export const gameService = {
     };
 
     return roomDetails;
+  },
+  // Owns the "which phase gets how much grace" policy so the transport layer
+  // just asks for a duration. Active rounds get a tight window (a dropped player
+  // can stall the round); lobby/finished get a generous one.
+  getDisconnectGracePeriod: (playerId: string) => {
+    const player = GameState.getPlayer(playerId);
+    const room = player ? GameState.getRoom(player.roomId) : undefined;
+
+    return room?.status === "active"
+      ? ACTIVE_GRACE_PERIOD
+      : LOBBY_GRACE_PERIOD;
   },
   removeRoomPlayer: (playerId: string) => {
     // Get the room that this player belongs to

@@ -390,6 +390,28 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
     // game host.
     case "startGame": {
       const roomId = payload.roomId;
+
+      // TODO: Refactor this code later. Plan is to extract some of this into
+      // the service layer and leave only transport-related code as is.
+      gameService.getPlayers(roomId).forEach((p) => {
+        const pendingTimer = disconnectTimerMap.get(p.id);
+        if (!pendingTimer) return;
+
+        clearTimeout(pendingTimer);
+        disconnectTimerMap.delete(p.id);
+        socketMap.delete(p.id);
+        gameService.removeRoomPlayer(p.id);
+
+        broadcastMessage({
+          type: "multiple",
+          roomId,
+          message: {
+            type: "playerLeave",
+            payload: { id: p.id },
+          },
+        });
+      });
+
       const broadcastCallback = (
         d: GameMessageRes,
         audience: Audience = { kind: "all" },
@@ -418,7 +440,11 @@ async function handleGameAction(data: GameMessageReq, socket: GameSocket) {
         }
       };
 
-      await gameService.startGame(roomId, socket.playerId ?? "", broadcastCallback);
+      await gameService.startGame(
+        roomId,
+        socket.playerId ?? "",
+        broadcastCallback,
+      );
       return;
     }
 
