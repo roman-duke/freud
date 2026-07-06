@@ -101,6 +101,13 @@ function WebSocketProvider({ children }: { children: ReactNode }) {
     ws.onclose = (msg) => {
       clearTimeout(heartbeatTimer.current);
 
+      // Temporary: confirm the frozen-watchdog 4000 boot no longer fires on
+      // wake. Expected case is to NOT see code 4000 with visibility "visible" after a
+      // phone lock/unlock.
+      console.log(
+        `[ws close] code=${msg.code} visibility=${document.visibilityState}`,
+      );
+
       // if the code is a 1000, then it means a clean close happened
       // in that case, we are not meant to attempt to reconnect
       if (msg.code === 1000) {
@@ -138,6 +145,20 @@ function WebSocketProvider({ children }: { children: ReactNode }) {
       cleanup();
     };
   }, [connect, shouldConnect]);
+
+  // Mobile browsers freeze a backgrounded tab: JS timers stop mid-countdown and
+  // then fire the instant it resumes.
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        clearTimeout(heartbeatTimer.current);
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () =>
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, []);
 
   // Send message to the server over the socket connection
   const send = useCallback((data: any) => {
