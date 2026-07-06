@@ -44,7 +44,10 @@ export function TurnIntro({
             Your word is
           </span>
           <span
-            className="inline-block overflow-hidden whitespace-nowrap border-r-4 border-accent mx-auto text-2xl md:text-6xl font-bold tracking-wide text-[#1A1A1A]"
+            // Fluid size: the typewriter keeps the word on one line (nowrap) and
+            // is center-anchored, so a fixed size clips long words on narrow
+            // screens. Scale with the viewport, capped at the desktop text-4xl.
+            className="inline-block overflow-hidden whitespace-nowrap border-r-4 border-accent mx-auto text-[clamp(1.1rem,6vw,2.25rem)] font-bold tracking-wide text-[#1A1A1A]"
             style={{
               animation: `word-reveal 0.8s steps(${Math.max(
                 revealWord.length,

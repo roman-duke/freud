@@ -24,7 +24,6 @@ function Route() {
   const [disconnectReason, setDisconnectReason] = useState<
     "connectionLost" | "serverDown" | null
   >(null);
-  const disconnectTimerRef = useRef<number | undefined>(undefined);
   const wasDisconnectedRef = useRef(false);
 
   // Based on the current implementation, this is necessary to prevent
@@ -79,7 +78,6 @@ function Route() {
       wasDisconnectedRef.current = true;
       // This is to ensure that this is not the first time connection
     } else if (status === "connected" && wasDisconnectedRef.current) {
-      clearTimeout(disconnectTimerRef.current);
       wasDisconnectedRef.current = false;
 
       // Send rejoin message so the server re-maps our socket
@@ -94,7 +92,6 @@ function Route() {
       }
     }
 
-    return () => clearTimeout(disconnectTimerRef.current);
   }, [status, route]);
 
   const randomSprites = useMemo(

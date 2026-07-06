@@ -1,6 +1,4 @@
 // System word bank for the turn-based "general" Draw & Guess category.
-// These are concrete, depictable subjects (and a set of well-known people /
-// characters) suitable for a drawing-and-guessing game.
 
 export const drawWords: string[] = [
   // ── Animals ─────────────────────────────────────────────
@@ -99,39 +97,4 @@ export const drawWords: string[] = [
   "balloon", "gift", "box", "basket", "suitcase", "wallet", "coin",
   "treasure chest", "bomb", "sword", "shield", "telescope", "binoculars",
   "compass", "hourglass", "dice", "puzzle", "yo-yo", "snowman", "scarecrow",
-
-  // ── People: musicians, actors & entertainers ────────────
-  "Michael Jackson", "Elvis Presley", "Madonna", "Beyonce", "Taylor Swift",
-  "Lady Gaga", "Bob Marley", "Freddie Mercury", "John Lennon", "Elton John",
-  "Eminem", "Snoop Dogg", "Drake", "Rihanna", "Justin Bieber", "Ariana Grande",
-  "Adele", "Ed Sheeran", "Will Smith", "Tom Cruise", "Johnny Depp",
-  "Leonardo DiCaprio", "Brad Pitt", "Angelina Jolie", "Morgan Freeman",
-  "Dwayne Johnson", "Arnold Schwarzenegger", "Jackie Chan", "Mr Bean",
-  "Charlie Chaplin", "Marilyn Monroe", "Oprah Winfrey", "Keanu Reeves",
-  "Robert Downey Jr", "Mr Beast",
-
-  // ── People: athletes ────────────────────────────────────
-  "Lionel Messi", "Cristiano Ronaldo", "Pele", "Diego Maradona", "Neymar",
-  "Kylian Mbappe", "David Beckham", "Zlatan Ibrahimovic", "Ronaldinho",
-  "LeBron James", "Michael Jordan", "Kobe Bryant", "Stephen Curry",
-  "Shaquille O'Neal", "Usain Bolt", "Muhammad Ali", "Mike Tyson",
-  "Floyd Mayweather", "Tiger Woods", "Serena Williams", "Roger Federer",
-  "Rafael Nadal", "Novak Djokovic", "Tom Brady", "Lewis Hamilton",
-  "Michael Phelps", "Conor McGregor", "Simone Biles",
-
-  // ── People: historical figures & leaders ────────────────
-  "Albert Einstein", "Isaac Newton", "Charles Darwin", "Nikola Tesla",
-  "Leonardo da Vinci", "William Shakespeare", "Abraham Lincoln",
-  "George Washington", "Napoleon", "Cleopatra", "Julius Caesar",
-  "Mahatma Gandhi", "Nelson Mandela", "Martin Luther King", "Mother Teresa",
-  "Queen Elizabeth", "Barack Obama", "Steve Jobs", "Bill Gates", "Elon Musk",
-
-  // ── Fictional characters ────────────────────────────────
-  "Mickey Mouse", "Donald Duck", "Bugs Bunny", "Spongebob", "Pikachu",
-  "Mario", "Luigi", "Sonic", "Batman", "Superman", "Spiderman", "Iron Man",
-  "Hulk", "Captain America", "Thor", "Wonder Woman", "Darth Vader", "Yoda",
-  "Harry Potter", "Gandalf", "Shrek", "Buzz Lightyear", "Woody",
-  "Homer Simpson", "Bart Simpson", "Winnie the Pooh", "Scooby Doo", "Minion",
-  "Elsa", "Snow White", "Cinderella", "Pinocchio", "Peter Pan", "Captain Hook",
-  "Hello Kitty", "Santa Claus", "Frankenstein",
 ];

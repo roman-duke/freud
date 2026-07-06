@@ -16,6 +16,9 @@ export function GameStatus() {
   const [gameStatus, setGameStatus] = useState<"idle" | "active" | "finished">(
     "idle",
   );
+  // The word the current drawer must draw. Only the drawer sees this because they
+  // are the only ones that see the "roundWord".
+  const [drawWord, setDrawWord] = useState<string | null>(null);
 
   const isSetupPhase = roomState === "setup" || roomState === "config";
 
@@ -23,10 +26,17 @@ export function GameStatus() {
     return subscribe((data) => {
       if (data.type === "roundIntro") {
         setGameStatus("active");
+        setDrawWord(null);
+      } else if (data.type === "roundWord") {
+        setDrawWord(data.payload.word);
+      } else if (data.type === "roundOutro") {
+        setDrawWord(null);
       } else if (data.type === "gameOver") {
         setGameStatus("finished");
+        setDrawWord(null);
       } else if (data.type === "roomReset") {
         setGameStatus("idle");
+        setDrawWord(null);
       }
     });
   }, [subscribe]);
@@ -40,10 +50,18 @@ export function GameStatus() {
         <h2 className="md:text-xl">Friend or Fraud?</h2>
       </div>
 
-      {/* Room status */}
-      <span className="absolute left-1/2 -translate-x-1/2 text-lg md:text-2xl uppercase text-text-secondary">
-        {gameStatus}
-      </span>
+      {drawWord ? (
+        <span
+          title={drawWord}
+          className="absolute left-1/2 -translate-x-1/2 max-w-[45%] truncate text-lg md:text-2xl uppercase text-accent"
+        >
+          {drawWord}
+        </span>
+      ) : (
+        <span className="absolute left-1/2 -translate-x-1/2 text-lg md:text-2xl uppercase text-text-secondary">
+          {gameStatus}
+        </span>
+      )}
 
       <div className="flex items-center gap-2">
         {/* Settings gear — visible to everyone during setup/config */}
@@ -121,7 +139,8 @@ function Timer() {
         if (data.type === "roundQuestion") {
           // A late-joiner resync carries remainingMs so the countdown resumes
           // partway through; a normal round start omits it and uses the full limit.
-          const ms = data.payload.remainingMs ?? data.payload.question.timeLimit;
+          const ms =
+            data.payload.remainingMs ?? data.payload.question.timeLimit;
           maxTime = Math.ceil(ms / 1000);
         } else {
           maxTime = data.payload.drawTime / 1000;
