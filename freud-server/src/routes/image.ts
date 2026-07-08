@@ -26,7 +26,9 @@ function uploadSingle(field: string): RequestHandler {
         const tooLarge = err.code === "LIMIT_FILE_SIZE";
         res
           .status(tooLarge ? 413 : 400)
-          .json({ message: tooLarge ? "Selected image too large" : err.message });
+          .json({
+            message: tooLarge ? "Selected image too large" : err.message,
+          });
         return;
       }
 
@@ -67,5 +69,32 @@ imageRouter.post(
     res.json({ message: "Image processed successfully!" });
   },
 );
+
+// Roomless variant for the standalone /line-art playground. Runs the same edge
+// pipeline as the in-game reveal, but hands the contours + final render straight
+// back to the caller
+imageRouter.post("/sketch", uploadSingle("linarov-file"), async (req, res) => {
+  const uploadedFile = req.file;
+
+  if (!uploadedFile) {
+    res.status(400).json({ message: "No image file provided!" });
+    return;
+  }
+
+  try {
+    const result = await processImage(uploadedFile.buffer, {
+      mode: "linarov",
+      algorithm: "informative",
+      roomId: "",
+    });
+
+    // Drop the transport-level status flag; the client only needs the sketch.
+    const { status, ...sketch } = result;
+    res.json(sketch);
+  } catch (err) {
+    console.error("Sketch processing failed:", err);
+    res.status(502).json({ message: "Failed to process image" });
+  }
+});
 
 export default imageRouter;
