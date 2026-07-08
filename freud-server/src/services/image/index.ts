@@ -67,6 +67,10 @@ export async function processImage(
  */
 async function imagePreProcess(imgBuffer: Buffer) {
   const compressed = await sharp(imgBuffer)
+    // Auto-orient from the EXIF Orientation tag (and strip it), so HEIF photos
+    // that rely on the tag — iPhone shots especially — aren't fed to the
+    // contour service sideways.
+    .rotate()
     // Using "1024" because apparently it is a good enough default;
     // it shall be tweaked accordingly.
     .resize({
