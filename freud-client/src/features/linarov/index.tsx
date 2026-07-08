@@ -4,6 +4,7 @@ import {
   MAX_UPLOAD_MB,
 } from "@/features/game-room/constants";
 import { traceContours, type SketchResult } from "./trace";
+import { renderPolaroidBlob } from "./polaroid";
 
 // idle → processing (uploading) → ready (start button) → tracing → done
 type Phase = "idle" | "processing" | "ready" | "tracing" | "done" | "error";
@@ -11,6 +12,29 @@ type Phase = "idle" | "processing" | "ready" | "tracing" | "done" | "error";
 // Fixed internal resolution; the canvas is scaled down responsively via CSS.
 const CANVAS_W = 900;
 const CANVAS_H = 600;
+
+const POLAROID_CAPTION = "Made with Linarov - playfreud.com";
+
+// Brand/signature line + a friendly, freshly-stamped date (e.g. "Jul 8, 2026").
+function buildPolaroidCaption() {
+  return {
+    primary: POLAROID_CAPTION,
+    secondary: new Date().toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }),
+  };
+}
+const SHARE_URL = "https://playfreud.com/linarov";
+const SHARE_TEXT = `Have a look at this sketch I made with Linarov. Try yours too! ${SHARE_URL}`;
+
+// navigator.share is mostly a mobile capability; feature-detect once to decide
+// whether to even show a Share button (desktop falls back to Save).
+const supportsShare = typeof navigator.share === "function";
+
+// proxy to determine a "mobile" device
+const isTouchDevice = window.matchMedia?.("(pointer: coarse)").matches ?? false;
 
 export default function Linarov() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -22,6 +46,8 @@ export default function Linarov() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [showReveal, setShowReveal] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [polaroidBlob, setPolaroidBlob] = useState<Blob | null>(null);
 
   const revealSrc = sketch?.reveal_image
     ? sketch.reveal_image.startsWith("data:")
@@ -50,6 +76,27 @@ export default function Linarov() {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
   }, [previewUrl]);
+
+  // Pre-render the branded polaroid the moment the sketch finishes. Share must
+  // run inside the click's user-activation window, so we can't afford to render
+  // on click — having the Blob ready keeps Save and Share instant.
+  useEffect(() => {
+    if (phase !== "done" || !revealSrc) {
+      setPolaroidBlob(null);
+      return;
+    }
+
+    let cancelled = false;
+    renderPolaroidBlob(revealSrc, buildPolaroidCaption())
+      .then((blob) => {
+        if (!cancelled) setPolaroidBlob(blob);
+      })
+      .catch((err) => console.error("Polaroid render failed:", err));
+
+    return () => {
+      cancelled = true;
+    };
+  }, [phase, revealSrc]);
 
   const swapPreview = (url: string | null) => {
     setPreviewUrl((prev) => {
@@ -112,12 +159,59 @@ export default function Linarov() {
     }
   };
 
-  const saveSketch = () => {
-    if (!revealSrc) return;
+  // If already rendered in the past, then use the pre-rendered blob.
+  const getPolaroid = async (): Promise<Blob | null> => {
+    if (polaroidBlob) return polaroidBlob;
+    if (!revealSrc) return null;
+    return renderPolaroidBlob(revealSrc, buildPolaroidCaption());
+  };
+
+  const downloadBlob = (blob: Blob) => {
+    const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = revealSrc;
+    a.href = url;
     a.download = "linarov-sketch.png";
     a.click();
+    // Revoke on the next tick — releasing it synchronously can cancel the
+    // download before the browser has read the blob.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const saveSketch = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const blob = await getPolaroid();
+      if (blob) downloadBlob(blob);
+    } catch (err) {
+      console.error("Save failed:", err);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const shareSketch = async () => {
+    try {
+      const blob = await getPolaroid();
+      if (!blob) return;
+
+      const file = new File([blob], "linarov-sketch.png", {
+        type: "image/png",
+      });
+
+      // canShare with the actual file confirms the browser will take an image;
+      // some share-capable browsers (mostly desktop) can't, so we download.
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], text: SHARE_TEXT, url: SHARE_URL });
+      } else {
+        downloadBlob(blob);
+      }
+    } catch (err) {
+      // Swallow the user dismissing the native share sheet.
+      if ((err as Error).name !== "AbortError") {
+        console.error("Share failed:", err);
+      }
+    }
   };
 
   const onInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -146,7 +240,7 @@ export default function Linarov() {
         </a>
         <a
           href="/"
-          className="cursor-pointer bg-accent px-3 py-1.5 text-base surface-pixel-border md:text-xl"
+          className="cursor-pointer bg-accent px-3 py-1.5 text-base r-pixel-border md:text-xl"
         >
           Play Freud →
         </a>
@@ -219,7 +313,7 @@ export default function Linarov() {
                   <button
                     type="button"
                     onClick={() => setPhase("tracing")}
-                    className="cursor-pointer bg-accent px-4 py-2 text-sm surface-pixel-border md:text-base"
+                    className="cursor-pointer bg-accent px-4 py-2 text-sm r-pixel-border md:text-base"
                   >
                     Start sketch
                   </button>
@@ -253,17 +347,31 @@ export default function Linarov() {
         {/* Controls */}
         {phase === "done" && (
           <div className="mt-4 flex justify-center gap-2">
-            <button
-              type="button"
-              onClick={saveSketch}
-              className="cursor-pointer bg-surface px-4 py-2 text-sm surface-pixel-border md:text-base"
-            >
-              Save
-            </button>
+            {supportsShare && (
+              <button
+                type="button"
+                onClick={shareSketch}
+                className="cursor-pointer bg-accent px-4 py-2 text-sm r-pixel-border md:text-base"
+              >
+                Share
+              </button>
+            )}
+            {(!isTouchDevice || !supportsShare) && (
+              <button
+                type="button"
+                onClick={saveSketch}
+                disabled={saving}
+                className={`cursor-pointer px-4 py-2 text-sm r-pixel-border md:text-base disabled:opacity-60 ${
+                  supportsShare ? "bg-surface" : "bg-accent"
+                }`}
+              >
+                {saving ? "Saving…" : "Save"}
+              </button>
+            )}
             <button
               type="button"
               onClick={reset}
-              className="cursor-pointer bg-accent px-4 py-2 text-sm surface-pixel-border md:text-base"
+              className="cursor-pointer bg-surface px-4 py-2 text-sm r-pixel-border md:text-base"
             >
               Try another
             </button>
@@ -280,7 +388,7 @@ export default function Linarov() {
             { n: "3", label: "Save & share" },
           ].map((step) => (
             <div key={step.n} className="space-y-2">
-              <div className="mx-auto flex h-8 w-8 items-center justify-center bg-surface text-xs surface-pixel-border md:h-10 md:w-10 md:text-sm">
+              <div className="mx-auto flex h-8 w-8 items-center justify-center bg-surface text-xs r-pixel-border md:h-10 md:w-10 md:text-sm">
                 {step.n}
               </div>
               <p className="text-base text-text-secondary md:text-lg">

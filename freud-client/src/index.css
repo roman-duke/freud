@@ -15,6 +15,15 @@
     src: url('./assets/fonts/VT323/VT323-Regular.ttf') format('truetype');
   }
 
+  @font-face {
+    font-family: "DancingScript";
+    font-display: swap;
+    /* Expose the variable weight axis so 400–700 map to the real font,
+       not a faux-bold approximation. */
+    font-weight: 400 700;
+    src: url('./assets/fonts/Dancing_Script/DancingScript-VariableFont_wght.ttf') format('truetype');
+  }
+
   body {
     font-family: "VT323";
     image-rendering: pixelated;
@@ -50,6 +59,14 @@
       2px 0 0 0 #2A2A2AAA,
       0 -2px 0 0 #2A2A2AAA,
       0  2px 0 0 #2A2A2AAA;
+  }
+
+  .r-pixel-border {
+    box-shadow:
+       -2px 0 0 0 #1E1E1EAA,
+      2px 0 0 0 #1E1E1EAA,
+      0 -2px 0 0 #1E1E1EAA,
+      0  2px 0 0 #1E1E1EAA;
   }
 
   .dark-pixel-border {
@@ -350,7 +367,7 @@
 @theme inline {
   --font-ps2p: "PressStart2P", "monospace";
   --font-vt: "VT323", "monospace";
-  /* --color */
+  --font-dancing: "DancingScript", "Brush Script MT", "Lucida Handwriting", cursive;
 
   --color-background: var(--background);
   --color-surface: var(--surface-1);
