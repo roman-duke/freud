@@ -5,17 +5,35 @@ import "./index.css";
 // Dynamic imports → each "brand" becomes its own chunk
 const App = lazy(() => import("./app/App.tsx"));
 const Linarov = lazy(() => import("./features/linarov"));
+const Pixveal = lazy(() => import("./features/pixveal"));
 
-// One bundle serves every brand; branch on the hostname's brand label so each
-// domain mounts only its own tree.
-const host = window.location.hostname.replace(/^www\./, "").split(".")[0];
+// Brand resolution: this is kind of a duplicate of what already exists
+// on the server This has been done here to avoid client code accessing
+// server code.
+const BRANDS = ["playfreud", "linarov", "pixveal"] as const;
+type Brand = (typeof BRANDS)[number];
 
-const renderApplication = (host: string) => {
-  switch (host) {
+const resolveBrand = (): Brand => {
+  const isBrand = (s: string): s is Brand =>
+    (BRANDS as readonly string[]).includes(s);
+
+  const segment = window.location.pathname.split("/")[1]?.toLowerCase() ?? "";
+  if (isBrand(segment)) return segment;
+
+  const label =
+    window.location.hostname.replace(/^www\./, "").split(".")[0]?.toLowerCase() ??
+    "";
+  if (isBrand(label)) return label;
+
+  return "playfreud";
+};
+
+const renderApplication = (brand: Brand) => {
+  switch (brand) {
     case "linarov":
       return <Linarov />;
-    case "trieveal":
-      return <div>This is the Image Reveal bit!</div>;
+    case "pixveal":
+      return <Pixveal />;
     case "playfreud":
       return <App />;
     default:
@@ -41,6 +59,8 @@ function LoadingSplash() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Suspense fallback={<LoadingSplash />}>{renderApplication(host)}</Suspense>
+    <Suspense fallback={<LoadingSplash />}>
+      {renderApplication(resolveBrand())}
+    </Suspense>
   </StrictMode>,
 );

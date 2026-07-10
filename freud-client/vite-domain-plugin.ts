@@ -1,11 +1,12 @@
 import type { Plugin } from "vite";
-import { siteConfig } from "../freud-server/src/config";
+import { resolveBrandKey, siteConfig } from "../freud-server/src/config";
 
 export default function domainTemplatePlugin(): Plugin {
   // It is more accurate to use a map here to keep track of this
-  // so as not to override this variable in the case of concurrent
+  // so as not to override these variables in the case of concurrent
   // requests.
   let host = "";
+  let pathname = "/";
 
   return {
     name: "domain-template",
@@ -15,15 +16,15 @@ export default function domainTemplatePlugin(): Plugin {
     // Capture the incoming request object using middleware
     configureServer(server) {
       server.middlewares.use((req, _res, next) => {
-        host = req.headers.host?.split(".")[0] ?? "";
+        host = req.headers.host ?? "";
+        pathname = (req.url ?? "/").split("?")[0];
         next();
       });
     },
-    // Transform the html by templating
+    // Transform the html by templating. resolveBrandKey handles the localhost
+    // (and any unknown host) fallback to playfreud for us.
     transformIndexHtml(html: string) {
-      // Use the "playfreud" key as the fallback
-      const key = host.startsWith("localhost") ? "playfreud" : host;
-      const config = siteConfig[key as keyof typeof siteConfig];
+      const config = siteConfig[resolveBrandKey(host, pathname)];
 
       return html
         .replaceAll("{{TITLE}}", config.title)

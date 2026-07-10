@@ -17,9 +17,9 @@ export const siteConfig = {
     favicon: "",
     "apple-icon": "",
   },
-  trieveal: {
-    title: "Trieveal - Guess the daily image",
-    name: "Trieveal",
+  pixveal: {
+    title: "Pixveal - Guess the daily image",
+    name: "Pixveal",
     description:
       "A new mystery image every day. Guess it in 5 tries - each one reveals a little more. Share your score and dare your friends. From Freud.",
     image: "",
@@ -27,3 +27,27 @@ export const siteConfig = {
     "apple-icon": "",
   },
 };
+
+export type BrandKey = keyof typeof siteConfig;
+
+const DEFAULT_BRAND: BrandKey = "playfreud";
+
+/**
+ * Resolve which brand a request belongs to, checking the path first and the
+ * host second.
+ *
+ * Path wins on purpose: during the current single-domain phase every brand is
+ * served from one origin (e.g. playfreud.com/pixveal), so the first path
+ * segment is the real discriminator. Host resolution is the fallback that lets
+ * a brand later graduate to its own (sub)domain (pixveal.com) with no code
+ * change. `Object.hasOwn` guards against inherited keys (e.g. "constructor").
+ */
+export function resolveBrandKey(host: string, pathname: string): BrandKey {
+  const segment = pathname.split("/")[1]?.toLowerCase() ?? "";
+  if (Object.hasOwn(siteConfig, segment)) return segment as BrandKey;
+
+  const label = host.replace(/^www\./, "").split(".")[0]?.toLowerCase() ?? "";
+  if (Object.hasOwn(siteConfig, label)) return label as BrandKey;
+
+  return DEFAULT_BRAND;
+}

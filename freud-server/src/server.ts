@@ -16,7 +16,7 @@ import path from "path";
 import { toCyan } from "./utils";
 import cors from "cors";
 import routes from "./routes";
-import { siteConfig } from "./config";
+import { resolveBrandKey, siteConfig } from "./config";
 import { readFileSync } from "fs";
 
 // Last-resort net: a stray unhandled promise rejection (e.g. deep in an async
@@ -62,7 +62,7 @@ app.use(
 
 // The templated HTML shell — it is to be run once at startup (it never changes at
 // runtime), so requests only do in-memory token interpolation and not per-request
-// I/O which would block the event loop.
+// I/O which would block the event loop, although the operation is pretty inexpensive
 const INDEX_TEMPLATE = readFileSync(
   path.join(__dirname, "../../freud-client/dist/index.html"),
   "utf-8",
@@ -70,10 +70,7 @@ const INDEX_TEMPLATE = readFileSync(
 
 // Catch all fallback, dynamically templatize
 app.get("/{*splat}", (req, res) => {
-  const host = req.hostname.replace(/^www\./, "").split(".")[0];
-  const config =
-    siteConfig[host?.toLowerCase() as keyof typeof siteConfig] ||
-    siteConfig["playfreud"];
+  const config = siteConfig[resolveBrandKey(req.hostname, req.path)];
 
   const origin = `https://${req.hostname}`;
   const html = INDEX_TEMPLATE.replaceAll("{{TITLE}}", config.title)
