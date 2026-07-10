@@ -3,13 +3,15 @@ import react from "@vitejs/plugin-react";
 import svgr from "vite-plugin-svgr";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
+import domainTemplatePlugin from "./vite-domain-plugin";
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    svgr()
+    svgr(),
+    domainTemplatePlugin(),
   ],
   resolve: {
     alias: {
@@ -18,5 +20,6 @@ export default defineConfig({
   },
   server: {
     port: 3000,
+    allowedHosts: ['playfreud.local', 'linarov.local', 'trieveal.local'],
   },
 });
