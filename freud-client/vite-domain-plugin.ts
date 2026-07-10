@@ -1,5 +1,5 @@
 import type { Plugin } from "vite";
-import { siteConfig } from "../shared/config";
+import { siteConfig } from "../freud-server/src/config";
 
 export default function domainTemplatePlugin(): Plugin {
   // It is more accurate to use a map here to keep track of this

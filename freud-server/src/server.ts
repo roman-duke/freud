@@ -16,6 +16,8 @@ import path from "path";
 import { toCyan } from "./utils";
 import cors from "cors";
 import routes from "./routes";
+import { siteConfig } from "./config";
+import { readFileSync } from "fs";
 
 // Last-resort net: a stray unhandled promise rejection (e.g. deep in an async
 // game loop that nobody awaited) would otherwise crash the whole process. Log
@@ -50,12 +52,41 @@ app.use(
 // API routes
 app.use("/api", routes);
 
-// Serve built client static files
-app.use(express.static(path.join(__dirname, "../../freud-client/dist")));
+// Serve built client static files. index: false so "/" isn't served the raw
+// index.html here — it must fall through to the templating catch-all below.
+app.use(
+  express.static(path.join(__dirname, "../../freud-client/dist"), {
+    index: false,
+  }),
+);
 
-// Catch all fallback
-app.get("/{*splat}", (_req, res) => {
-  res.sendFile(path.join(__dirname, "../../freud-client/dist/index.html"));
+// The templated HTML shell — it is to be run once at startup (it never changes at
+// runtime), so requests only do in-memory token interpolation and not per-request
+// I/O which would block the event loop.
+const INDEX_TEMPLATE = readFileSync(
+  path.join(__dirname, "../../freud-client/dist/index.html"),
+  "utf-8",
+);
+
+// Catch all fallback, dynamically templatize
+app.get("/{*splat}", (req, res) => {
+  const host = req.hostname.replace(/^www\./, "").split(".")[0];
+  const config =
+    siteConfig[host?.toLowerCase() as keyof typeof siteConfig] ||
+    siteConfig["playfreud"];
+
+  const origin = `https://${req.hostname}`;
+  const html = INDEX_TEMPLATE.replaceAll("{{TITLE}}", config.title)
+    .replaceAll("{{DESCRIPTION}}", config.description)
+    .replaceAll("{{FAVICON}}", config.favicon)
+    .replaceAll("{{OG_IMAGE}}", origin + config.image)
+    .replaceAll("{{SITE_NAME}}", config.name)
+    .replaceAll("{{APPLE_TOUCH_ICON}}", config["apple-icon"])
+    .replaceAll("{{URL}}", origin + req.url);
+
+  // Dynamic + per-domain: keep shared caches (CDNs) from ever cross-serving it.
+  res.set("Cache-Control", "no-store");
+  res.send(html);
 });
 
 const server = app.listen(port, "0.0.0.0", () => {
