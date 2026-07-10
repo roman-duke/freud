@@ -292,6 +292,18 @@
     50% { border-color: transparent; }
   }
 
+  /* App-load splash: the logo bobs while an accent glow pulses around it.
+     drop-shadow (not box-shadow) so the glow follows the skull's alpha shape. */
+  @keyframes logo-float {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-12px); }
+  }
+
+  @keyframes logo-glow {
+    0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 107, 53, 0.45)); }
+    50%      { filter: drop-shadow(0 0 18px rgba(255, 107, 53, 0.9)); }
+  }
+
   /* Turn-intro beat (drawer takeover + guesser banner) */
   @keyframes pop-in {
     0%   { opacity: 0; transform: scale(0.6); }
