@@ -1,0 +1,256 @@
+{
+  "generatedAt": "2026-07-11T23:24:57.811Z",
+  "startDate": "2026-07-12",
+  "days": [
+    {
+      "date": "2026-07-12",
+      "slug": "leaning-tower-of-pisa",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-07-13",
+      "slug": "golden-gate-bridge",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-07-14",
+      "slug": "angkor-wat",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-07-15",
+      "slug": "burj-khalifa",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-07-16",
+      "slug": "platypus",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-07-17",
+      "slug": "sloth",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-07-18",
+      "slug": "puffin",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-07-19",
+      "slug": "seahorse",
+      "style": "blur"
+    },
+    {
+      "date": "2026-07-20",
+      "slug": "violin",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-07-21",
+      "slug": "harp",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-07-22",
+      "slug": "accordion",
+      "style": "blur"
+    },
+    {
+      "date": "2026-07-23",
+      "slug": "sunflower",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-07-24",
+      "slug": "venus-flytrap",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-07-25",
+      "slug": "mars",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-07-26",
+      "slug": "moon",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-07-27",
+      "slug": "grand-canyon",
+      "style": "blur"
+    },
+    {
+      "date": "2026-07-28",
+      "slug": "niagara-falls",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-07-29",
+      "slug": "lionel-messi",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-07-30",
+      "slug": "cristiano-ronaldo",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-07-31",
+      "slug": "freddie-mercury",
+      "style": "blur"
+    },
+    {
+      "date": "2026-08-01",
+      "slug": "chichen-itza",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-08-02",
+      "slug": "neuschwanstein-castle",
+      "style": "blur"
+    },
+    {
+      "date": "2026-08-03",
+      "slug": "petronas-towers",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-08-04",
+      "slug": "brandenburg-gate",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-08-05",
+      "slug": "meerkat",
+      "style": "blur"
+    },
+    {
+      "date": "2026-08-06",
+      "slug": "fennec-fox",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-08-07",
+      "slug": "sea-otter",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-08-08",
+      "slug": "hammerhead-shark",
+      "style": "blur"
+    },
+    {
+      "date": "2026-08-09",
+      "slug": "sitar",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-08-10",
+      "slug": "bagpipes",
+      "style": "blur"
+    },
+    {
+      "date": "2026-08-11",
+      "slug": "saxophone",
+      "style": "blur"
+    },
+    {
+      "date": "2026-08-12",
+      "slug": "lotus",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-08-13",
+      "slug": "baobab",
+      "style": "blur"
+    },
+    {
+      "date": "2026-08-14",
+      "slug": "saguaro",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-08-15",
+      "slug": "milky-way",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-08-16",
+      "slug": "orion-nebula",
+      "style": "blur"
+    },
+    {
+      "date": "2026-08-17",
+      "slug": "hubble-space-telescope",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-08-18",
+      "slug": "uluru",
+      "style": "blur"
+    },
+    {
+      "date": "2026-08-19",
+      "slug": "northern-lights",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-08-20",
+      "slug": "pele",
+      "style": "blur"
+    },
+    {
+      "date": "2026-08-21",
+      "slug": "diego-maradona",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-08-22",
+      "slug": "kylian-mbappe",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-08-23",
+      "slug": "bob-marley",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-08-24",
+      "slug": "michael-jackson",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-08-25",
+      "slug": "elvis-presley",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-08-26",
+      "slug": "billie-eilish",
+      "style": "blur"
+    },
+    {
+      "date": "2026-08-27",
+      "slug": "albert-einstein",
+      "style": "pixel"
+    },
+    {
+      "date": "2026-08-28",
+      "slug": "isaac-newton",
+      "style": "blur"
+    },
+    {
+      "date": "2026-08-29",
+      "slug": "marie-curie",
+      "style": "blur"
+    },
+    {
+      "date": "2026-08-30",
+      "slug": "charles-darwin",
+      "style": "blur"
+    }
+  ]
+}
