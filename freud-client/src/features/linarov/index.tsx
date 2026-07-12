@@ -15,18 +15,41 @@ const CANVAS_H = 600;
 
 const POLAROID_CAPTION = "Made with Linarov - playfreud.com";
 
-// Brand/signature line + a friendly, freshly-stamped date (e.g. "Jul 8, 2026").
+// Ordinal suffix for a day of month: 1 → "1st", 2 → "2nd", 9 → "9th", 11 → "11th".
+function ordinalDay(n: number): string {
+  const teens = n % 100;
+  if (teens >= 11 && teens <= 13) return `${n}th`;
+  switch (n % 10) {
+    case 1:
+      return `${n}st`;
+    case 2:
+      return `${n}nd`;
+    case 3:
+      return `${n}rd`;
+    default:
+      return `${n}th`;
+  }
+}
+
+// Brand/signature line + a freshly-stamped date & time (e.g. "July 8th, 2026 at 8:45pm").
 function buildPolaroidCaption() {
+  const now = new Date();
+  const month = now.toLocaleDateString("en-US", { month: "long" });
+  const time = now
+    .toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    })
+    .replace(/\s/g, "")
+    .toLowerCase(); // "8:45 PM" → "8:45pm"
+
   return {
     primary: POLAROID_CAPTION,
-    secondary: new Date().toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    }),
+    secondary: `${month} ${ordinalDay(now.getDate())}, ${now.getFullYear()} at ${time}`,
   };
 }
-const SHARE_URL = "https://playfreud.com/linarov";
+const SHARE_URL = "https://linarov.com";
 const SHARE_TEXT = `Have a look at this sketch I made with Linarov. Try yours too!`;
 
 // navigator.share is mostly a mobile capability; feature-detect once to decide
