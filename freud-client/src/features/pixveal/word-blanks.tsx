@@ -48,7 +48,7 @@ export function WordBlanks({
               <div
                 key={i}
                 style={active ? PULSE : undefined}
-                className={`flex h-11 w-9 items-center justify-center text-2xl uppercase md:h-10 md:w-8 ${
+                className={`flex h-9 w-7 items-center justify-center text-2xl uppercase md:h-10 md:w-8 ${
                   char ? "bg-surface" : "bg-surface/40"
                 } ${active ? "accent-pixel-border" : "r-pixel-border"} ${colour}`}
               >
