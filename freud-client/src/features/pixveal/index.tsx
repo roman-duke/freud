@@ -31,7 +31,6 @@ const WIN_SFX = "/audio/sfx/game-winner.mp3";
 const LOSS_SFX = "/audio/sfx/fraud-reveal.mp3"; // the "you are a fraud" verdict
 
 const SHARE_URL = "https://playfreud.com/pixveal";
-const SHARE_TEXT = `I unmasked today's Pixveal image 🕵️ Think you can?`;
 
 type Status = "playing" | "won" | "lost";
 
@@ -176,6 +175,8 @@ function PixvealGame({ puzzle }: { puzzle: Puzzle }) {
 
   const [triesLeft, setTriesLeft] = useState(triesLeftInitializer);
   const [status, setStatus] = useState<Status>(statusInitializer);
+
+  const SHARE_TEXT = `I unmasked today's Pixveal image in ${triesLeft + 1} tries 🕵️ Think you can beat that?`;
 
   const revealed = status !== "playing";
   // Gated on `revealed`: no interval (and no per-second re-render) during play.
@@ -333,11 +334,7 @@ function PixvealGame({ puzzle }: { puzzle: Puzzle }) {
       {/* Navbar — Pixveal wordmark left, help + funnel back to Freud right */}
       <nav className="mb-6 md:mb-2 flex w-full max-w-5xl items-center justify-between">
         <span className="flex items-center gap-2">
-          <img
-            src="/pixveal-logo.png"
-            alt=""
-            className="h-7 w-auto md:h-8"
-          />
+          <img src="/pixveal-logo.png" alt="" className="h-7 w-auto md:h-8" />
           <span className="text-lg font-ps2p md:text-xl">Pixveal</span>
         </span>
         <div className="flex items-center gap-2">
