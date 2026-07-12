@@ -374,8 +374,8 @@ function PixvealGame({ puzzle }: { puzzle: Puzzle }) {
 
         {/* Image slot — the current reveal stage while playing; the clear image
             once the round is locked. Frames are already pixelated/blurred by
-            the server, so no CSS effect here. */}
-        <div className="relative aspect-square w-full max-w-xs overflow-hidden bg-surface pixelated-border">
+            the server. */}
+        <div className="relative aspect-square w-full max-w-56 overflow-hidden bg-surface pixelated-border md:max-w-xs">
           <img
             key={revealed ? "clear" : `stage-${stageIndex}`}
             src={revealed ? image : stageSrc(reveal_stages[stageIndex])}
