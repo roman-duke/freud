@@ -27,7 +27,7 @@ function buildPolaroidCaption() {
   };
 }
 const SHARE_URL = "https://playfreud.com/linarov";
-const SHARE_TEXT = `Have a look at this sketch I made with Linarov. Try yours too! ${SHARE_URL}`;
+const SHARE_TEXT = `Have a look at this sketch I made with Linarov. Try yours too!`;
 
 // navigator.share is mostly a mobile capability; feature-detect once to decide
 // whether to even show a Share button (desktop falls back to Save).
