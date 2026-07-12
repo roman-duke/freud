@@ -117,7 +117,14 @@ function Route() {
       {showHeader && (
         <div className="flex flex-col w-full h-full items-center text-text-primary text-4xl font-ps2p space-y-6 overflow-y-auto">
           <header className="space-y-6 mt-20 mb-10">
-            <h1 className="text-center animate-jitter">Freud</h1>
+            <div className="flex items-center justify-center gap-3 animate-jitter">
+              <img
+                src="/freud-logo.png"
+                alt=""
+                className="size-10 md:size-12"
+              />
+              <h1>Freud</h1>
+            </div>
 
             <div className="flex items-center gap-3.5">
               {/* TODO: Update this so that the sprites don't have a uniform jitter */}

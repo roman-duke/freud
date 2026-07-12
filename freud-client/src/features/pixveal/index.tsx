@@ -332,7 +332,14 @@ function PixvealGame({ puzzle }: { puzzle: Puzzle }) {
     <div className="flex h-full w-full flex-col items-center bg-background px-3 py-4 text-text-primary overflow-scroll">
       {/* Navbar — Pixveal wordmark left, help + funnel back to Freud right */}
       <nav className="mb-6 md:mb-2 flex w-full max-w-5xl items-center justify-between">
-        <span className="text-lg font-ps2p md:text-xl">Pixveal</span>
+        <span className="flex items-center gap-2">
+          <img
+            src="/pixveal-logo.png"
+            alt=""
+            className="h-7 w-auto md:h-8"
+          />
+          <span className="text-lg font-ps2p md:text-xl">Pixveal</span>
+        </span>
         <div className="flex items-center gap-2">
           <button
             type="button"

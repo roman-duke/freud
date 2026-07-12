@@ -35,14 +35,6 @@ function ordinalDay(n: number): string {
 function buildPolaroidCaption() {
   const now = new Date();
   const month = now.toLocaleDateString("en-US", { month: "long" });
-  // const time = now
-  //   .toLocaleTimeString("en-US", {
-  //     hour: "numeric",
-  //     minute: "2-digit",
-  //     hour12: true,
-  //   })
-  //   .replace(/\s/g, "")
-  //   .toLowerCase(); // "8:45 PM" → "8:45pm"
 
   return {
     primary: POLAROID_CAPTION,
@@ -258,7 +250,8 @@ export default function Linarov() {
     <div className="flex h-full w-full flex-col items-center bg-background px-3 py-4 text-text-primary overflow-scroll">
       {/* Top nav — brand + funnel back to the game */}
       <nav className="mb-8 flex w-full max-w-5xl items-center justify-between">
-        <a href="/" className="text-lg md:text-xl font-ps2p">
+        <a href="/" className="flex items-center gap-2 text-lg md:text-xl font-ps2p">
+          <img src="/linarov-logo.png" alt="" className="h-8 w-auto md:h-9" />
           Linarov
         </a>
         <a

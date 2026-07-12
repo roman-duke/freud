@@ -13,8 +13,8 @@ export const siteConfig = {
     name: "Linarov",
     description:
       "Drop in any photo and watch it sketch itself, line by line. Result is automatically saved as a signed polaroid and can be shared with friends. A little magic birthed from Freud.",
-    image: "",
-    favicon: "",
+    image: "/og-image-linarov.png",
+    favicon: "/linarov-logo.png",
     "apple-icon": "",
   },
   pixveal: {
@@ -22,8 +22,8 @@ export const siteConfig = {
     name: "Pixveal",
     description:
       "A new mystery image every day. Guess it in 5 tries - each one reveals a little more. Share your score and dare your friends. From Freud.",
-    image: "",
-    favicon: "",
+    image: "/og-image-pixveal.png",
+    favicon: "/pixveal-logo.png",
     "apple-icon": "",
   },
 };
