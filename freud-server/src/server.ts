@@ -18,6 +18,7 @@ import cors from "cors";
 import routes from "./routes";
 import { resolveBrandKey, siteConfig } from "./config";
 import { readFileSync } from "fs";
+import { ensureDeviceId } from "./middleware";
 
 // Last-resort net: a stray unhandled promise rejection (e.g. deep in an async
 // game loop that nobody awaited) would otherwise crash the whole process. Log
@@ -48,6 +49,8 @@ app.use(
     res.status(500).send("Internal Server Error");
   },
 );
+
+app.use(ensureDeviceId);
 
 // API routes
 app.use("/api", routes);

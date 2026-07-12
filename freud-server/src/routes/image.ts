@@ -4,6 +4,7 @@ import { processImage } from "../services/image";
 import { validate } from "../middleware";
 import { processImageSchema } from "../schemas/image";
 import { gameService } from "../services/game";
+import { recordEvent } from "../services/analytics";
 
 const inMemoryStorage = multer.memoryStorage();
 const fileUpload = multer({
@@ -91,6 +92,13 @@ imageRouter.post("/sketch", uploadSingle("linarov-file"), async (req, res) => {
     // Drop the transport-level status flag; the client only needs the sketch.
     const { status, ...sketch } = result;
     res.json(sketch);
+
+    // Analytics: captured server-side since the request already lands here.
+    // Fire-and-forget so it never delays the sketch response.
+    void recordEvent(req, res, {
+      eventType: "linarov_sketch",
+      brand: "linarov",
+    });
   } catch (err) {
     console.error("Sketch processing failed:", err);
     res.status(502).json({ message: "Failed to process image" });

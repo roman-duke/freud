@@ -184,6 +184,23 @@ function PixvealGame({ puzzle }: { puzzle: Puzzle }) {
   // One stage sharper per used try; clamp so we never index past the last frame.
   const stageIndex = Math.min(reveal_stages.length - 1, MAX_TRIES - triesLeft);
 
+  // Report the outcome to analytics once, when the round locks (during failure or success)
+  const reportedRef = useRef(status !== "playing");
+  useEffect(() => {
+    if (status === "playing" || reportedRef.current) return;
+    reportedRef.current = true;
+    const baseUrl = import.meta.env.DEV ? import.meta.env.VITE_FREUD_API_URL : "";
+    fetch(`${baseUrl}/api/pixveal/event`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        date: puzzle.date,
+        result: status,
+        triesUsed: MAX_TRIES - triesLeft,
+      }),
+    }).catch(() => {});
+  }, [status, triesLeft, puzzle.date, MAX_TRIES]);
+
   const dismissHelp = () => {
     localStorage.setItem(SEEN_KEY, "1");
     setShowHelp(false);
