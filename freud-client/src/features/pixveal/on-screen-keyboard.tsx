@@ -2,6 +2,8 @@
 // Each row is just an array of key labels; we map over them and wire an onClick
 // ENTER and DEL are the two "action" keys and render a bit wider.
 
+import BackspaceIcon from "@/assets/icons/backspace.png";
+
 const ROWS: string[][] = [
   ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
   ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
@@ -30,13 +32,21 @@ export default function OnScreenKeyboard({
                 disabled={disabled}
                 onClick={() => onKey(key)}
                 aria-label={key === "DEL" ? "Delete" : key}
-                className={`flex h-11 items-center justify-center bg-surface uppercase text-text-primary transition-colors r-pixel-border hover:bg-accent hover:text-black disabled:pointer-events-none disabled:opacity-50 active:translate-y-px md:h-14 ${
+                className={`group flex h-11 items-center justify-center bg-surface uppercase text-text-primary transition-colors r-pixel-border hover:bg-accent hover:text-black disabled:pointer-events-none disabled:opacity-50 active:translate-y-px md:h-14 ${
                   isAction
-                    ? "px-2 text-[0.55rem] md:px-3 md:text-[0.65rem] font-ps2p"
-                    : "flex-1 text-lg md:text-2xl"
+                    ? "shrink-0 px-2.5 text-[0.55rem] md:px-3 md:text-[0.65rem] font-ps2p"
+                    : "w-8 shrink-0 text-lg md:w-11 md:text-2xl"
                 }`}
               >
-                {key === "DEL" ? "⌫" : key}
+                {key === "DEL" ? (
+                  <img
+                    src={BackspaceIcon}
+                    alt="Delete"
+                    className="size-5 object-contain brightness-0 invert group-hover:invert-0 md:size-6"
+                  />
+                ) : (
+                  key
+                )}
               </button>
             );
           })}

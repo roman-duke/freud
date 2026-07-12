@@ -4,7 +4,8 @@ export const SEEN_KEY = "pixveal:seen-how-to";
 const STEPS: { n: string; text: string }[] = [
   { n: "1", text: "A new mystery image hides behind the pixels every day." },
   { n: "2", text: "Guess the word it depicts — you get 5 tries, and each wrong guess sharpens the image a little." },
-  { n: "3", text: "Crack it and the full image is revealed. Share your streak." },
+  { n: "3", text: "Stuck? Hit Sharpen to clear the image a bit more, at the expense of one of your tries." },
+  { n: "4", text: "Crack it and the full image is revealed. Share your streak." },
 ];
 
 export default function HowToPlay({ onClose }: { onClose: () => void }) {

@@ -48,7 +48,7 @@ export function WordBlanks({
               <div
                 key={i}
                 style={active ? PULSE : undefined}
-                className={`flex h-11 w-9 items-center justify-center text-2xl uppercase md:h-12 md:w-10 md:text-3xl ${
+                className={`flex h-11 w-9 items-center justify-center text-2xl uppercase md:h-10 md:w-8 ${
                   char ? "bg-surface" : "bg-surface/40"
                 } ${active ? "accent-pixel-border" : "r-pixel-border"} ${colour}`}
               >
@@ -62,4 +62,6 @@ export function WordBlanks({
   );
 }
 
-const PULSE: CSSProperties = { animation: "logo-glow 1.4s ease-in-out infinite" };
+const PULSE: CSSProperties = {
+  animation: "logo-glow 1.4s ease-in-out infinite",
+};

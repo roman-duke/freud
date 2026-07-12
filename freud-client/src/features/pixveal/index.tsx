@@ -239,6 +239,20 @@ function PixvealGame({ puzzle }: { puzzle: Puzzle }) {
     [status, answerLetters, totalLetters],
   );
 
+  // "Sharpen": spend a try to advance one reveal stage without guessing
+  const sharpen = () => {
+    if (status !== "playing") return;
+    setTriesLeft((t) => {
+      if (t <= 1) return t;
+      const tries = t - 1;
+      localStorage.setItem(
+        TRIES_LEFT_KEY,
+        JSON.stringify({ date: today(), tries }),
+      );
+      return tries;
+    });
+  };
+
   // Physical keyboard is a convenience on desktop; the on-screen keyboard is
   // still the source of truth and works entirely on its own.
   useEffect(() => {
@@ -264,8 +278,8 @@ function PixvealGame({ puzzle }: { puzzle: Puzzle }) {
   }, [wrongFlash]);
 
   // Record that this visitor would want an account. Optimistic: we thank them
-  // immediately and persist the flag; the POST is a best-effort tally, so a
-  // missing/failing endpoint never degrades the experience.
+  // immediately and persist the flag.
+  // TODO: Hook up the endpoint for the account interest
   const registerInterest = async () => {
     setInterested(true);
     localStorage.setItem(INTEREST_KEY, "1");
@@ -298,7 +312,7 @@ function PixvealGame({ puzzle }: { puzzle: Puzzle }) {
   return (
     <div className="flex h-full w-full flex-col items-center bg-background px-3 py-4 text-text-primary overflow-scroll">
       {/* Navbar — Pixveal wordmark left, help + funnel back to Freud right */}
-      <nav className="mb-6 flex w-full max-w-5xl items-center justify-between">
+      <nav className="mb-6 md:mb-2 flex w-full max-w-5xl items-center justify-between">
         <span className="text-lg font-ps2p md:text-xl">Pixveal</span>
         <div className="flex items-center gap-2">
           <button
@@ -319,7 +333,7 @@ function PixvealGame({ puzzle }: { puzzle: Puzzle }) {
       </nav>
 
       {/* Hero */}
-      <header className="mb-6 max-w-xl space-y-2 text-center">
+      {/* <header className="mb-6 max-w-xl space-y-2 text-center">
         <h1 className="text-[10px] leading-relaxed font-ps2p md:text-xs">
           Guess the word in{" "}
           <span className="text-accent">{MAX_TRIES} tries.</span>
@@ -327,9 +341,9 @@ function PixvealGame({ puzzle }: { puzzle: Puzzle }) {
         <p className="text-base leading-tight text-text-secondary md:text-xl">
           The daily image-reveal engine behind Freud.
         </p>
-      </header>
+      </header> */}
 
-      <main className="flex w-full max-w-md flex-col items-center gap-4">
+      <main className="flex w-full max-w-lg flex-col items-center gap-4">
         {/* Word blanks — sit above the image; grouped per word to keep spaces */}
         <div className={wrongFlash ? "animate-[shake_0.4s]" : ""}>
           <WordBlanks
@@ -370,6 +384,15 @@ function PixvealGame({ puzzle }: { puzzle: Puzzle }) {
                 ))}
               </span>
             </div>
+            <button
+              type="button"
+              onClick={sharpen}
+              disabled={triesLeft <= 1}
+              title="Reveal a bit more of the image, at the cost of one try"
+              className="cursor-pointer bg-surface px-3 py-1.5 text-sm text-text-primary r-pixel-border hover:bg-surface/70 disabled:cursor-not-allowed disabled:opacity-40 md:text-base"
+            >
+              {triesLeft <= 1 ? "No more hints" : "Sharpen Image · Costs 1 try"}
+            </button>
             <OnScreenKeyboard onKey={handleKey} />
           </>
         ) : status === "won" ? (
@@ -412,26 +435,27 @@ function PixvealGame({ puzzle }: { puzzle: Puzzle }) {
           </EndCard>
         ) : (
           <EndCard
-            title="Uh oh — the fraud wins today."
+            title="Uh oh — Fraud Alert"
             titleClass="text-failure"
-            body={`It was ${answer}. That one was a stumper — a fresh image drops tomorrow, so come redeem yourself.`}
+            body={`The word was "${answer}". That one was a stumper — a fresh image drops tomorrow, so come redeem yourself.`}
             explanation={explanation}
             wiki={wiki}
             countdown={countdown}
           >
-            <button
+            <></>
+            {/* <button
               type="button"
               onClick={() => playSfx(LOSS_SFX)}
               className="w-full cursor-pointer bg-surface py-2 text-sm text-text-primary r-pixel-border md:text-base"
             >
               🔊 Replay the verdict
-            </button>
+            </button> */}
           </EndCard>
         )}
       </main>
 
       {/* Footer */}
-      <footer className="mt-auto w-full max-w-5xl pt-8 text-center text-sm text-text-secondary-2 md:text-base">
+      <footer className="mt-auto w-full max-w-5xl pt-3 text-center text-sm text-text-secondary-2 md:text-base">
         Powered by Freud ·{" "}
         <a href="/" className="text-text-secondary underline">
           playfreud.com
