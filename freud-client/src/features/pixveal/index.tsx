@@ -189,7 +189,9 @@ function PixvealGame({ puzzle }: { puzzle: Puzzle }) {
   useEffect(() => {
     if (status === "playing" || reportedRef.current) return;
     reportedRef.current = true;
-    const baseUrl = import.meta.env.DEV ? import.meta.env.VITE_FREUD_API_URL : "";
+    const baseUrl = import.meta.env.DEV
+      ? import.meta.env.VITE_FREUD_API_URL
+      : "";
     fetch(`${baseUrl}/api/pixveal/event`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -375,7 +377,7 @@ function PixvealGame({ puzzle }: { puzzle: Puzzle }) {
         {/* Image slot — the current reveal stage while playing; the clear image
             once the round is locked. Frames are already pixelated/blurred by
             the server. */}
-        <div className="relative aspect-square w-full max-w-62 overflow-hidden bg-surface pixelated-border md:max-w-xs">
+        <div className="relative aspect-square w-full max-w-60 overflow-hidden bg-surface pixelated-border md:max-w-xs">
           <img
             key={revealed ? "clear" : `stage-${stageIndex}`}
             src={revealed ? image : stageSrc(reveal_stages[stageIndex])}
@@ -388,28 +390,32 @@ function PixvealGame({ puzzle }: { puzzle: Puzzle }) {
         {/* Tries indicator + keyboard while playing; end card once locked */}
         {status === "playing" ? (
           <>
-            <div className="flex h-6 items-center gap-2 text-lg md:text-xl">
-              <span className="text-text-secondary">Tries left:</span>
-              <span className="flex gap-1">
-                {Array.from({ length: MAX_TRIES }, (_, i) => (
-                  <span
-                    key={i}
-                    className={`h-3 w-3 ${
-                      i < triesLeft ? "bg-accent" : "bg-surface"
-                    }`}
-                  />
-                ))}
-              </span>
+            <div className="space-y-1.5">
+              <div className="flex h-6 items-center gap-2 text-lg md:text-xl">
+                <span className="text-text-secondary">Tries left:</span>
+                <span className="flex gap-1">
+                  {Array.from({ length: MAX_TRIES }, (_, i) => (
+                    <span
+                      key={i}
+                      className={`h-3 w-3 ${
+                        i < triesLeft ? "bg-accent" : "bg-surface"
+                      }`}
+                    />
+                  ))}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={sharpen}
+                disabled={triesLeft <= 1}
+                title="Reveal a bit more of the image, at the cost of one try"
+                className="cursor-pointer bg-surface px-3 py-1.5 text-sm text-text-primary r-pixel-border hover:bg-surface/70 disabled:cursor-not-allowed disabled:opacity-40 md:text-base"
+              >
+                {triesLeft <= 1
+                  ? "No more hints"
+                  : "Sharpen Image · Costs 1 try"}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={sharpen}
-              disabled={triesLeft <= 1}
-              title="Reveal a bit more of the image, at the cost of one try"
-              className="cursor-pointer bg-surface px-3 py-1.5 text-sm text-text-primary r-pixel-border hover:bg-surface/70 disabled:cursor-not-allowed disabled:opacity-40 md:text-base"
-            >
-              {triesLeft <= 1 ? "No more hints" : "Sharpen Image · Costs 1 try"}
-            </button>
             <OnScreenKeyboard onKey={handleKey} />
           </>
         ) : status === "won" ? (
