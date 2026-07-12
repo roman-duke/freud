@@ -35,18 +35,18 @@ function ordinalDay(n: number): string {
 function buildPolaroidCaption() {
   const now = new Date();
   const month = now.toLocaleDateString("en-US", { month: "long" });
-  const time = now
-    .toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    })
-    .replace(/\s/g, "")
-    .toLowerCase(); // "8:45 PM" → "8:45pm"
+  // const time = now
+  //   .toLocaleTimeString("en-US", {
+  //     hour: "numeric",
+  //     minute: "2-digit",
+  //     hour12: true,
+  //   })
+  //   .replace(/\s/g, "")
+  //   .toLowerCase(); // "8:45 PM" → "8:45pm"
 
   return {
     primary: POLAROID_CAPTION,
-    secondary: `${month} ${ordinalDay(now.getDate())}, ${now.getFullYear()} at ${time}`,
+    secondary: `${month} ${ordinalDay(now.getDate())}, ${now.getFullYear()}`,
   };
 }
 const SHARE_URL = "https://linarov.com";
