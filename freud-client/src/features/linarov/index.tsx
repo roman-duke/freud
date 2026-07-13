@@ -255,7 +255,7 @@ export default function Linarov() {
           Linarov
         </a>
         <a
-          href="/"
+          href="https://playfreud.com"
           className="cursor-pointer bg-accent px-3 py-1.5 text-base r-pixel-border md:text-xl"
         >
           Play Freud →
